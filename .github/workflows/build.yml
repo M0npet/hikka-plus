@@ -96,7 +96,7 @@ jobs:
 
       # Підпис для Firefox (AMO). Канал — у файлі store/amo/channel:
       #   unlisted — самостійне поширення (.xpi у реліз), сторінки в каталозі немає;
-      #   listed   — нова версія на сторінку AMO (вихідники + нотатки рецензенту з store/amo/reviewer-notes.md);
+      #   listed   — нова версія на сторінку AMO (вихідники + коротка нотатка рецензенту з store/amo/approval-notes.md, ≤ 3000 символів);
       #              підписаний .xpi чекаємо до 15 хв — перевірка AMO буває довшою, тоді реліз іде без .xpi;
       #   web      — CI не підписує: версію MK завантажує сам у формі AMO (перша listed-версія — опис і скріншоти там).
       # Ключі: addons.mozilla.org → Developer Hub → Manage API Keys → секрети репо AMO_API_KEY / AMO_API_SECRET.
@@ -121,7 +121,8 @@ jobs:
           EXTRA=()
           if [ "$CHANNEL" = "listed" ]; then
             # Для оновлень listed-версії — лише поля версії: ліцензія й нотатки рецензенту.
-            node -e "const fs=require('fs');fs.writeFileSync('.output/amo-metadata.json',JSON.stringify({version:{license:'MIT',approval_notes:fs.readFileSync('store/amo/reviewer-notes.md','utf8')}}))"
+            # AMO приймає approval_notes ≤ 3000 символів — коротка версія; повна — store/amo/reviewer-notes.md (посилання в ній).
+            node -e "const fs=require('fs');const n=fs.readFileSync('store/amo/approval-notes.md','utf8');if([...n].length>3000){console.error('store/amo/approval-notes.md: '+[...n].length+' > 3000 символів (ліміт AMO)');process.exit(1)}fs.writeFileSync('.output/amo-metadata.json',JSON.stringify({version:{license:'MIT',approval_notes:n}}))"
             EXTRA=(--amo-metadata .output/amo-metadata.json)
           fi
           set +e
