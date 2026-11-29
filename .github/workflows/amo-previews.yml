@@ -1,0 +1,22 @@
+name: AMO screenshots
+# Вручну: Actions → AMO screenshots → Run workflow. Замінює скріншоти сторінки AMO
+# на store/amo/screenshots/*.png з підписами з captions.json (старі видаляє після завантаження нових).
+on:
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: 'Лише показати, скільки скріншотів зараз (нічого не міняти)'
+        type: boolean
+        default: false
+jobs:
+  previews:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node store/amo/previews.mjs ${{ inputs.dry && '--dry' || '' }}
+        env:
+          AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
+          AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}

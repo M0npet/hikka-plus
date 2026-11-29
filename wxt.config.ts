@@ -44,7 +44,7 @@ export default defineConfig({
   }),
   zip: {
     // Архів вихідного коду йде рецензентам AMO — локальні секрети й нотатки туди не потрібні.
-    excludeSources: ['.env*', 'CLAUDE.md'],
+    excludeSources: ['.env*', 'CLAUDE.md', 'store/amo/screenshots/**'],
   },
   // Preact замість React (той самий код через alias): React-DOM — ~200 КБ у кожному content script, Preact — ~15 КБ.
   // Типи лишаються від React (tsc), у збірку йде preact/compat.
