@@ -2188,6 +2188,20 @@ select {
   margin-inline: 4px;
   background: var(--hp-ob-border);
 }
+/*
+ * Ліва панель тісна (MK 2026-11-29 19:48, скрин: «Серія 7 / 12» налазила на «›», озвучка — на плеєр): кнопки не
+ * стискаються нижче свого тексту; стискається лише назва озвучки (трикрапка), далі — лише аватар (нижче, @container).
+ */
+.hp-watch__tools--left > *,
+.hp-watch__tools--left .hp-watch__toolplayer {
+  flex: none;
+}
+.hp-watch__tools--left > .hp-watch__toolteam:not(.hp-watch__toolplayer) {
+  flex: 0 1 auto;
+}
+.hp-watch__tool--team .hp-ellipsis {
+  min-width: 0;
+}
 .hp-watch__toolteam {
   min-width: 0;
 }
@@ -2197,7 +2211,7 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  max-width: 220px;
+  max-width: min(220px, 100%);
   height: 32px;
   padding: 0 6px 0 4px;
   border-radius: var(--hp-ob-radius);
@@ -2232,6 +2246,21 @@ select {
  * влазили й налазили одна на одну. Лишаємо головне: ліворуч «N / M», озвучка (аватар), плеєр (назва стискається);
  * праворуч ⚙ і повний екран. Стрілки серій — під плеєром (.hp-watch__nav), «Мітки» й «Вимкнути світло» — на ширшому.
  */
+/* Середній блок (вузька колонка без «Ширше», планшет; 520–720 px): стрілки серій — під плеєром (.hp-watch__nav). */
+@container hp-view (max-width: 720px) {
+  .hp-watch__tools .hp-watch__tool--arrow {
+    display: none;
+  }
+}
+/* Найвужчий телефон (блок ≤ 320 px, 360-px екран): без шевронів у кнопках озвучки й плеєра — меню відкриваються так само. */
+@container hp-view (max-width: 320px) {
+  .hp-watch__tools--left .hp-watch__tool--team .hp-select__chev {
+    display: none;
+  }
+  .hp-watch__tools--left .hp-watch__tool--team {
+    padding-inline: 4px;
+  }
+}
 @container hp-view (max-width: 520px) {
   .hp-watch__tools--left {
     max-width: calc(100% - 124px);
@@ -2245,6 +2274,9 @@ select {
   }
   .hp-watch__tools--left .hp-watch__toolsep {
     margin-inline: 2px;
+  }
+  .hp-watch__tools--left > .hp-watch__toolteam:not(.hp-watch__toolplayer) {
+    flex: none;
   }
   .hp-watch__tools--left .hp-watch__toolplayer {
     flex: 0 1 auto;
