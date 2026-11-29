@@ -58,7 +58,10 @@ const have = new Map();
 for (const p of prev) if (files.some((f) => captions[f] === capOf(p)) && !have.has(capOf(p))) have.set(capOf(p), p);
 const extra = prev.filter((p) => have.get(capOf(p)) !== p);
 log(`Наших уже: ${have.size}; зайвих (старі, дублі, без підпису): ${extra.length}`);
-if (dry) process.exit(0);
+if (dry) {
+  for (const p of prev) log(`  ${p.id} pos=${p.position} caption=${JSON.stringify(p.caption)}`);
+  process.exit(0);
+}
 
 for (const [i, f] of files.entries()) {
   const p = have.get(captions[f]);
