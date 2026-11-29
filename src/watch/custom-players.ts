@@ -6,7 +6,16 @@
  * серії відмічаються вручну (глазок у сітці) або за протоколом.
  */
 import { isTelegram, type AnimeTemplate, type TitlePlayer } from '../core/custom';
-import { safeFrameSrc, type WatchTeam } from './types';
+import { safeFrameSrc, type PlayerKind, type WatchTeam } from './types';
+
+/**
+ * Посилання на Ashdi / Moon / Fenix (напр. скопійоване з сайту озвучки) — тим самим плеєром, що й з Mikai: позиція,
+ * мітки OP/ED, підсвітка, без sandbox (MK 2026-11-29 17:41). Інакше — 'custom'.
+ */
+export function kindOf(url: string | null | undefined): PlayerKind {
+  for (const k of ['ashdi', 'moon', 'fenix'] as const) if (safeFrameSrc(url, k)) return k;
+  return 'custom';
+}
 
 export type TemplateAnime = {
   slug: string;
@@ -39,7 +48,9 @@ export function fillTemplate(url: string, a: Omit<TemplateAnime, 'count'>, ep: n
     if (v == null || v === '') miss = true;
     return encodeURIComponent(v ?? '');
   });
-  return miss ? null : safeFrameSrc(out, 'custom');
+  if (miss) return null;
+  const s = safeFrameSrc(out, 'custom');
+  return s && safeFrameSrc(s, kindOf(s));
 }
 
 const range = (n: number) => Array.from({ length: Math.max(1, n) }, (_, i) => i + 1);
@@ -49,7 +60,9 @@ export function templateTeams(list: AnimeTemplate[], a: TemplateAnime): WatchTea
   const out: WatchTeam[] = [];
   for (const t of list) {
     const perEp = /\{ep[23]?\}/.test(t.url);
-    if (!fillTemplate(t.url, a, 1)) continue;
+    const first = fillTemplate(t.url, a, 1);
+    if (!first) continue;
+    const kind = kindOf(first);
     out.push({
       id: `custom:${t.id}`,
       name: t.name,
@@ -57,7 +70,7 @@ export function templateTeams(list: AnimeTemplate[], a: TemplateAnime): WatchTea
       players: [
         {
           id: `custom:${t.id}`,
-          kind: 'custom',
+          kind,
           site: 'custom',
           label: t.name,
           // Без {ep} — один плеєр на весь тайтл (зі своїм списком серій): та сама адреса на будь-яку серію.
@@ -106,6 +119,11 @@ export function titleTeams(list: TitlePlayer[], a: TemplateAnime): WatchTeam[] {
     const { eps, template, whole } = parseLines(t.lines);
     const episodes = template || whole ? range(a.count) : [...eps.keys()].sort((x, y) => x - y);
     if (!episodes.length) continue;
+    // Ashdi / Moon / Fenix — лише якщо ВСІ посилання з того самого плеєра; змішані — свій плеєр (iframe із sandbox).
+    const urls = whole ? [whole] : template ? [fillTemplate(template, a, 1)] : [...eps.values()];
+    const kinds = new Set(urls.map(kindOf));
+    const kind: PlayerKind = kinds.size === 1 ? [...kinds][0]! : 'custom';
+    const one = (u: string | null | undefined) => safeFrameSrc(u, kind);
     out.push({
       id: `custom:${t.id}`,
       name: t.name,
@@ -113,12 +131,11 @@ export function titleTeams(list: TitlePlayer[], a: TemplateAnime): WatchTeam[] {
       players: [
         {
           id: `custom:${t.id}`,
-          kind: 'custom',
+          kind,
           site: 'custom',
           label: t.name,
           episodes,
-          src: async (n) =>
-            whole ? safeFrameSrc(whole, 'custom') : eps.has(n) ? safeFrameSrc(eps.get(n), 'custom') : template ? fillTemplate(template, a, n) : null,
+          src: async (n) => (whole ? one(whole) : eps.has(n) ? one(eps.get(n)) : template ? fillTemplate(template, a, n) : null),
           open: t.open || isTelegram,
         },
       ],

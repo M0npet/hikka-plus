@@ -104,7 +104,7 @@ export function TitlePlayersPanel({ slug, onClose }: { slug: string; onClose: ()
           placeholder={'Посилання на серії — по одному в рядку:\nhttps://site/player/1\nhttps://site/player/2\n\nабо з номером: «12 https://…»\nабо один шаблон: https://site/embed/{ep}\nабо одне посилання на канал / чат / гілку Telegram,\nде серії йдуть підряд: https://t.me/канал'}
         />
         <p className="hp-xs hp-muted">
-          {count ? `Серій: ${parsed.whole ? 'усі — в Telegram' : parsed.template ? 'за шаблоном' : parsed.eps.size}. ` : ''}Плеєр вбудовується як є (позиція й мітки — лише в Ashdi, Moon, Fenix);
+          {count ? `Серій: ${parsed.whole ? 'усі — в Telegram' : parsed.template ? 'за шаблоном' : parsed.eps.size}. ` : ''}Посилання на Ashdi, Moon чи Fenix працюють як звичайні плеєри (позиція, мітки, підсвітка); інші сайти — як є,
           серії відмічайте глазком у сітці. Пости Telegram відкриваються в Telegram.
         </p>
         <SwitchRow label="Субтитри" checked={sub} onChange={setSub} />

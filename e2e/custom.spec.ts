@@ -99,6 +99,31 @@ test('Telegram: одне посилання на канал — усі сері�
   await expect(page.locator('hikka-plus-watch')).toContainText(`/ ${NODUB_EPS}`);
 });
 
+test('посилання на Ashdi — тим самим плеєром Ashdi (без sandbox), змішані — свій плеєр', async () => {
+  const sw = context.serviceWorkers()[0]!;
+  await sw.evaluate(
+    (slug) =>
+      chrome.storage.local.set({
+        'hp:titlePlayers': {
+          [slug]: [
+            { id: 'tash', name: 'Команда на Ashdi', lines: 'https://ashdi.vip/vod/1001\nhttps://ashdi.vip/vod/1002' },
+            { id: 'tmix', name: 'Змішані', lines: 'https://ashdi.vip/vod/2001\nhttps://player.example.com/x/2' },
+          ],
+        },
+      }),
+    NODUB,
+  );
+  await page.goto(`https://hikka.io/anime/${NODUB}`);
+  await expect(frame()).toHaveAttribute('src', 'https://ashdi.vip/vod/1001', { timeout: 20_000 });
+  await expect(frame()).not.toHaveAttribute('sandbox', /./);
+  // Змішані посилання — свій плеєр: sandbox і на сторінці Ashdi.
+  const team = page.locator('hikka-plus-watch [aria-label="Озвучка"]').first();
+  await team.click();
+  await page.locator('hikka-plus-watch [role=option]', { hasText: 'Змішані' }).click();
+  await expect(frame()).toHaveAttribute('src', 'https://ashdi.vip/vod/2001', { timeout: 10_000 });
+  await expect(frame()).toHaveAttribute('sandbox', /allow-scripts/);
+});
+
 test('свій сайт манґи: автопідбір пошуком, розділи й сторінки в читалці', async () => {
   await page.goto(`https://hikka.io/manga/${MANGA}`);
   const items = page.locator('hikka-plus-chapters [role=listitem]');
