@@ -67,7 +67,12 @@ if (dry) {
 for (const [i, f] of files.entries()) {
   const p = have.get(ukOf(f));
   if (p) {
-    if (p.position !== i) await api(`/previews/${p.id}/`, jsonPatch({ position: i }));
+    const want = captions[f];
+    const capOk = Object.entries(want).every(([l, s]) => p.caption?.[l] === s);
+    if (p.position !== i || !capOk) {
+      await api(`/previews/${p.id}/`, jsonPatch(capOk ? { position: i } : { caption: want, position: i }));
+      log(`~ ${f} (${p.id}): ${capOk ? 'позиція' : 'підпис'}`);
+    }
     continue;
   }
   const fd = new FormData();
