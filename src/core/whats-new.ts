@@ -11,6 +11,13 @@ export type ChangelogEntry = { version: string; date: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.7.2',
+    date: '2026-11-29',
+    items: [
+      'Переглянута серія відмічається в Hikka і без входу через Hikka Plus: натискаємо «+1» у віджеті Hikka на сторінці, як Hikka Features.',
+    ],
+  },
+  {
     version: '0.7.1',
     date: '2026-11-29',
     items: [

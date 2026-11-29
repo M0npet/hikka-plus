@@ -19,6 +19,7 @@ import { getEpisodeTypes, type EpKinds } from './fillers';
 import { useTitleLang } from '../ui/use-title-lang';
 import { HIKKA_LIST_EVENT, WATCH_COUNT_EVENT, WATCH_COUNT_REQ } from '../core/bridge';
 import { navigate } from '../cards/popup';
+import { advanceSiteTracker } from './site-tracker';
 import { loadHikkaWatch, lowerHikkaEpisodes, markHikkaEpisodes, type HikkaWatchState } from './hikka-watch';
 import { WatchBlock, type HikkaLine } from './watch-block';
 import { titleTeams, templateTeams } from './custom-players';
@@ -201,13 +202,18 @@ function WatchRoot({ slug }: { slug: string }) {
 
   // Лічильник серій із віджета Hikka на сторінці (кеш самої Hikka через hikka-bridge) — без нашого входу.
   const [pageN, setPageN] = useState(0);
+  // Те саме для «+1» віджета Hikka (site-tracker.ts): число й чи тайтл у списку — у ref, щоб не чекати перемальовки.
+  const siteRef = useRef({ n: -1, listed: false });
   useEffect(() => {
     setPageN(0);
+    siteRef.current = { n: -1, listed: false };
     const on = (e: Event) => {
       const d = (e as CustomEvent<unknown>).detail;
       if (typeof d !== 'string') return;
-      const [s, n] = d.split('\n');
-      if (s === slug) setPageN(Number(n) || 0);
+      const [s, n, listed] = d.split('\n');
+      if (s !== slug) return;
+      setPageN(Number(n) || 0);
+      siteRef.current = { n: Number(n) || 0, listed: listed === '1' };
     };
     document.addEventListener(WATCH_COUNT_EVENT, on);
     // Запит міг завантажитися ще до нас, а міст — знайти застосунок не одразу: питаємо кілька разів.
@@ -345,8 +351,12 @@ function WatchRoot({ slug }: { slug: string }) {
       if (L.blocked.has(ep)) return;
       if (!L.marked.has(ep)) {
         L.marked.add(ep);
+        // Як Hikka Features: віджет Hikka показує ep − 1 → натискаємо його «+1» (запис від входу на сайті, без нашого OAuth).
+        const S = siteRef.current;
+        const site = hikkaRef.current.sync && S.listed && advanceSiteTracker(ep, S.n);
+        if (site) S.n = ep;
         const H = hikkaRef.current;
-        const ns = H.ok && H.sync ? {} : { ns: 1 as const };
+        const ns = (H.ok && H.sync) || site ? {} : { ns: 1 as const };
         void updateWatchSaved(slug, (s) => ({ ...s, eps: { ...s.eps, [ep]: { pos: 1, w: 1, at: Date.now(), ...ns } } })).then(() =>
           getWatchSaved(slug).then((s) => {
             setSaved(s);

@@ -126,3 +126,67 @@ test('переглянув без входу → увійшов у Hikka → с�
   await page.waitForTimeout(1500);
   expect(mockState.hikkaPuts.length).toBe(1);
 });
+
+test('як Hikka Features: без нашого входу — «+1» у віджеті Hikka, рівно раз (MK 2026-11-29 20:47)', async () => {
+  await page.close();
+  mockState.hikkaWatch = null;
+  mockState.hikkaPuts = [];
+  await sw.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith('hp:watch') && k !== 'hp:watchPrefs'));
+    await chrome.storage.local.remove(['hp:hikkaToken', 'hp:hikkaWatchScope']);
+    await chrome.storage.sync.clear();
+  });
+  page = await context.newPage();
+  await page.goto(`https://hikka.io/anime/${SLUG}`);
+  // Віджет «у списку» Hikka (структура — як шукає site-tracker.ts) і звіт мосту: 0 серій, тайтл у списку.
+  const widget = (n: number, listed: boolean) =>
+    page.evaluate(
+      ({ slug, n, listed }) => {
+        const w = window as unknown as { __plus: number };
+        w.__plus = 0;
+        document.querySelector('#content-left-side')!.innerHTML =
+          `<div><div></div><div><div></div><div><div></div><div><span><span>${n}</span> / 12</span><button>−</button><button id="plus">+</button></div></div></div></div>`;
+        document.querySelector('#plus')!.addEventListener('click', () => {
+          w.__plus++;
+          const s = document.querySelector('#content-left-side span span')!;
+          s.textContent = String(Number(s.textContent) + 1);
+        });
+        document.dispatchEvent(new CustomEvent('hikka-plus:watch-count', { detail: `${slug}\n${n}\n${listed ? 1 : 0}` }));
+      },
+      { slug: SLUG, n, listed },
+    );
+  const f1 = await fenixFrame(1);
+  await widget(0, true);
+  await tick(f1, 600);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as { __plus: number }).__plus)).toBe(0);
+  await tick(f1, 1300);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __plus: number }).__plus), { timeout: 10_000 }).toBe(1);
+  await tick(f1, 1320);
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => (window as unknown as { __plus: number }).__plus)).toBe(1);
+  expect(mockState.hikkaPuts.length).toBe(0);
+});
+
+test('віджет Hikka показує не ep − 1 (пропуск серій) — «+1» не натискаємо', async () => {
+  await page.close();
+  await sw.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith('hp:watch') && k !== 'hp:watchPrefs'));
+  });
+  page = await context.newPage();
+  await page.goto(`https://hikka.io/anime/${SLUG}`);
+  const f1 = await fenixFrame(1);
+  await page.evaluate((slug) => {
+    const w = window as unknown as { __plus: number };
+    w.__plus = 0;
+    document.querySelector('#content-left-side')!.innerHTML =
+      '<div><div></div><div><div></div><div><div></div><div><span><span>5</span> / 12</span><button>−</button><button id="plus">+</button></div></div></div></div>';
+    document.querySelector('#plus')!.addEventListener('click', () => w.__plus++);
+    document.dispatchEvent(new CustomEvent('hikka-plus:watch-count', { detail: `${slug}\n5\n1` }));
+  }, SLUG);
+  await tick(f1, 1300);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => (window as unknown as { __plus: number }).__plus)).toBe(0);
+});

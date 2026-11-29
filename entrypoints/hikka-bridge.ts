@@ -80,10 +80,14 @@ export default defineUnlistedScript(() => {
     if (!slug || (want && slug !== want)) return;
     const st = q.state;
     let n: number | null = null;
-    if (st?.status === 'success') n = Number((st.data as { episodes?: unknown } | null)?.episodes ?? 0) || 0;
-    else if (st?.status === 'error') n = 0; // тайтлу немає в списку
+    let listed = 0;
+    if (st?.status === 'success' && st.data) {
+      n = Number((st.data as { episodes?: unknown }).episodes ?? 0) || 0;
+      listed = 1;
+    } else if (st?.status === 'success' || st?.status === 'error') n = 0; // тайтлу немає в списку
     if (n === null) return;
-    document.dispatchEvent(new CustomEvent(WATCH_COUNT_EVENT, { detail: `${slug}\n${n}` }));
+    // listed — тайтл у списку (є віджет із «+1», site-tracker.ts).
+    document.dispatchEvent(new CustomEvent(WATCH_COUNT_EVENT, { detail: `${slug}\n${n}\n${listed}` }));
   }
   /** Запит `readGet` (віджет «у списку» манги/ранобе) → кількість прочитаних розділів для content script. */
   function reportRead(q: QueryStateLike, want?: string) {
