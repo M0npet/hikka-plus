@@ -49,13 +49,14 @@ async function api(path, init = {}) {
 
 const captions = JSON.parse(await readFile(join(DIR, 'captions.json'), 'utf8'));
 const files = Object.keys(captions);
-const capOf = (p) => (p.caption && (p.caption.uk ?? Object.values(p.caption)[0])) || '';
+const capOf = (p) => p.caption?.uk ?? '';
+const ukOf = (f) => captions[f].uk;
 const addon = await api('/');
 const prev = addon.previews ?? [];
 log(`Зараз на AMO: ${prev.length} скріншотів; потрібно: ${files.length}`);
 // Уже залиті наші кадри впізнаємо за підписом (перший на підпис), решта — старі або дублі.
 const have = new Map();
-for (const p of prev) if (files.some((f) => captions[f] === capOf(p)) && !have.has(capOf(p))) have.set(capOf(p), p);
+for (const p of prev) if (files.some((f) => ukOf(f) === capOf(p)) && !have.has(capOf(p))) have.set(capOf(p), p);
 const extra = prev.filter((p) => have.get(capOf(p)) !== p);
 log(`Наших уже: ${have.size}; зайвих (старі, дублі, без підпису): ${extra.length}`);
 if (dry) {
@@ -64,7 +65,7 @@ if (dry) {
 }
 
 for (const [i, f] of files.entries()) {
-  const p = have.get(captions[f]);
+  const p = have.get(ukOf(f));
   if (p) {
     if (p.position !== i) await api(`/previews/${p.id}/`, jsonPatch({ position: i }));
     continue;
@@ -72,8 +73,8 @@ for (const [i, f] of files.entries()) {
   const fd = new FormData();
   fd.append('image', new Blob([await readFile(join(DIR, f))], { type: 'image/png' }), f);
   const n = await api('/previews/', { method: 'POST', body: fd });
-  // Підпис одразу: без нього повторний запуск не впізнає кадр і залиє ще раз.
-  await api(`/previews/${n.id}/`, jsonPatch({ caption: { uk: captions[f] }, position: i }));
+  // Підпис одразу, uk + en-US (мова листингу за замовчуванням; лише uk AMO мовчки не зберігає): без нього повторний запуск не впізнає кадр і залиє ще раз.
+  await api(`/previews/${n.id}/`, jsonPatch({ caption: captions[f], position: i }));
   log(`+ ${f} → ${n.id}`);
 }
 for (const p of extra) {

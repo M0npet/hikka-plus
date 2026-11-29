@@ -1,11 +1,38 @@
 {
-  "amo-01-player.png": "Плеєр з українською озвучкою прямо на сторінці аніме",
-  "amo-02-player-wide.png": "Режим «Ширше»: серія, озвучка й плеєр — поверх відео",
-  "amo-03-player-glow-settings.png": "Підсвітка навколо плеєра, мітки опенінгу й ендингу",
-  "amo-04-manga-chapters.png": "Розділи з українських сайтів, прогрес і синхронізація з Hikka",
-  "amo-05-reader-manga-glow.png": "Читалка поверх сайту з підсвіткою сторінок",
-  "amo-06-reader-manhwa-settings.png": "Стрічка для манхви: зони кліку, ширина, яскравість",
-  "amo-07-reader-novel-settings.png": "Читалка ранобе: тема, шрифт, розмір і ширина тексту",
-  "amo-08-list-badges.png": "Нові серії й українські постери на картках",
-  "amo-09-popup-settings.png": "Налаштування й нові серії в озвучках — по кліку на іконку"
+  "amo-01-player.png": {
+    "uk": "Плеєр з українською озвучкою прямо на сторінці аніме",
+    "en-US": "Ukrainian-dub player right on the anime page"
+  },
+  "amo-02-player-wide.png": {
+    "uk": "Режим «Ширше»: серія, озвучка й плеєр — поверх відео",
+    "en-US": "\"Wider\" mode: episode, dub and player panels over the video"
+  },
+  "amo-03-player-glow-settings.png": {
+    "uk": "Підсвітка навколо плеєра, мітки опенінгу й ендингу",
+    "en-US": "Ambient glow around the player, opening/ending marks"
+  },
+  "amo-04-manga-chapters.png": {
+    "uk": "Розділи з українських сайтів, прогрес і синхронізація з Hikka",
+    "en-US": "Chapters from Ukrainian sites, progress and Hikka sync"
+  },
+  "amo-05-reader-manga-glow.png": {
+    "uk": "Читалка поверх сайту з підсвіткою сторінок",
+    "en-US": "Overlay reader with page glow"
+  },
+  "amo-06-reader-manhwa-settings.png": {
+    "uk": "Стрічка для манхви: зони кліку, ширина, яскравість",
+    "en-US": "Manhwa strip: tap zones, width, brightness"
+  },
+  "amo-07-reader-novel-settings.png": {
+    "uk": "Читалка ранобе: тема, шрифт, розмір і ширина тексту",
+    "en-US": "Light-novel reader: theme, font, size and text width"
+  },
+  "amo-08-list-badges.png": {
+    "uk": "Нові серії й українські постери на картках",
+    "en-US": "New-episode badges and Ukrainian posters on cards"
+  },
+  "amo-09-popup-settings.png": {
+    "uk": "Налаштування й нові серії в озвучках — по кліку на іконку",
+    "en-US": "Settings and new dubbed episodes from the toolbar icon"
+  }
 }
