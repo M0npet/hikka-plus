@@ -14,7 +14,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '0.7.2',
     date: '2026-11-29',
     items: [
-      'Переглянута серія відмічається в Hikka і без входу через Hikka Plus: натискаємо «+1» у віджеті Hikka на сторінці, як Hikka Features.',
+      'Переглянута серія відмічається в Hikka і без входу через Hikka Plus: натискаємо «+1» у віджеті Hikka на сторінці.',
     ],
   },
   {
