@@ -204,6 +204,25 @@ const uaPages = (ch: string) => ({
 const pageSvg = (name: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200"><rect width="800" height="1200" fill="#ddd"/><text x="400" y="600" font-size="120" text-anchor="middle">${name}</text></svg>`;
 
+/* ---------- Свої джерела (custom.spec.ts) ---------- */
+
+/** Аніме без серій на Mikai/AnimeON — для «+ Свій плеєр». */
+export const NODUB = 'nodub-test';
+export const NODUB_EPS = 3;
+const nodub = { slug: NODUB, title_ua: 'Аніме без озвучки', title_en: 'No Dub', title_ja: 'No Dub', mal_id: 999, episodes_total: NODUB_EPS, episodes_released: NODUB_EPS, external: [] };
+
+/** Свій сайт манґи (звичайний HTML): пошук, сторінка тайтлу, розділи з картинками в data-src. */
+export const CUSTOM_SITE = 'https://manga.example.com';
+export const CUSTOM_CHAPTERS = 2;
+const customHtml = (path: string, q: string | null): string | null => {
+  if (path === '/search') return `<html><body>${q ? '<div class="res"><a class="t" href="/title/test">Тестова манґа</a><img src="/cover.svg"></div>' : ''}</body></html>`;
+  if (path === '/title/test')
+    return `<html><head><meta property="og:title" content="Тестова манґа"></head><body><h1>Тестова манґа</h1><ul class="chs">${Array.from({ length: CUSTOM_CHAPTERS }, (_, i) => `<li><a href="/ch/${CUSTOM_CHAPTERS - i}">Розділ ${CUSTOM_CHAPTERS - i}</a></li>`).join('')}</ul></body></html>`;
+  const ch = /^\/ch\/(\d+)$/.exec(path);
+  if (ch) return `<html><body><div class="reader"><img data-src="/img/${ch[1]}-1.svg"><img data-src="/img/${ch[1]}-2.svg"></div></body></html>`;
+  return null;
+};
+
 /** Скільки разів сторінка/фон зверталися до кожного мок-адреса (для перевірок). */
 export const hits = new Map<string, number>();
 
@@ -226,6 +245,7 @@ export async function installMock(context: BrowserContext) {
       if (u.pathname === `/related/anime/${SLUG}/franchise`) return json(route, franchise);
       if (u.pathname === `/manga/${MANGA}`) return json(route, manga);
       if (u.pathname === `/anime/${LONG}`) return json(route, long);
+      if (u.pathname === `/anime/${NODUB}`) return json(route, nodub);
       if (u.pathname === `/anime/${LONG}/episodes`) return json(route, { pagination: { page: 1, pages: 1, total: 0 }, list: [] });
       if (u.pathname === `/related/anime/${LONG}/franchise`) return json(route, { code: 'related:no-franchise' }, 400);
       if (u.pathname === `/watch/${USER}/list` && req.method() === 'POST') return json(route, watching);
@@ -254,6 +274,16 @@ export async function installMock(context: BrowserContext) {
       const img = /^\/img\/(\d+-\d+)\.svg$/.exec(u.pathname);
       if (img) return route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: pageSvg(img[1]!) });
       return json(route, { error: 'not found' }, 404);
+    }
+    // Свій плеєр (custom.spec.ts): будь-яка сторінка — «плеєр».
+    if (u.host === 'player.example.com') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<html><body>Плеєр ${u.pathname}</body></html>` });
+    if (`${u.protocol}//${u.host}` === CUSTOM_SITE) {
+      const img = /^\/img\/(\d+-\d+)\.svg$/.exec(u.pathname);
+      if (img) return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: pageSvg(img[1]!) });
+      const html = customHtml(u.pathname, u.searchParams.get('q'));
+      return html == null
+        ? route.fulfill({ status: 404, body: '' })
+        : route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', headers: { 'access-control-allow-origin': '*' }, body: html });
     }
     if (u.host === 'www.animefillerlist.com' || u.host === 'animefillerlist.com') {
       const html = (body: string) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body });

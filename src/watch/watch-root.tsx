@@ -21,6 +21,8 @@ import { HIKKA_LIST_EVENT, WATCH_COUNT_EVENT, WATCH_COUNT_REQ } from '../core/br
 import { navigate } from '../cards/popup';
 import { loadHikkaWatch, lowerHikkaEpisodes, markHikkaEpisodes, type HikkaWatchState } from './hikka-watch';
 import { WatchBlock, type HikkaLine } from './watch-block';
+import { titleTeams, templateTeams } from './custom-players';
+import { AddPlayerButton, TitlePlayersPanel, useTemplates, useTitlePlayers } from './custom-ui';
 import type { EdInfo, EpisodeState, WatchTeam } from './types';
 
 type HikkaAnime = {
@@ -174,7 +176,8 @@ function WatchRoot({ slug }: { slug: string }) {
         const name = pickTitle({ ua: anime.title_ua, en: anime.title_en, ja: anime.title_ja }, lang) || slug;
         dubRef.current = { name, mikai: mk.teams };
         noteDub(s);
-        setLoad(teams.length ? { status: 'ready', teams, anime, license } : { status: 'not-found', license });
+        // Без серій на Mikai/AnimeON — теж 'ready': можуть бути свої плеєри (custom-players.ts), «не знайшли» вирішує список нижче.
+        setLoad({ status: 'ready', teams, anime, license });
       } catch (e) {
         if (!off) setLoad({ status: 'error', message: String((e as Error)?.message ?? e) });
       }
@@ -251,6 +254,23 @@ function WatchRoot({ slug }: { slug: string }) {
     blocked: new Set<number>(),
   });
   const anime = load.status === 'ready' ? load.anime : null;
+  // Свої плеєри: цього тайтлу (кнопка «+ Свій плеєр») — першими, шаблони сайтів (налаштування) — після Mikai/AnimeON.
+  const titlePlayers = useTitlePlayers(slug);
+  const templates = useTemplates();
+  const [addOpen, setAddOpen] = useState(false);
+  const teams = useMemo(() => {
+    if (load.status !== 'ready') return [];
+    const a = load.anime;
+    const ta = {
+      slug,
+      mal_id: a.mal_id,
+      title_en: a.title_en,
+      title_ja: a.title_ja,
+      title_ua: a.title_ua,
+      count: a.episodes_released || a.episodes_total || 1,
+    };
+    return [...titleTeams(titlePlayers, ta), ...load.teams, ...templateTeams(templates, ta)];
+  }, [load, titlePlayers, templates, slug]);
   const total = anime?.episodes_total || anime?.episodes_released || null;
   const totalRef = useRef(total);
   totalRef.current = total;
@@ -465,9 +485,11 @@ function WatchRoot({ slug }: { slug: string }) {
   return (
     <WatchBlock
       key={`${slug}:${saved ? 1 : 0}`}
-      status={load.status === 'ready' ? (saved ? 'ready' : 'loading') : load.status === 'error' ? 'not-found' : load.status}
+      status={load.status === 'ready' ? (!teams.length ? 'not-found' : saved ? 'ready' : 'loading') : load.status === 'error' ? 'not-found' : load.status}
       error={load.status === 'error' ? load.message : undefined}
-      teams={load.status === 'ready' ? load.teams : []}
+      teams={teams}
+      headerExtra={load.status !== 'loading' && <AddPlayerButton open={addOpen} onToggle={() => setAddOpen((v) => !v)} />}
+      panel={addOpen && <TitlePlayersPanel slug={slug} onClose={() => setAddOpen(false)} />}
       episodes={episodes}
       epTitles={epTitles}
       epKinds={epKinds}

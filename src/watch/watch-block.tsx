@@ -67,6 +67,9 @@ type WatchBlockProps = {
   onEnded?: (ep: number) => void;
   /** Мітки OP/ED поточної серії (watch-root: плеєр → AniSkip). */
   marks?: MarksInfo | null;
+  /** Кнопка в шапці «Перегляд» («+ Свій плеєр») і панель під шапкою (custom-ui.tsx). */
+  headerExtra?: ReactNode;
+  panel?: ReactNode;
   /** Вміст рамки замість iframe (стенд). */
   renderFrame?: (p: WatchPlayer, ep: number) => ReactNode;
 };
@@ -550,14 +553,16 @@ export function WatchBlock(p: WatchBlockProps) {
       <section className="hp-section">
         <Header title="Перегляд">
           {license}
+          {p.headerExtra}
         </Header>
+        {p.panel}
         <div className="hp-card">
           <p className="hp-p hp-state">
             {p.error
               ? `Не вдалося завантажити серії: ${p.error}`
               : lic
                 ? `Аніме ліцензоване в Україні — дивіться на ${lic.by}${licWhat ? ` (${licWhat})` : ''}.`
-                : 'Не знайшли серій на Mikai та AnimeON.'}
+                : 'Не знайшли серій на Mikai та AnimeON. Можна додати свій плеєр — кнопка «+ Свій плеєр» угорі.'}
           </p>
         </div>
       </section>
@@ -840,7 +845,7 @@ export function WatchBlock(p: WatchBlockProps) {
         items={players}
         value={player}
         keyOf={(x) => x.id}
-        trigger={<span className="hp-ellipsis">{PLAYER_NAMES[player.kind]}</span>}
+        trigger={<span className="hp-ellipsis">{player.kind === 'custom' ? player.label : PLAYER_NAMES[player.kind]}</span>}
         item={playerItem}
         onOpen={setPlayerOpen}
         onPick={(x) => x.id !== player.id && pickPlayer(x)}
@@ -1090,7 +1095,9 @@ export function WatchBlock(p: WatchBlockProps) {
     <>
       <Header title="Перегляд">
         {license}
+        {p.headerExtra}
       </Header>
+      {p.panel}
       <div className="hp-card">
         {frame}
         {rest}

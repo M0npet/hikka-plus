@@ -1,13 +1,13 @@
 # Hikka Plus у Chrome Web Store
 
-Тексти й відповіді для Developer Dashboard (chrome.google.com/webstore/devconsole). Оновлено 2026-11-29 під 0.6.1
+Тексти й відповіді для Developer Dashboard (chrome.google.com/webstore/devconsole). Оновлено 2026-11-29 під 0.7.0 (свої джерела)
 (перша версія — 2026-11-24, 17d9194). Порядок публікації — «Кроки» внизу.
 
 ## Пакет
-- **Брати `hikka-plus-<версія>-chrome.zip` із GitHub-релізу** (Releases → v0.6.1 → Assets), а не локальну збірку:
+- **Брати `hikka-plus-<версія>-chrome.zip` із GitHub-релізу** (Releases → v0.7.0 → Assets (тег v0.7.0 ставить MK)), а не локальну збірку:
   у релізі вшитий клієнт Hikka (`WXT_HIKKA_CLIENT_*` із секретів CI), без нього вхід у Hikka не працює.
   Магазин підписує пакет сам; `.crx` не потрібен.
-- Перевірено 2026-11-29 (zip 0.6.1, 227 КБ): MV3, `default_locale: uk` + `en`, іконки 16/32/48/128 у пакеті,
+- Перевірено 2026-11-29 (zip 0.6.1 — 227 КБ, 0.7.0 — локальна збірка): MV3, `default_locale: uk` + `en`, іконки 16/32/48/128 у пакеті,
   немає `eval`/`new Function`, немає віддаленого JS і `.map`. Короткий опис (summary) магазин бере з маніфесту
   (`extDescription`, ≤ 132 символи): uk «Плеєр аніме та читалка манґи й ранобе прямо на сторінках тайтлів hikka.io.
   Неофіційне розширення.», en «Anime player and manga & light-novel reader built right into hikka.io title pages.
@@ -44,6 +44,7 @@ Hikka Plus додає на сторінки тайтлів hikka.io перегл
 • «Вимкнути світло» та підсвітка навколо плеєра з кольорів кадру (вимикається, прозорість і яскравість регулюються).
 • Серія зараховується з початку ендингу; за бажанням лічильник у вашому списку Hikka оновлюється сам.
 • «Нові серії в озвучках»: число на іконці (і за бажанням сповіщення), коли ваша команда випустила нову серію.
+• Свій плеєр: посилання на серії з будь-якого сайту для конкретного аніме або шаблон сайту для всіх; канал чи гілка Telegram — кнопкою «Дивитись у Telegram».
 • Експериментально: підсвітка Philips Ambilight TV, WLED, Philips Hue, Razer Chroma від відео (вимкнено за замовчуванням).
 
 МАНҐА, МАНХВА, РАНОБЕ — БЛОК «РОЗДІЛИ» І ЧИТАЛКА
@@ -51,6 +52,7 @@ Hikka Plus додає на сторінки тайтлів hikka.io перегл
 • Перемикач джерел і команд перекладу, автопідбір тайтлу, ручна прив'язка.
 • Читалка поверх сторінки: стрічка для манхви, посторінково (і справа наліво), шрифт і тема для ранобе; адреса розділу — в посиланні; підсвітка сторінок манґи.
 • Прогрес «прочитано N з M», «Продовжити» з місця, де зупинились; «Нові розділи» — число на іконці, коли вийшов новий розділ.
+• Свої джерела: сайт, якого немає в списку, можна описати CSS-селекторами (пошук, розділи, сторінки) — і читати його в читалці; описом можна поділитися.
 
 КАТАЛОГ І СПИСКИ HIKKA
 • Плашки на картках: «▶ N нових» серій і розділів, «N серія через X дн.».
@@ -84,6 +86,7 @@ ANIME — "WATCH" BLOCK
 • "Lights off" and an ambient glow around the player from the video frame (can be turned off; opacity and brightness adjustable).
 • An episode counts as watched from the start of the ending; optionally your Hikka list is updated automatically.
 • "New dub episodes": a count on the toolbar icon (and optional notifications) when your dub team releases a new episode.
+• Your own player: episode links from any site for a specific anime, or a site template for all; a Telegram channel or thread opens with a "Watch in Telegram" button.
 • Experimental: Philips Ambilight TV, WLED, Philips Hue and Razer Chroma lighting from the video (off by default).
 
 MANGA, MANHWA, LIGHT NOVELS — "CHAPTERS" BLOCK AND READER
@@ -91,6 +94,7 @@ MANGA, MANHWA, LIGHT NOVELS — "CHAPTERS" BLOCK AND READER
 • Source and translation team switcher, automatic title matching, manual linking.
 • Overlay reader: vertical strip for manhwa, paged mode (incl. right-to-left), font and theme settings for novels; the chapter is kept in the page URL; page glow for manga.
 • "Read N of M" progress, "Continue" from where you stopped; "New chapters" count on the icon when a new chapter is out.
+• Your own sources: describe a site that isn't on the list with CSS selectors (search, chapters, pages) and read it in the reader; share the description with others.
 
 HIKKA CATALOGUE AND LISTS
 • Badges on cards: "▶ N new" episodes and chapters, "Episode N in X days".
@@ -139,11 +143,11 @@ hikka.io: the content script embeds the player, chapter list, reader and card ba
 ```
 - Optional host permissions `http://*/*`, `https://*/*`
 ```
-Optional, never requested at install. Used only by the experimental "device lighting" feature (off by default): when the user adds a Philips Ambilight TV, WLED controller, Philips Hue bridge or Razer Chroma on their local network, the extension asks for permission for that one address and sends it the colours of the video edges. The device address is not known in advance, so a specific host cannot be listed in the manifest.
+Optional, never requested at install; each time only one origin is requested, after a click. Used by two user-initiated features: (1) the experimental "device lighting" (off by default): when the user adds a Philips Ambilight TV, WLED controller, Philips Hue bridge or Razer Chroma on their local network, the extension asks for permission for that one address and sends it the colours of the video edges; (2) user-defined reading sources: the user describes a manga/novel website with its address and CSS selectors (plain data, no code) in the settings; the extension asks for permission for that one site and then loads its search results, chapter list and chapter pages for the reader, without cookies. Both addresses are typed by the user, so they cannot be listed in the manifest.
 ```
 
 **Are you using remote code?** — **No, I am not using remote code.**
-(Плеєри Ashdi/Moon/Fenix — звичайні iframe сторінок їхніх власників; `hikka-bridge.js` — файл із самого пакета; віддалено вантажимо лише дані JSON/HTML, не код.)
+(Плеєри Ashdi/Moon/Fenix і свої плеєри користувача — звичайні iframe; `hikka-bridge.js` — файл із самого пакета; віддалено вантажимо лише дані JSON/HTML, не код. Свої джерела — лише CSS-селектори, які йдуть у querySelectorAll, нічого не виконується.)
 
 **Data usage — що позначити** (як у `PRIVACY.md` і в декларації Firefox):
 
@@ -174,7 +178,7 @@ No account is needed. Open https://hikka.io and any anime page with Ukrainian du
    (Google радить окрему пошту) → прийняти умови → **реєстраційний внесок $5** (разово).
 2. Account: ім'я розробника **M0npet**, підтвердити контактну пошту; статус **Non-trader** (не продаєте товари/послуги —
    розширення безкоштовне); у Google-акаунті має бути ввімкнена двоетапна перевірка.
-3. **New item** → завантажити `hikka-plus-0.6.1-chrome.zip` із релізу v0.6.1.
+3. **New item** → завантажити `hikka-plus-0.7.0-chrome.zip` із релізу v0.7.0.
 4. Заповнити вкладки за цим файлом (Store listing uk + Add language → English, Privacy practices, Distribution,
    Test instructions) → **Submit for review**. Перевірка — зазвичай від кількох днів до кількох тижнів.
 5. Після публікації — надіслати Claude адресу сторінки (з ID розширення): кнопка «Встановити для Chrome» у README

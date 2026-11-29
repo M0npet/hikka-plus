@@ -2,6 +2,8 @@
 import { browser } from '#imports';
 import { useEffect, useRef, useState } from 'react';
 import { attachPlayer } from './adapters';
+import { btn } from '../ui/kit';
+import { IconExternal } from '../ui/icons';
 import { AMBIENT_MSG, AMBIENT_REQ, PLAYER_NAMES, type WatchPlayer } from './types';
 import type { LightsMsg } from '../lights/types';
 import type { Seg } from './skip-marks';
@@ -283,13 +285,33 @@ export function PlayerFrame(p: {
 
   if (src === undefined) return <div className="hp-watch__empty">Завантаження…</div>;
   if (!src) return <div className="hp-watch__empty">{err ? 'Не вдалося отримати плеєр' : `У цього плеєра немає серії ${p.ep}`}</div>;
+  const custom = p.player.kind === 'custom';
+  const open = typeof p.player.open === 'function' ? p.player.open(src) : !!p.player.open;
+  // Свій плеєр, який не можна вбудувати (Telegram, сайт забороняє iframe) — кнопкою в нову вкладку.
+  if (open) {
+    const tg = /^https:\/\/(t\.me|telegram\.me)\//i.test(src);
+    return (
+      <div className="hp-watch__empty hp-watch__open">
+        <span>
+          {p.player.label} — серія {p.ep}
+        </span>
+        <a className={btn('default', 'md')} href={src} target="_blank" rel="noreferrer noopener">
+          {tg ? 'Дивитись у Telegram' : 'Відкрити плеєр'}
+          <IconExternal />
+        </a>
+        <span className="hp-xs hp-muted">Серію відмітьте глазком у сітці, коли подивитесь.</span>
+      </div>
+    );
+  }
   return (
     <iframe
       ref={ref}
       src={src}
+      // Свій плеєр — чужа сторінка на вибір користувача: без переходу всієї сторінки hikka.io і без спливних вікон.
+      sandbox={custom ? 'allow-scripts allow-same-origin allow-forms allow-presentation' : undefined}
       // За name скрипт entrypoints/player-frame.content.ts пізнає наш фрейм.
       name="hikka-plus"
-      title={`${PLAYER_NAMES[p.player.kind]} — серія ${p.ep}`}
+      title={`${custom ? p.player.label : PLAYER_NAMES[p.player.kind]} — серія ${p.ep}`}
       allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
       allowFullScreen
       referrerPolicy="origin"

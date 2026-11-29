@@ -16,6 +16,7 @@ import { AmbientFields, MenuOpacityField } from '../watch/ambient-fields';
 import { DubFields, DubPopupNews } from '../watch/dub-settings';
 import { ChapFields, ChapPopupNews } from '../features/chapter-settings';
 import { DeviceLights } from '../lights/settings';
+import { CustomSources, TemplateFields, useCustom } from './custom-settings';
 import { LINK_SOURCES } from '../sources/links';
 import { SOURCES } from '../sources/registry';
 import { IconExternal, IconLeft, IconReset, IconRight } from '../ui/icons';
@@ -75,7 +76,7 @@ export function SettingsApp({ mode }: { mode: SettingsMode }) {
       {mode === 'popup' && <ChapPopupNews />}
       <Tabs value={section} options={SECTIONS} onChange={setSection} label="Розділ налаштувань" />
       <div className="hp-set__body">
-        {section === 'sources' && <SourcesSection />}
+        {section === 'sources' && <SourcesSection mode={mode} />}
         {section === 'hikka' && <HikkaSection mode={mode} />}
         {section === 'reader' && <ReaderSection mode={mode} />}
         {section === 'player' && <PlayerFields mode={mode} />}
@@ -110,10 +111,13 @@ function useSourcePrefs(): SourcePrefs | null {
   return p;
 }
 
-function SourcesSection() {
+function SourcesSection({ mode }: { mode: SettingsMode }) {
   const p = useSourcePrefs();
+  const custom = useCustom();
   if (!p) return null;
-  const list = applySourcePrefs(SOURCES, p, true);
+  // Свої джерела (src/core/custom.ts) — у тому ж списку: вмикати й переставляти так само.
+  const mine = (custom?.sources ?? []).map((d) => ({ id: d.id, name: d.name, kinds: [d.kind], mine: true }));
+  const list = applySourcePrefs([...SOURCES.map((s) => ({ id: s.id, name: s.name, kinds: s.kinds, mine: false })), ...mine], p, true);
   const toggle = (id: string, on: boolean) =>
     setSourcePrefs((x) => ({ ...x, off: on ? x.off.filter((o) => o !== id) : [...new Set([...x.off, id])] }));
   const move = (i: number, d: -1 | 1) => {
@@ -155,7 +159,7 @@ function SourcesSection() {
               </span>
               <span className="hp-grow">
                 <span className="hp-set__name">{s.name}</span>
-                <span className="hp-xs hp-muted"> {s.kinds.map((k) => KIND[k]).join(' · ')}</span>
+                <span className="hp-xs hp-muted"> {s.kinds.map((k) => KIND[k]).join(' · ')}{s.mine ? ' · своє' : ''}</span>
               </span>
               <Switch label={`${s.name}: ${on ? 'увімкнено' : 'вимкнено'}`} checked={on} onChange={(v) => void toggle(s.id, v)} />
             </li>
@@ -181,6 +185,7 @@ function SourcesSection() {
           );
         })}
       </ul>
+      <CustomSources popup={mode === 'popup'} />
     </>
   );
 }
@@ -460,6 +465,7 @@ function PlayerFields({ mode }: { mode: SettingsMode }) {
           onChange={(hikkaSync) => setW({ hikkaSync })}
         />
       </div>
+      <TemplateFields />
     </>
   );
 }

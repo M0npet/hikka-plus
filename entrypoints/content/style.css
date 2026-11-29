@@ -2758,3 +2758,59 @@ select {
 .hp-watch__epname > span:first-child {
   white-space: nowrap;
 }
+
+/* ---------- Свої плеєри й джерела (src/watch/custom-ui.tsx, src/settings/custom-settings.tsx) ---------- */
+
+.hp-textarea {
+  display: block;
+  height: auto;
+  min-height: 132px;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  white-space: pre;
+  resize: vertical;
+}
+.hp-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.hp-custom__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hp-custom__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.hp-custom__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hp-custom__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hp-custom__err {
+  color: var(--hp-destructive, #e5484d);
+}
+.hp-watch__open {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+}

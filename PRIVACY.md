@@ -46,7 +46,12 @@ Zenko, manga.in.ua, baka.in.ua, Honey Manga, UAManga, DGManga, Animesvit, Сма
 ### 4. Підсвітка пристроїв (експериментально, за замовчуванням вимкнено)
 Якщо ви ввімкнете «Підсвітка пристроїв» і підключите телевізор Philips, WLED, Philips Hue чи Razer Chroma, розширення надсилатиме **кольори країв кадру** (до 5 разів на секунду) **лише на ті пристрої, адреси яких ви самі вказали** — у вашій локальній мережі (Razer — на ваш комп'ютер). Для цього розширення просить дозвіл браузера на конкретну адресу, а у Firefox — ще й окрему згоду на передачу цих даних (її можна відкликати в `about:addons` → Hikka Plus → «Дозволи»). Логін і ключ, які видає пристрій під час підключення (PIN телевізора, ключ моста Hue), зберігаються лише локально.
 
-### 5. Синхронізація між пристроями
+### 5. Свої джерела (якщо ви їх додали)
+- **Свій плеєр аніме** (кнопка «+ Свій плеєр» на сторінці аніме або шаблон у вкладці «Плеєр»): розширення вбудовує як iframe саме ту адресу, яку ви вказали (з підставленими номером MyAnimeList, назвою тайтлу й номером серії, якщо ви їх використали в шаблоні). Сторінку завантажує браузер із того сайту — він бачить вашу IP-адресу, як і будь-який плеєр. Посилання на Telegram відкриваються в новій вкладці. Розширення само запитів до цих сайтів не робить.
+- **Своє джерело манґи/ранобе** (вкладка «Джерела» → «Свої джерела»): лише після того, як ви дасте браузеру дозвіл на цей сайт, розширення надсилає йому те саме, що й вбудованим джерелам: **назви тайтлу** для пошуку, а далі завантажує список розділів і сторінки розділу, який ви відкриваєте. Без кук (`credentials: omit`). Іншим сайтам цей дозвіл не діє. Видалите джерело — розширення відмовиться від дозволу на його сайт.
+- Опис джерела й адреси своїх плеєрів зберігаються у вас; шаблони й описи джерел — ще й у синхронізації браузера (див. нижче). Розробнику нічого не надсилається.
+
+### 6. Синхронізація між пристроями
 Якщо ввімкнено «Синхронізація» в розділі «Між пристроями» (за замовчуванням), прогрес читання, переглянуті серії й місце в серії (останні 25 аніме), вибір джерел і команд та налаштування читалки зберігаються в `storage.sync` вашого браузера. Їх переносить і зберігає сервіс синхронізації вашого браузера (Firefox Account або обліковий запис Google) за його правилами; розробник Hikka Plus до них доступу не має. Токен Hikka **не** синхронізується.
 
 ## Що зберігається локально
@@ -118,7 +123,12 @@ Zenko, manga.in.ua, baka.in.ua, Honey Manga, UAManga, DGManga, Animesvit, Smakol
 ### 4. Device lighting (experimental, off by default)
 If you enable "Підсвітка пристроїв" and connect a Philips TV, WLED, Philips Hue or Razer Chroma, the extension sends **the colors of the frame edges** (up to 5 times per second) **only to the devices whose addresses you entered** — on your local network (Razer: on your own computer). The browser asks your permission for each address; Firefox additionally asks for consent to transmit this data (revocable in `about:addons` → Hikka Plus → Permissions). Pairing credentials issued by the device (TV PIN pairing, Hue bridge key) are stored locally only.
 
-### 5. Sync between devices
+### 5. Your own sources (if you add them)
+- **Your own anime player** ("+ Свій плеєр" on an anime page, or a template in the "Плеєр" tab): the extension embeds as an iframe exactly the address you entered (with the MyAnimeList ID, title name and episode number filled in, if your template uses them). The browser loads that page from that site, which sees your IP address like any player. Telegram links open in a new tab. The extension itself makes no requests to these sites.
+- **Your own manga/novel source** ("Джерела" tab → "Свої джерела"): only after you grant the browser permission for that site, the extension sends it the same as to the built-in sources: **the title's names** for search, then loads the chapter list and the pages of the chapter you open. No cookies (`credentials: omit`). The permission applies to that site only; deleting the source gives the permission back.
+- Source descriptions and your player addresses are stored on your device; templates and source descriptions are also synced via browser sync (see below). Nothing is sent to the developer.
+
+### 6. Sync between devices
 If "Синхронізація" under "Між пристроями" is on (default), reading progress, watched episodes and the position in the episode (last 25 anime), source/team choices and reader settings are stored in your browser's `storage.sync`. They are transferred and stored by your browser's sync service (Firefox Account or Google account) under its terms; the developer has no access. The Hikka token is **not** synced.
 
 ## Stored locally

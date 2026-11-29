@@ -1,4 +1,5 @@
 import { browser, defineBackground } from '#imports';
+import { customAllowed } from '@/src/core/custom';
 import { isAllowedUrl, XHR_HOSTS } from '@/src/core/hosts';
 import { setDirectFetch, type FetchRequest, type FetchResponse } from '@/src/core/net';
 import { watchBadge } from '@/src/core/notify';
@@ -16,7 +17,9 @@ const TIMEOUT_MS = 20_000;
 const MAX_FORM = 32_768;
 
 async function handle(msg: FetchRequest): Promise<FetchResponse> {
-  if (!isAllowedUrl(msg.url) || (msg.form?.length ?? 0) > MAX_FORM || (msg.json?.length ?? 0) > MAX_FORM) {
+  // Свої джерела (src/core/custom.ts) — лише сайти зі списку користувача, на які він дав дозвіл.
+  const allowed = isAllowedUrl(msg.url) || (await customAllowed(msg.url));
+  if (!allowed || (msg.form?.length ?? 0) > MAX_FORM || (msg.json?.length ?? 0) > MAX_FORM) {
     return { ok: false, status: 0, body: '', error: 'URL не в списку дозволених' };
   }
   const url = new URL(msg.url);

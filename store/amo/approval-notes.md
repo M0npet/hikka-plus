@@ -4,7 +4,7 @@ WHAT: unofficial extension for hikka.io (Ukrainian anime/manga tracker). On titl
 
 TEST: open an anime at https://hikka.io/anime → "Перегляд" block under the description; a manga at https://hikka.io/manga → "Розділи", click a chapter → reader. Toolbar icon → settings. Hikka sign-in is optional.
 
-BUILD: Node 22, npm 10. npm ci && npm run build-for-amo → .output/firefox-mv2. WXT 0.21, React code compiled against preact/compat. Hikka OAuth client reference/secret come from env WXT_HIKKA_CLIENT_REFERENCE / WXT_HIKKA_CLIENT_SECRET (public by nature, visible in background.js; set them for a byte-identical build).
+BUILD: Node 22, npm 10. npm ci && npm run build-for-amo → .output/firefox-mv2 (WXT 0.21, preact/compat). Hikka OAuth client from env WXT_HIKKA_CLIENT_REFERENCE / WXT_HIKKA_CLIENT_SECRET (public by nature; set them for a byte-identical build).
 
 PERMISSIONS
 - storage; alarms — every 3 h check for new episodes (api.mikai.me public API) and new chapters (same source request as opening the title) for ≤40 titles the user followed; count on the icon; toggles in settings.
@@ -12,8 +12,8 @@ PERMISSIONS
 - hikka.io content script; api.hikka.io — title data, public schedule/episodes/franchise; list updates only with the user's OAuth consent.
 - Ukrainian manga/novel sources (allowlist in src/core/hosts.ts), api.mikai.me, animeon.club, api.aniskip.com, animefillerlist.com — requests from background, credentials: 'omit'.
 - Content script in player iframes (ashdi, moonanime, fenixplay) — only in our iframe (name "hikka-plus"), only on request from hikka.io: 32×18 frame colours for the ambient glow; changes only video.currentTime on "Skip". No stream extraction, no UI changes.
-- hikka-bridge.js (web_accessible, hikka.io only) — invalidates Hikka's own React Query cache after our list update and reads its cache; does not modify Hikka's DOM.
-- optional http/https host permissions + websiteContent — experimental device lighting (user-entered local TV/WLED/Hue/Razer), requested per origin on "Connect".
+- hikka-bridge.js (web_accessible, hikka.io only) — reads/invalidates Hikka's own React Query cache; no DOM changes.
+- optional http/https host permissions, requested per origin by a click: (a) device lighting (user-entered local TV/WLED/Hue/Razer, + websiteContent); (b) user-defined reading sources — the user enters a site + CSS selectors (data, not code); background fetches only origins from that list that were granted. User-added player URLs: iframes with sandbox (no top navigation, no popups).
 
 DATA COLLECTION: required browsingActivity (opened title slug/names to Hikka API, sources, Mikai, AnimeON, AniSkip). Optional authenticationInfo + websiteActivity (Hikka OAuth, list updates) — requested on "Увійти" in the settings page; without consent nothing is sent to Hikka. Optional websiteContent (lighting). Policy: PRIVACY.md.
 

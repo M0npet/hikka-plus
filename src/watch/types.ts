@@ -3,11 +3,11 @@
  * блок «Перегляд» показує їх і вбудовує iframe самого плеєра (потоки не витягуємо).
  */
 
-/** Плеєр-iframe. custom — плеєр, який користувач додав embed-кодом (пізніше). */
+/** Плеєр-iframe. custom — свій плеєр користувача (шаблон або посилання, src/watch/custom-players.ts). */
 export type PlayerKind = 'ashdi' | 'moon' | 'fenix' | 'custom';
 
 /** Сайт, звідки взяли команду й посилання на плеєр. */
-type WatchSite = 'mikai' | 'animeon';
+type WatchSite = 'mikai' | 'animeon' | 'custom';
 
 export type WatchPlayer = {
   /** Унікальний у межах команди: `${site}:${kind}`. */
@@ -20,6 +20,8 @@ export type WatchPlayer = {
   episodes: number[];
   /** Адреса iframe для серії (у AnimeON — окремим запитом). null — серії немає. */
   src: (n: number) => Promise<string | null>;
+  /** Не вбудовувати, а відкривати адресу в новій вкладці (свій плеєр: сайт забороняє iframe або це пост Telegram). */
+  open?: boolean | ((url: string) => boolean);
 };
 
 export type WatchTeam = {
@@ -41,7 +43,7 @@ export const PLAYER_NAMES: Record<PlayerKind, string> = {
   custom: 'Свій плеєр',
 };
 
-export const SITE_NAMES: Record<WatchSite, string> = { mikai: 'Mikai', animeon: 'AnimeON' };
+export const SITE_NAMES: Record<WatchSite, string> = { mikai: 'Mikai', animeon: 'AnimeON', custom: 'Свій' };
 
 /** Скільки серій у команди — за плеєром, у якого їх найбільше. */
 export const teamEpisodes = (t: WatchTeam) => Math.max(0, ...t.players.map((p) => p.episodes.length));
@@ -59,6 +61,8 @@ export function safeFrameSrc(raw: string | null | undefined, kind: PlayerKind): 
   if (!raw) return null;
   try {
     const u = new URL(raw);
+    // Свій плеєр: будь-яка https-адреса (iframe із sandbox — див. player-iframe.tsx).
+    if (kind === 'custom') return u.protocol === 'https:' ? u.toString() : null;
     if (u.protocol !== 'https:' || FRAME_HOSTS[u.host] !== kind) return null;
     if (kind === 'moon') {
       u.searchParams.set('api', '1');

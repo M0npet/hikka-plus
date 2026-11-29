@@ -12,6 +12,8 @@ import { loadTitle, readerStore, resetTitle } from '@/src/features/title-state';
 import { AUTH_PATH } from '@/src/core/hikka-auth';
 import { finishHikkaLogin } from '@/src/features/hikka-sync';
 import { initSourcePrefs, watchSourcePrefs } from '@/src/core/source-prefs';
+import { initCustom, watchCustom } from '@/src/core/custom';
+import { setCustomSources } from '@/src/sources/registry';
 import { trackSiteTheme } from '@/src/core/site-theme';
 import { getSettings, watchSettings } from '@/src/core/store';
 import { initCards } from '@/src/cards/cards';
@@ -39,6 +41,8 @@ export default defineContentScript({
     initCards(ctx);
     // Увімкнені джерела та їх порядок (вікно налаштувань розширення).
     await initSourcePrefs();
+    // Свої джерела користувача (вікно налаштувань) — до першого завантаження тайтлу.
+    setCustomSources((await initCustom()).sources);
     // Читалку можна вимкнути у вікні налаштувань — тоді ні кнопки, ні блоку, ні запитів до джерел.
     let readerOn = (await getSettings()).enabled;
     // Стан тайтлу береться з поточного шляху. Перевіряємо його ідемпотентно: після мутацій DOM (спільний
@@ -112,6 +116,16 @@ export default defineContentScript({
       syncPage();
     });
     ctx.onInvalidated(unPrefs);
+    // Свої джерела додали/змінили — так само перезавантажити блок тайтлу.
+    ctx.onInvalidated(
+      watchCustom((d) => {
+        setCustomSources(d.sources);
+        if (readerStore.get()) return;
+        resetTitle();
+        lastPath = null;
+        syncPage();
+      }),
+    );
     ctx.onInvalidated(
       watchSettings((s) => {
         if (s.enabled === readerOn) return;
