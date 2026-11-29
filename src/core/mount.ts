@@ -91,6 +91,26 @@ export class Mounter {
   }
 }
 
+/** Плаваючий елемент поверх сторінки без затемнення (плашка «Що нового»): позицію задає сам компонент (position: fixed). */
+export async function mountFloating(ctx: ContentScriptContext, name: string, node: ReactNode) {
+  const ui = await createShadowRootUi<Root>(ctx, {
+    name,
+    position: 'inline',
+    // Як у Mounter: без скидання WXT (:host{all:initial !important}), інакше шрифт сайту не успадковується.
+    inheritStyles: true,
+    anchor: 'body',
+    append: 'last',
+    onMount: (container) => {
+      const root = createRoot(container);
+      root.render(createElement(ThemeRoot, null, node));
+      return root;
+    },
+    onRemove: (root) => root?.unmount(),
+  });
+  ui.mount();
+  return () => ui.remove();
+}
+
 /** Оверлей поверх сторінки (читалка). */
 export async function mountOverlay(ctx: ContentScriptContext, node: ReactNode) {
   const ui = await createShadowRootUi<Root>(ctx, {

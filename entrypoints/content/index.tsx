@@ -1,6 +1,7 @@
 import './style.css';
 import { browser, defineContentScript, injectScript } from '#imports';
-import { Mounter, mountOverlay } from '@/src/core/mount';
+import { Mounter, mountFloating, mountOverlay } from '@/src/core/mount';
+import { WhatsNewToast } from '@/src/ui/whats-new';
 import { onBodyMutations } from '@/src/core/dom-watch';
 import { parseAnimePage, parseTitlePage } from '@/src/core/page';
 import { AnimeWatch, animePageStore } from '@/src/watch/watch-root';
@@ -98,6 +99,8 @@ export default defineContentScript({
     });
     syncPage();
     mounter.start();
+    // «Що нового» після оновлення — плашка внизу праворуч, доки не закриють (src/ui/whats-new.tsx).
+    void mountFloating(ctx, 'hikka-plus-news', <WhatsNewToast />);
     const onNav = () => {
       if (syncPage()) mounter.schedule();
     };

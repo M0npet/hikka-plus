@@ -2814,3 +2814,75 @@ select {
   padding: 24px;
   text-align: center;
 }
+
+/* ---------- «Що нового» (src/ui/whats-new.tsx) ---------- */
+
+.hp-news {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hp-news__title {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.hp-news__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+}
+.hp-news-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hp-news-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147482000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid var(--hp-border);
+  border-radius: var(--hp-r-lg);
+  background: var(--hp-card, var(--hp-bg));
+  color: var(--hp-fg);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  font-size: 14px;
+  animation: hp-news-in 0.25s ease-out;
+}
+.hp-news-toast__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.hp-news-toast__x {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.hp-news-toast__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+@keyframes hp-news-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-news-toast {
+    animation: none;
+  }
+}

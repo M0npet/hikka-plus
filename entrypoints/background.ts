@@ -1,5 +1,6 @@
 import { browser, defineBackground } from '#imports';
 import { customAllowed } from '@/src/core/custom';
+import { noteUpdate } from '@/src/core/whats-new';
 import { isAllowedUrl, XHR_HOSTS } from '@/src/core/hosts';
 import { setDirectFetch, type FetchRequest, type FetchResponse } from '@/src/core/net';
 import { watchBadge } from '@/src/core/notify';
@@ -69,7 +70,11 @@ async function dropTokenWithoutConsent() {
 export default defineBackground(() => {
   // Лише при встановленні/оновленні: get(null) читає ВСЕ сховище (обкладинки, прогрес, розклад), а фон у Chrome MV3
   // засинає за ~30 с і прокидається на кожне повідомлення — раніше це читання було на кожному пробудженні (2026-11-27).
-  browser.runtime.onInstalled.addListener(() => void dropOldFingerprints());
+  browser.runtime.onInstalled.addListener((d) => {
+    void dropOldFingerprints();
+    // «Що нового» — з якої версії оновились (src/core/whats-new.ts).
+    void noteUpdate(d.reason, d.previousVersion, browser.runtime.getManifest().version);
+  });
   void dropTokenWithoutConsent();
   browser.permissions.onRemoved.addListener(() => void dropTokenWithoutConsent());
   watchLightsConf();
@@ -85,6 +90,11 @@ export default defineBackground(() => {
       if (sender.id !== browser.runtime.id || !sender.url?.startsWith(browser.runtime.getURL('/'))) return;
       (check === 'hp-dubs' ? checkDubs(true) : checkChaps(true)).then(sendResponse);
       return true;
+    }
+    // Плашка «Що нового» на hikka.io → «Усі зміни»: сторінка налаштувань (content script сам її не відкриє).
+    if ((raw as { type?: string })?.type === 'hp-whats-new') {
+      if (sender.id === browser.runtime.id) void browser.tabs.create({ url: browser.runtime.getURL('/options.html#data') });
+      return;
     }
     const msg = raw as FetchRequest | HikkaRequest | LightsMsg;
     if (msg?.type !== 'hp-fetch' && msg?.type !== 'hp-hikka' && msg?.type !== 'hp-lights') return;
