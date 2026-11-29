@@ -22,15 +22,24 @@ function jwt() {
   return `${body}.${createHmac('sha256', secret).update(body).digest('base64url')}`;
 }
 const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+const GAP = 3000; // пауза між запитами, щоб рідше впиратися в 429
+const t0 = Date.now();
+const log = (s) => console.log(`[${Math.round((Date.now() - t0) / 1000)} с] ${s}`);
 async function api(path, init = {}) {
   let r, text;
   for (let i = 0; ; i++) {
-    r = await fetch(API + path, { ...init, headers: { ...init.headers, Authorization: `JWT ${jwt()}` } });
+    await sleep(GAP);
+    r = await fetch(API + path, {
+      ...init,
+      headers: { ...init.headers, Authorization: `JWT ${jwt()}` },
+      signal: AbortSignal.timeout(90_000),
+    });
     text = await r.text();
-    if (r.status !== 429 || i >= 5) break;
+    if (r.status !== 429 || i >= 8) break;
     // AMO обмежує частоту: «Expected available in N seconds».
     const s = Number(r.headers.get('retry-after')) || Number(/in (\d+) second/.exec(text)?.[1]) || 60;
-    console.log(`429 — чекаю ${s + 2} с`);
+    if (s > 15 * 60) throw new Error(`AMO просить чекати ${Math.round(s / 60)} хв (${path}) — запустіть пізніше`);
+    log(`429 — чекаю ${s + 2} с`);
     await sleep((s + 2) * 1000);
   }
   if (!r.ok) throw new Error(`${init.method ?? 'GET'} ${path} → ${r.status}: ${text.slice(0, 500)}`);
@@ -41,7 +50,7 @@ const captions = JSON.parse(await readFile(join(DIR, 'captions.json'), 'utf8'));
 const files = Object.keys(captions);
 const addon = await api('/');
 const old = (addon.previews ?? []).map((p) => p.id);
-console.log(`Зараз на AMO: ${old.length} скріншотів (${old.join(', ')}); нових: ${files.length}`);
+log(`Зараз на AMO: ${old.length} скріншотів (${old.join(', ')}); нових: ${files.length}`);
 if (dry) process.exit(0);
 
 let pos = 0;
@@ -54,11 +63,11 @@ for (const f of files) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ caption: { uk: captions[f] }, position: pos++ }),
   });
-  console.log(`+ ${f} → ${p.id}`);
+  log(`+ ${f} → ${p.id}`);
 }
 for (const id of old) {
   await api(`/previews/${id}/`, { method: 'DELETE' });
-  console.log(`− старий ${id}`);
+  log(`− старий ${id}`);
 }
 const after = await api('/');
-console.log(`Готово: ${after.previews.length} скріншотів`);
+log(`Готово: ${after.previews.length} скріншотів`);
