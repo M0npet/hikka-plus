@@ -1,5 +1,6 @@
 // Замінює скріншоти сторінки AMO на store/amo/screenshots/*.png (підписи — captions.json).
 // Запуск: AMO_API_KEY=… AMO_API_SECRET=… node store/amo/previews.mjs [--dry]
+// Повторний запуск безпечний: видаляє все, що було на сторінці до запуску.
 // API: https://mozilla.github.io/addons-server/topics/api/addons.html (Preview Create/Edit/Delete).
 import { createHmac, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -20,9 +21,18 @@ function jwt() {
   const body = `${b64(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${b64(JSON.stringify({ iss: key, jti: randomUUID(), iat, exp: iat + 60 }))}`;
   return `${body}.${createHmac('sha256', secret).update(body).digest('base64url')}`;
 }
+const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 async function api(path, init = {}) {
-  const r = await fetch(API + path, { ...init, headers: { ...init.headers, Authorization: `JWT ${jwt()}` } });
-  const text = await r.text();
+  let r, text;
+  for (let i = 0; ; i++) {
+    r = await fetch(API + path, { ...init, headers: { ...init.headers, Authorization: `JWT ${jwt()}` } });
+    text = await r.text();
+    if (r.status !== 429 || i >= 5) break;
+    // AMO обмежує частоту: «Expected available in N seconds».
+    const s = Number(r.headers.get('retry-after')) || Number(/in (\d+) second/.exec(text)?.[1]) || 60;
+    console.log(`429 — чекаю ${s + 2} с`);
+    await sleep((s + 2) * 1000);
+  }
   if (!r.ok) throw new Error(`${init.method ?? 'GET'} ${path} → ${r.status}: ${text.slice(0, 500)}`);
   return text ? JSON.parse(text) : null;
 }
