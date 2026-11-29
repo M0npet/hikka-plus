@@ -136,9 +136,13 @@
 </td>
 </tr>
 <tr>
-<td colspan="2" valign="top" align="center">
-<img src=".github/assets/screenshots/10-list-badges.webp" alt="Плашки на картках" width="100%"><br>
+<td width="50%" valign="top" align="center">
+<img src=".github/assets/screenshots/10-list-badges.webp" alt="Плашки й українські постери в списку" width="100%"><br>
 <b>Плашки й українські постери в списку</b><br><sub>«▶ N нових» серій на картках «Дивлюсь», кнопка «UA» — постер з Mikai</sub>
+</td>
+<td width="50%" valign="top" align="center">
+<img src=".github/assets/screenshots/11-popup-settings.webp" alt="Вікно розширення" width="100%"><br>
+<b>Вікно розширення</b><br><sub>Налаштування по кліку на іконку; нові серії в озвучках — перевірка раз на 3 год</sub>
 </td>
 </tr>
 </table>
