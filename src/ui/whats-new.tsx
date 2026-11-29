@@ -136,7 +136,7 @@ export function WhatsNewToast() {
           <IconClose />
         </button>
       </div>
-      <ChangeList entries={list.slice(0, 1)} max={3} />
+      <ChangeList entries={list} max={3} />
       <div className="hp-news-toast__actions">
         <Button
           size="sm"

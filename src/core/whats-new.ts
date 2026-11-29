@@ -11,6 +11,13 @@ export type ChangelogEntry = { version: string; date: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.7.1',
+    date: '2026-11-29',
+    items: [
+      'Після оновлення показуємо, що нового: картка у вікні по іконці й плашка на hikka.io (вимикається в «Дані» → «Що нового»).',
+    ],
+  },
+  {
     version: '0.7.0',
     date: '2026-11-29',
     items: [
@@ -19,7 +26,6 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Свої плеєри для всіх аніме — шаблоном сайту з {mal_id}, {slug}, {ep} у налаштуваннях («Плеєр»).',
       'Свої джерела манґи, манхви й ранобе: опишіть сайт CSS-селекторами («Джерела» → «Свої джерела»), перевірте й діліться описом.',
       'Точніша транслітерація японських назв за Коваленком (Кайсен, Хоккайдо, Шін\'їчі) — автопідбір знаходить більше тайтлів.',
-      'Після оновлення показуємо, що нового (вимикається в «Дані»).',
     ],
   },
   {
@@ -52,9 +58,17 @@ export type WhatsNew = { from: string; to: string; seen: boolean; toast?: boolea
 export const whatsNewItem = storage.defineItem<WhatsNew | null>('local:hp:whatsNew', { fallback: null });
 export const whatsNewOnItem = storage.defineItem<boolean>('local:hp:whatsNewOn', { fallback: true });
 
+/**
+ * Версії, що вийшли ще без «Що нового» (0.7.0 — тег на 167081c, до a3153e7): їхні записи ніхто не бачив,
+ * тож оновлення з них показуємо так, ніби з попередньої версії.
+ */
+const SILENT: Record<string, string> = { '0.7.0': '0.6.1' };
+
 /** Записи, новіші за from (до to включно), — що показати. */
-export const newSince = (from: string, to: string) =>
-  CHANGELOG.filter((e) => cmpVersion(e.version, from) > 0 && cmpVersion(e.version, to) <= 0);
+export const newSince = (from: string, to: string) => {
+  const f = SILENT[from] ?? from;
+  return CHANGELOG.filter((e) => cmpVersion(e.version, f) > 0 && cmpVersion(e.version, to) <= 0);
+};
 
 /** Фон: runtime.onInstalled. Лише оновлення, лише якщо для нових версій є записи. */
 export async function noteUpdate(reason: string, previous: string | undefined, current: string) {

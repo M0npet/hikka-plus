@@ -1,10 +1,10 @@
 # Hikka Plus у Chrome Web Store
 
-Тексти й відповіді для Developer Dashboard (chrome.google.com/webstore/devconsole). Оновлено 2026-11-29 під 0.7.0 (свої джерела)
+Тексти й відповіді для Developer Dashboard (chrome.google.com/webstore/devconsole). Оновлено 2026-11-29 під 0.7.1 (свої джерела, «Що нового»)
 (перша версія — 2026-11-24, 17d9194). Порядок публікації — «Кроки» внизу.
 
 ## Пакет
-- **Брати `hikka-plus-<версія>-chrome.zip` із GitHub-релізу** (Releases → v0.7.0 → Assets (тег v0.7.0 ставить MK)), а не локальну збірку:
+- **Брати `hikka-plus-<версія>-chrome.zip` із GitHub-релізу** (Releases → v0.7.1 → Assets; тег v0.7.0 стоїть на 167081c — без «Що нового», тож у CWS іде 0.7.1), а не локальну збірку:
   у релізі вшитий клієнт Hikka (`WXT_HIKKA_CLIENT_*` із секретів CI), без нього вхід у Hikka не працює.
   Магазин підписує пакет сам; `.crx` не потрібен.
 - Перевірено 2026-11-29 (zip 0.6.1 — 227 КБ, 0.7.0 — локальна збірка): MV3, `default_locale: uk` + `en`, іконки 16/32/48/128 у пакеті,
@@ -178,7 +178,7 @@ No account is needed. Open https://hikka.io and any anime page with Ukrainian du
    (Google радить окрему пошту) → прийняти умови → **реєстраційний внесок $5** (разово).
 2. Account: ім'я розробника **M0npet**, підтвердити контактну пошту; статус **Non-trader** (не продаєте товари/послуги —
    розширення безкоштовне); у Google-акаунті має бути ввімкнена двоетапна перевірка.
-3. **New item** → завантажити `hikka-plus-0.7.0-chrome.zip` із релізу v0.7.0.
+3. **New item** → завантажити `hikka-plus-0.7.1-chrome.zip` із релізу v0.7.1.
 4. Заповнити вкладки за цим файлом (Store listing uk + Add language → English, Privacy practices, Distribution,
    Test instructions) → **Submit for review**. Перевірка — зазвичай від кількох днів до кількох тижнів.
 5. Після публікації — надіслати Claude адресу сторінки (з ID розширення): кнопка «Встановити для Chrome» у README
