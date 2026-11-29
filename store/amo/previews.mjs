@@ -1,6 +1,7 @@
 // Замінює скріншоти сторінки AMO на store/amo/screenshots/*.png (підписи — captions.json).
 // Запуск: AMO_API_KEY=… AMO_API_SECRET=… node store/amo/previews.mjs [--dry]
-// Повторний запуск безпечний: видаляє все, що було на сторінці до запуску.
+// Можна запускати повторно: залиті кадри впізнає за підписом, доливає решту, потім видаляє старі й дублі.
+// AMO дає лише кілька змін на годину — на довгому 429 скрипт виходить, запустіть ще раз пізніше.
 // API: https://mozilla.github.io/addons-server/topics/api/addons.html (Preview Create/Edit/Delete).
 import { createHmac, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -48,26 +49,37 @@ async function api(path, init = {}) {
 
 const captions = JSON.parse(await readFile(join(DIR, 'captions.json'), 'utf8'));
 const files = Object.keys(captions);
+const capOf = (p) => (p.caption && (p.caption.uk ?? Object.values(p.caption)[0])) || '';
 const addon = await api('/');
-const old = (addon.previews ?? []).map((p) => p.id);
-log(`Зараз на AMO: ${old.length} скріншотів (${old.join(', ')}); нових: ${files.length}`);
+const prev = addon.previews ?? [];
+log(`Зараз на AMO: ${prev.length} скріншотів; потрібно: ${files.length}`);
+// Уже залиті наші кадри впізнаємо за підписом (перший на підпис), решта — старі або дублі.
+const have = new Map();
+for (const p of prev) if (files.some((f) => captions[f] === capOf(p)) && !have.has(capOf(p))) have.set(capOf(p), p);
+const extra = prev.filter((p) => have.get(capOf(p)) !== p);
+log(`Наших уже: ${have.size}; зайвих (старі, дублі, без підпису): ${extra.length}`);
 if (dry) process.exit(0);
 
-let pos = 0;
-for (const f of files) {
+for (const [i, f] of files.entries()) {
+  const p = have.get(captions[f]);
+  if (p) {
+    if (p.position !== i) await api(`/previews/${p.id}/`, jsonPatch({ position: i }));
+    continue;
+  }
   const fd = new FormData();
   fd.append('image', new Blob([await readFile(join(DIR, f))], { type: 'image/png' }), f);
-  const p = await api('/previews/', { method: 'POST', body: fd });
-  await api(`/previews/${p.id}/`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ caption: { uk: captions[f] }, position: pos++ }),
-  });
-  log(`+ ${f} → ${p.id}`);
+  const n = await api('/previews/', { method: 'POST', body: fd });
+  // Підпис одразу: без нього повторний запуск не впізнає кадр і залиє ще раз.
+  await api(`/previews/${n.id}/`, jsonPatch({ caption: { uk: captions[f] }, position: i }));
+  log(`+ ${f} → ${n.id}`);
 }
-for (const id of old) {
-  await api(`/previews/${id}/`, { method: 'DELETE' });
-  log(`− старий ${id}`);
+for (const p of extra) {
+  await api(`/previews/${p.id}/`, { method: 'DELETE' });
+  log(`− ${p.id} «${capOf(p).slice(0, 40)}»`);
 }
 const after = await api('/');
 log(`Готово: ${after.previews.length} скріншотів`);
+
+function jsonPatch(body) {
+  return { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
