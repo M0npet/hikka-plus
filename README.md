@@ -23,7 +23,7 @@
 > їхній захист розширення не обходить. Власного сервера немає — нічого не надсилається розробнику.
 
 <p align="center">
-  <img src=".github/assets/screenshots/01-player.webp" alt="Блок «Перегляд» на сторінці аніме: плеєр, озвучка, серії" width="100%">
+  <img src=".github/assets/screenshots/01-player.webp" alt="Блок «Перегляд» на сторінці аніме: плеєр, озвучка, серії, український постер" width="100%">
 </p>
 
 ## ✨ Можливості
@@ -97,22 +97,32 @@
 <table>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src=".github/assets/screenshots/02-player-glow-marks.webp" alt="Підсвітка й мітки OP/ED" width="100%"><br>
-<b>Підсвітка й мітки OP/ED</b><br><sub>Кольори кадру навколо плеєра, «Пропустити опенінг»</sub>
+<img src=".github/assets/screenshots/02-player-wide.webp" alt="Плеєр «Ширше»" width="100%"><br>
+<b>Плеєр «Ширше»</b><br><sub>Серія, озвучка й плеєр — панелями поверх відео, «Пропустити опенінг»</sub>
 </td>
 <td width="50%" valign="top" align="center">
-<img src=".github/assets/screenshots/03-player-window.webp" alt="Плеєр на всю ширину вікна" width="100%"><br>
-<b>Плеєр на всю ширину вікна</b><br><sub>«Розмір плеєра» — як на Mikai, без перезавантаження</sub>
+<img src=".github/assets/screenshots/03-player-glow-settings.webp" alt="Підсвітка й налаштування плеєра" width="100%"><br>
+<b>Підсвітка й налаштування плеєра</b><br><sub>Кольори кадру навколо плеєра, мітки OP/ED на полосі, автоперехід</sub>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src=".github/assets/screenshots/04-manga-chapters.webp" alt="Розділи на сторінці манґи" width="100%"><br>
-<b>Розділи на сторінці манґи</b><br><sub>Джерела, команди, прогрес — у стилі Hikka</sub>
+<img src=".github/assets/screenshots/04-player-window.webp" alt="Плеєр на всю ширину вікна" width="100%"><br>
+<b>Плеєр на всю ширину вікна</b><br><sub>«Розмір плеєра» — як на Mikai, без перезавантаження</sub>
 </td>
 <td width="50%" valign="top" align="center">
-<img src=".github/assets/screenshots/05-reader-manga-glow.webp" alt="Читалка з підсвіткою" width="100%"><br>
-<b>Читалка з підсвіткою</b><br><sub>Сторінки м'яко розходяться кольором по фону</sub>
+<img src=".github/assets/screenshots/05-player-screen.webp" alt="Плеєр на весь екран вікна" width="100%"><br>
+<b>Плеєр на весь екран вікна</b><br><sub>Керування й панелі лишаються поверх відео</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src=".github/assets/screenshots/06-manga-chapters.webp" alt="Розділи на сторінці манґи" width="100%"><br>
+<b>Розділи на сторінці манґи</b><br><sub>Джерела, прогрес, синхронізація з Hikka — у стилі сайту</sub>
+</td>
+<td width="50%" valign="top" align="center">
+<img src=".github/assets/screenshots/07-reader-manga-glow.webp" alt="Читалка з підсвіткою" width="100%"><br>
+<b>Читалка з підсвіткою</b><br><sub>Розворот сторінок, кольори м'яко розходяться по фону</sub>
 </td>
 </tr>
 <tr>
@@ -121,8 +131,14 @@
 <b>Стрічка для манхви</b><br><sub>Зони кліку, ширина, яскравість, безкінечна стрічка</sub>
 </td>
 <td width="50%" valign="top" align="center">
-<img src=".github/assets/screenshots/10-reader-novel-settings.webp" alt="Читалка ранобе" width="100%"><br>
+<img src=".github/assets/screenshots/09-reader-novel-settings.webp" alt="Читалка ранобе" width="100%"><br>
 <b>Читалка ранобе</b><br><sub>Тема, шрифт, розмір, інтервал, ширина тексту</sub>
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top" align="center">
+<img src=".github/assets/screenshots/10-list-badges.webp" alt="Плашки на картках" width="100%"><br>
+<b>Плашки й українські постери в списку</b><br><sub>«▶ N нових» серій на картках «Дивлюсь», кнопка «UA» — постер з Mikai</sub>
 </td>
 </tr>
 </table>
