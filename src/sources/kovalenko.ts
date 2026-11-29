@@ -1,8 +1,10 @@
 /*
  * Ромадзі → кирилиця за системою Коваленка (MK 2026-11-26 14:03, ідея 5 з research-hikka-github.md): запасний
  * пошук на українських сайтах, де тайтл названо транслітом японської назви («Шінґекі но Кьоджін»).
- * Таблиця складів і правила (і після голосної → ї/й, е після і → є, н перед m/b/p → м; довгі ou/uu — одна літера) — з hikka-io/jp-transliteration
- * (MIT © 2024 Oleh Nykoliak, lib/constants.ts, lib/convert.ts); кандзі/кана не перетворюємо (kuroshiro не тягнемо).
+ * Таблиця складів — з hikka-io/jp-transliteration (MIT © 2024 Oleh Nykoliak, lib/constants.ts; це код jp-uk.vercel.app);
+ * правила звірено з таблицею й зауваженнями «Коваленко (2012)» в укр. Вікіпедії (2026-11-29): дифтонги ai/ei/oi/ui — ай/ей/ой/уй,
+ * ii — ії, ie — іє, н перед m/b/p — м, n' — н' + ї/є, っち/っつ/っし — ччі/ццу/шші; довгі ou/uu — одна літера (довготу на сайтах
+ * не позначають). Кандзі/кана не перетворюємо (kuroshiro не тягнемо).
  * Слово з літерами, яких у ромадзі не буває (l, v, x, q, c без h…), — не японське: тоді транслітерації немає (null),
  * щоб не псувати англійські назви.
  */
@@ -38,15 +40,28 @@ const MACRON: Record<string, string> = { ā: 'a', ī: 'i', ū: 'u', ē: 'e', ō:
 
 /** Одне слово з латинських літер; null — не схоже на ромадзі. */
 function word(w: string): string | null {
-  const s = w.toLowerCase().replace(/[āīūēōâîûêô]/g, (c) => MACRON[c]!).replace(/'/g, '');
+  // Апостроф Гепберна (n' — межа складу: «Shin'ichi») лишаємо: н' + ї/є/я/ю/йо, як у Коваленка.
+  const s = w.toLowerCase().replace(/[āīūēōâîûêô]/g, (c) => MACRON[c]!).replace(/[’ʼ]/g, "'");
   let out = '';
   let i = 0;
   while (i < s.length) {
     const c = s[i]!;
     const prev = s[i - 1] ?? '';
-    // Подвоєна приголосна / «tch» → літера + далі склад.
-    if ((c === s[i + 1] && c !== 'n' && GEM[c]) || (c === 't' && s.startsWith('ch', i + 1))) {
-      out += GEM[c]!;
+    if (c === "'") {
+      if (prev !== 'n') return null;
+      out += "'";
+      i++;
+      continue;
+    }
+    // Подвоєна приголосна: перед ch/ts/sh — та сама літера, що й у складі (Коваленко 2012: っち ччі, っつ ццу, っし шші);
+    // «tch» і «cch» (Bocchi) — ч; інакше kk/pp/… — літера + далі склад.
+    if (s.startsWith('ch', i + 1) && (c === 't' || c === 'c')) {
+      out += 'ч';
+      i++;
+      continue;
+    }
+    if (c === s[i + 1] && c !== 'n' && GEM[c]) {
+      out += s.startsWith('ts', i + 1) ? 'ц' : s.startsWith('sh', i + 1) ? 'ш' : GEM[c]!;
       i++;
       continue;
     }
@@ -55,8 +70,10 @@ function word(w: string): string | null {
     if (!hit) return null;
     // Довгі «ou», «uu» — однією літерою («Шьокудо», «Ґакко»), як ō/ū.
     if (hit === 'u' && (prev === 'o' || prev === 'u')) out += '';
-    else if (hit === 'i' && VOWELS.includes(prev) && prev) out += i + 1 === s.length ? 'й' : 'ї';
-    else if (hit === 'e' && prev === 'i') out += 'є';
+    // Дифтонги ai/ui/ei/oi — ай/уй/ей/ой («Кайсен», «сенсей»); ii — ії, у кінці слова ій; після апострофа — ї.
+    else if (hit === 'i' && (prev === "'" || (prev === 'i' && i + 1 < s.length))) out += 'ї';
+    else if (hit === 'i' && prev && VOWELS.includes(prev)) out += 'й';
+    else if (hit === 'e' && (prev === 'i' || prev === "'")) out += 'є';
     else if (hit === 'n' && 'mbp'.includes(s[i + 1] ?? '_')) out += 'м';
     else out += SYL[hit];
     i += hit.length;
@@ -69,7 +86,7 @@ export function kovalenko(name: string): string | null {
   if (!/[a-z]/i.test(name) || /[а-яіїєґ]/i.test(name)) return null;
   let changed = false;
   let bad = false;
-  const res = name.replace(/[a-zA-Zāīūēōâîûêô']+/g, (w) => {
+  const res = name.replace(/[a-zA-Zāīūēōâîûêô'’ʼ]+/g, (w) => {
     const k = word(w);
     if (k == null) {
       bad = true;
