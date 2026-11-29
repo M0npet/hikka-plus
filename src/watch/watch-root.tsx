@@ -9,7 +9,7 @@ import { startHikkaLogin } from '../features/hikka-sync';
 import { animeonTeams, mergeTeams, mikaiTeamsFor, parseWatchLinks, type UaLicense } from './providers';
 import { aniskipRaw, watchedAt, type AniSkip } from './threshold';
 import { mergeMarks, segsFromAniskip, type Marks, type Seg } from './skip-marks';
-import { flushWatchPush, getWatchSaved, pullWatchSaved, updateWatchSaved, useWatchPrefs, watchSyncedWatch, type WatchSaved } from './watch-store';
+import { clearNotSynced, flushWatchPush, getWatchSaved, pullWatchSaved, updateWatchSaved, useWatchPrefs, watchSyncedWatch, type WatchSaved } from './watch-store';
 import { noteDubSeen } from './dub-alerts';
 import { epTitleText, getEpisodeTitles, type EpTitles } from './episode-titles';
 import { getSequel, sequelTitle, type Sequel } from './sequel';
@@ -309,7 +309,11 @@ function WatchRoot({ slug }: { slug: string }) {
         if (st.status === 'error') {
           H.failAt = Date.now();
           console.info('[Hikka Plus] серію в Hikka не записано, повторимо:', st.message);
-        } else setHikka(st);
+        } else {
+          setHikka(st);
+          // Записано — серії до n більше не чекають на Hikka.
+          if (st.status === 'ok' && st.episodes >= n) void clearNotSynced(slug, st.episodes);
+        }
       })
       .catch((e) => {
         H.failAt = Date.now();
@@ -319,9 +323,21 @@ function WatchRoot({ slug }: { slug: string }) {
         H.busy = false;
       });
   }, [slug]);
+  // Серії, зараховані, поки Hikka не була підключена (ns), — дописати, щойно вона доступна (вхід, F5, наступний захід).
+  // Лише позначені: старі відмітки без ns не чіпаємо, щоб не підняти лічильник, який користувач сам зменшив у Hikka.
   useEffect(() => {
-    if (hikka.status === 'ok') pushHikka();
-  }, [hikka, prefs.hikkaSync, pushHikka]);
+    if (hikka.status !== 'ok' || !prefs.hikkaSync) return;
+    let off = false;
+    void getWatchSaved(slug).then((s) => {
+      if (off) return;
+      const L = live.current;
+      for (const [k, e] of Object.entries(s.eps)) if (e.w && e.ns && !L.blocked.has(+k)) L.marked.add(+k);
+      pushHikka();
+    });
+    return () => {
+      off = true;
+    };
+  }, [hikka, prefs.hikkaSync, pushHikka, slug]);
 
   const markWatched = useCallback(
     (ep: number) => {
@@ -329,7 +345,9 @@ function WatchRoot({ slug }: { slug: string }) {
       if (L.blocked.has(ep)) return;
       if (!L.marked.has(ep)) {
         L.marked.add(ep);
-        void updateWatchSaved(slug, (s) => ({ ...s, eps: { ...s.eps, [ep]: { pos: 1, w: 1, at: Date.now() } } })).then(() =>
+        const H = hikkaRef.current;
+        const ns = H.ok && H.sync ? {} : { ns: 1 as const };
+        void updateWatchSaved(slug, (s) => ({ ...s, eps: { ...s.eps, [ep]: { pos: 1, w: 1, at: Date.now(), ...ns } } })).then(() =>
           getWatchSaved(slug).then((s) => {
             setSaved(s);
             noteDub(s);

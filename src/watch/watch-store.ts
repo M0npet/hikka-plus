@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 import { decodeRead, encodeRead } from '../core/progress-sync';
 import { syncOn } from '../core/sync-flag';
 
-type SavedEpisode = { pos: number; w?: 1; at: number };
+/** ns — переглянуто, коли Hikka не була підключена: дописати в лічильник Hikka, щойно вона стане доступна (MK 2026-11-29 20:00). */
+type SavedEpisode = { pos: number; w?: 1; at: number; ns?: 1 };
 
 export type WatchSaved = {
   eps: Record<string, SavedEpisode>;
@@ -91,6 +92,21 @@ export function updateWatchSaved(slug: string, fn: (s: WatchSaved) => WatchSaved
   });
   queues.set(slug, next.catch(() => {}));
   return next;
+}
+
+/** Серії ≤ upTo уже в лічильнику Hikka — зняти позначку «чекає на Hikka» (ns). */
+export function clearNotSynced(slug: string, upTo: number): Promise<void> {
+  return updateWatchSaved(slug, (s) => {
+    let changed = false;
+    const eps = { ...s.eps };
+    for (const [k, e] of Object.entries(eps))
+      if (e.ns && +k <= upTo) {
+        const { ns: _, ...rest } = e;
+        eps[k] = rest;
+        changed = true;
+      }
+    return changed ? { ...s, eps } : s;
+  });
 }
 
 // ---------- Між пристроями (MK 2026-11-26): storage.sync, як прогрес читалки (src/core/progress-sync.ts) ----------

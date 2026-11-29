@@ -87,3 +87,42 @@ test('вхід у Hikka: поріг серії 1 → PUT episodes 1 «Дивлю
   await expect.poll(() => mockState.hikkaPuts.length, { timeout: 10_000 }).toBe(2);
   expect(mockState.hikkaPuts[1]).toMatchObject({ episodes: 2, status: 'completed' });
 });
+
+test('переглянув без входу → увійшов у Hikka → серія дописується в лічильник (MK 2026-11-29 20:00)', async () => {
+  await page.close();
+  mockState.hikkaWatch = null;
+  mockState.hikkaPuts = [];
+  await sw.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith('hp:watch') && k !== 'hp:watchPrefs'));
+    await chrome.storage.local.remove(['hp:hikkaToken', 'hp:hikkaWatchScope']);
+    await chrome.storage.sync.clear();
+  });
+  page = await context.newPage();
+  await page.goto(`https://hikka.io/anime/${SLUG}`);
+  const f1 = await fenixFrame(1);
+  await tick(f1, 1300);
+  await expect(watch().locator('.hp-watch__grid .hp-watch__ep').first()).toHaveAttribute('title', /переглянуто/, { timeout: 10_000 });
+  await page.waitForTimeout(500);
+  expect(mockState.hikkaPuts.length).toBe(0);
+  // Вхід (як після кнопки «Відмічати в Hikka») — і ще F5: лічильник Hikka мусить догнати.
+  await sw.evaluate(() =>
+    chrome.storage.local.set({
+      'hp:hikkaToken': { secret: 'e2e-token', expiration: Math.floor(Date.now() / 1000) + 3600 },
+      'hp:hikkaWatchScope': true,
+    }),
+  );
+  await expect.poll(() => mockState.hikkaPuts.length, { timeout: 10_000 }).toBe(1);
+  expect(mockState.hikkaPuts[0]).toMatchObject({ episodes: 1, status: 'watching' });
+  // Позначка «чекає на Hikka» знята — після F5 повторного запису немає.
+  const ns = () =>
+    sw.evaluate(async () => {
+      const all = await chrome.storage.local.get(null);
+      return Object.entries(all).some(([k, v]) => k.startsWith('hp:watch:') && JSON.stringify(v).includes('"ns"'));
+    });
+  await expect.poll(ns).toBe(false);
+  await page.reload();
+  await fenixFrame(2); // після F5 плеєр відкриває наступну непереглянуту
+  await page.waitForTimeout(1500);
+  expect(mockState.hikkaPuts.length).toBe(1);
+});
