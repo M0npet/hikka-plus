@@ -81,7 +81,8 @@ export function safeFrameSrc(raw: string | null | undefined, kind: PlayerKind): 
  * Підсвітка навколо плеєра (entrypoints/player-frame.content.ts ↔ PlayerFrame):
  * AMBIENT_MSG — з фрейму: {ready} | {w, h, rgb: рядок, по символу на байт RGB} | {off} (кадр недоступний) | {bar} (Moon)
  *   | {marks: {op?: {s, e}, ed?: {s, e}}} (Fenix: мітки з його смужки прокрутки, сек) | {hotkey: 'skip' | 'next'} (S / N у плеєрі)
- *   | {ui: px} (верх панелі плеєра від низу кадру, 0 — схована; лише на прохання {count, ui: true});
+ *   | {ui: px} (верх панелі плеєра від низу кадру, 0 — схована; лише на прохання {count, ui: true})
+ *   | {ctl: 1|0, ms, ease} (панель самого плеєра показана/схована і її перехід — наші панелі в такт, MK 2026-11-30);
  * AMBIENT_REQ — з hikka.io у фрейм: {on: boolean} | {seek: сек} | {count: сек | null, segs, ui} (риска порогу зарахування, відрізки AniSkip, міряти панель)
  *   | {hold: 1} (миша на наших кнопках поверх плеєра — не ховати панель плеєра).
  */

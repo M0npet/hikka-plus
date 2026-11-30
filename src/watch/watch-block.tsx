@@ -174,14 +174,29 @@ const Avatar = ({ t }: { t: WatchTeam }) => {
   );
 };
 
-const TeamLine = ({ t, full }: { t: WatchTeam; full?: boolean }) => (
-  <>
-    <Avatar t={t} />
-    <span className="hp-grow hp-ellipsis">{t.name}</span>
-    <span className={cx('hp-watch__kind', t.sub && 'hp-watch__kind--sub')}>{t.sub ? 'Субтитри' : 'Озвучка'}</span>
-    {full && <span className="hp-option__hint">{teamEpisodes(t)} еп.</span>}
-  </>
-);
+/** У яких плеєрах є команда (MK 2026-11-30 21:49) — без повторів, порядок як у даних (Mikai, AnimeON, свої). */
+const teamPlayerNames = (t: WatchTeam) => [...new Set(t.players.map((x) => (x.kind === 'custom' ? x.label || PLAYER_NAMES.custom : PLAYER_NAMES[x.kind])))];
+
+const TeamLine = ({ t, full }: { t: WatchTeam; full?: boolean }) => {
+  const pls = full ? teamPlayerNames(t) : [];
+  return (
+    <>
+      <Avatar t={t} />
+      <span className="hp-grow hp-ellipsis">{t.name}</span>
+      <span className={cx('hp-watch__kind', t.sub && 'hp-watch__kind--sub')}>{t.sub ? 'Субтитри' : 'Озвучка'}</span>
+      {pls.length > 0 && (
+        <span className="hp-watch__pls" title={`Плеєри: ${pls.join(', ')}`}>
+          {pls.map((n) => (
+            <span key={n} className="hp-watch__pl hp-ellipsis">
+              {n}
+            </span>
+          ))}
+        </span>
+      )}
+      {full && <span className="hp-option__hint">{teamEpisodes(t)} еп.</span>}
+    </>
+  );
+};
 
 /* ---------- Сам блок ---------- */
 
@@ -240,6 +255,12 @@ export function WatchBlock(p: WatchBlockProps) {
     toolsT.current = window.setTimeout(() => !toolsHover.current && setTools(false), TOOLS_IDLE);
   };
   useEffect(() => () => clearTimeout(toolsT.current), []);
+  // Панель самого плеєра (MK 2026-11-30 21:49: «в такт самому плееру, без своей задержки»): фрейм каже, коли плеєр її
+  // показав/сховав, і тривалість її переходу ({ctl}) — тоді наші панелі слідують за нею, а не за своїм таймером TOOLS_IDLE.
+  // null — плеєр сигналу не дає (свій плеєр, sandbox, Ashdi до кінця реклами) — як раніше.
+  // Миша на нашій панелі — її не ховаємо, навіть якщо плеєр на мить сховав свою (до нашого {hold}).
+  const [hov, setHov] = useState(false);
+  const [ctl, setCtl] = useState<{ on: boolean; ms: number; ease: string } | null>(null);
   // Миша на наших панелях/кнопках поверх плеєра — для самого плеєра вона «вийшла», і він ховає свою панель
   // (MK 2026-11-26 15:26). Поки миша на нашому — раз на секунду просимо фрейм {hold}: там імітують рух миші по плеєру.
   const holdT = useRef(0);
@@ -391,6 +412,8 @@ export function WatchBlock(p: WatchBlockProps) {
     setFrameEp(ep);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [team?.id, player?.id]);
+  // Новий iframe — новий плеєр: поки він не сказав про свою панель, працює старий таймер.
+  useEffect(() => setCtl(null), [player?.id, frameEp]);
   // Заходимо на тайтл: якщо поточна серія вже переглянута — стаємо на першу непереглянуту (лічильник Hikka
   // приходить не одразу). Лише доки користувач сам нічого не вибрав.
   useEffect(() => {
@@ -664,6 +687,7 @@ export function WatchBlock(p: WatchBlockProps) {
       </div>
   ) : null;
   const [overView, overOut] = useLeave(overDiv, 220);
+  const ctlStyle = ctl ? ({ '--hp-ctl-ms': `${ctl.ms}ms`, '--hp-ctl-ease': ctl.ease } as CSSProperties) : undefined;
 
   const frame = (
     <div
@@ -738,6 +762,7 @@ export function WatchBlock(p: WatchBlockProps) {
             else holdIfOurs();
             wakeTools(on);
           }}
+          onCtl={(on, ms, ease) => setCtl((x) => (x && x.on === on && x.ms === ms && x.ease === ease ? x : { on, ms, ease }))}
           watchUi={overOn && player.kind !== 'fenix'}
           onUi={(px) => {
             // Кадр може бути нижче/вище за низ блоку (Moon «Під кадром») — рахуємо від низу блоку.
@@ -772,13 +797,16 @@ export function WatchBlock(p: WatchBlockProps) {
       можна було гортати серії й міняти озвучку, і плеєр (MK 2026-11-26 15:41); рядка над плеєром і Dawn більше немає.
     */}
     <div
-      className={cx('hp-watch__tools', 'hp-watch__tools--left', `hp-watch__tools--${player.kind}`, (tools || still || teamOpen || epOpen || playerOpen) && 'hp-watch__tools--on')}
+      className={cx('hp-watch__tools', 'hp-watch__tools--left', `hp-watch__tools--${player.kind}`, ((ctl ? ctl.on || hov : tools || still) || teamOpen || epOpen || playerOpen) && 'hp-watch__tools--on', ctl && 'hp-watch__tools--sync')}
+      style={ctlStyle}
       onPointerEnter={() => {
         toolsHover.current = true;
+        setHov(true);
         wakeTools(true);
       }}
       onPointerLeave={() => {
         toolsHover.current = false;
+        setHov(false);
         wakeTools(true);
       }}
     >
@@ -853,13 +881,16 @@ export function WatchBlock(p: WatchBlockProps) {
     </div>
     {/* Кнопки блоку — панеллю поверх плеєра, справа вгорі (MK 2026-11-26 13:22); стиль — як у кнопок «Пропустити» (.hp-ob). */}
     <div
-      className={cx('hp-watch__tools', `hp-watch__tools--${player.kind}`, (tools || still || menu || marksOpen) && 'hp-watch__tools--on')}
+      className={cx('hp-watch__tools', `hp-watch__tools--${player.kind}`, ((ctl ? ctl.on || hov : tools || still) || menu || marksOpen) && 'hp-watch__tools--on', ctl && 'hp-watch__tools--sync')}
+      style={ctlStyle}
       onPointerEnter={() => {
         toolsHover.current = true;
+        setHov(true);
         wakeTools(true);
       }}
       onPointerLeave={() => {
         toolsHover.current = false;
+        setHov(false);
         wakeTools(true);
       }}
     >

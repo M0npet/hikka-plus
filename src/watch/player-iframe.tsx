@@ -43,6 +43,8 @@ export function PlayerFrame(p: {
   watchUi?: boolean;
   /** Від низу кадру до верху панелі плеєра (смужка прокрутки + кнопки), px; 0 — панель схована. */
   onUi?: (px: number) => void;
+  /** Панель самого плеєра показана (true) / схована (false) і тривалість її переходу — наші панелі в такт їй (MK 2026-11-30). */
+  onCtl?: (on: boolean, ms: number, ease: string) => void;
 }) {
   const [src, setSrc] = useState<string | null | undefined>(undefined);
   const [err, setErr] = useState(false);
@@ -215,9 +217,15 @@ export function PlayerFrame(p: {
     };
     const onMsg = (e: MessageEvent) => {
       if (e.source !== f.contentWindow || e.origin !== origin) return;
-      const d = e.data as { type?: unknown; ready?: unknown; hotkey?: unknown; active?: unknown; ui?: unknown } | null;
+      const d = e.data as { type?: unknown; ready?: unknown; hotkey?: unknown; active?: unknown; ui?: unknown; ctl?: unknown; ms?: unknown; ease?: unknown } | null;
       if (d?.type !== AMBIENT_MSG) return;
       if (d.ready) send();
+      if (d.ctl === 0 || d.ctl === 1) {
+        const ms = Number(d.ms);
+        // Лише проста функція часу (ease-in-out, cubic-bezier(…)) — у var() стилю не підставляємо довільний рядок.
+        const ease = typeof d.ease === 'string' && /^[a-z-]+(\([\d.,\s-]+\))?$/.test(d.ease) ? d.ease : 'ease';
+        cb.current.onCtl?.(d.ctl === 1, Number.isFinite(ms) ? Math.min(Math.max(ms, 0), 1000) : 300, ease);
+      }
       if (typeof d.ui === 'number' && Number.isFinite(d.ui)) cb.current.onUi?.(d.ui);
       if (d.active === 0 || d.active === 1) cb.current.onActive?.(d.active === 1);
       if (d.hotkey === 'skip' || d.hotkey === 'next') cb.current.onHotkey?.(d.hotkey);

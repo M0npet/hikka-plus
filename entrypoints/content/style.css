@@ -1621,6 +1621,24 @@ select {
   background: var(--hp-secondary);
   color: var(--hp-secondary-fg);
 }
+/* Плеєри команди в меню «Озвучка» (MK 2026-11-30): дрібні мітки праворуч від виду. */
+.hp-watch__pls {
+  display: flex;
+  flex: none;
+  gap: 3px;
+  max-width: 45%;
+  min-width: 0;
+}
+.hp-watch__pl {
+  min-width: 0;
+  max-width: 96px;
+  padding: 0 5px;
+  border: 1px solid var(--hp-border);
+  border-radius: var(--hp-r-sm);
+  color: var(--hp-muted-fg);
+  font-size: 10.5px;
+  line-height: 16px;
+}
 .hp-watch__fav {
   display: grid;
   place-content: center;
@@ -1959,7 +1977,7 @@ select {
   transition: opacity 0.45s ease 0.1s;
 }
 .hp-watch__tools--on,
-.hp-watch__tools:focus-within {
+.hp-watch__tools:has(:focus-visible) {
   opacity: 1;
   pointer-events: auto;
   transition: opacity 0.2s ease-out;
@@ -1970,9 +1988,17 @@ select {
   transition: transform 0.45s ease 0.1s;
 }
 .hp-watch__tools--on > *,
-.hp-watch__tools:focus-within > * {
+.hp-watch__tools:has(:focus-visible) > * {
   transform: none;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* У такт панелі самого плеєра (MK 2026-11-30 21:49): фрейм каже, коли плеєр її показав/сховав, і тривалість її переходу
+   (Moon 0,4 с ease-in-out, Fenix 0,34 с, Ashdi ~0,23 с) — без нашої затримки, той самий час в обидва боки. */
+.hp-watch__tools.hp-watch__tools--sync,
+.hp-watch__tools--sync > * {
+  transition-duration: var(--hp-ctl-ms, 0.3s);
+  transition-timing-function: var(--hp-ctl-ease, ease);
+  transition-delay: 0s;
 }
 /* Меню з панелей — з'являються з легким масштабом від кнопки. */
 .hp-watch__tools .hp-popover {
@@ -2347,7 +2373,9 @@ select {
 }
 @media (prefers-reduced-motion: reduce) {
   .hp-watch__tools,
-  .hp-watch__tools > * {
+  .hp-watch__tools > *,
+  .hp-watch__tools.hp-watch__tools--sync,
+  .hp-watch__tools--sync > * {
     transition: none;
     transform: none;
   }

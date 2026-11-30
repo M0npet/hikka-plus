@@ -47,6 +47,7 @@ export default defineContentScript({
     if (location.hostname === 'fenixplay.xyz') fenixMarks();
     countMark();
     uiEdge();
+    controlsSync();
     hotkeys();
     activity();
     holdControls();
@@ -628,6 +629,99 @@ function uiEdge() {
       raf = 0;
     }
   });
+}
+
+/**
+ * Панель самого плеєра показана/схована → hikka.io ({ctl: 1|0, ms, ease}) — наші панелі поверх плеєра з'являються й
+ * зникають разом із нею й тим самим переходом, без свого таймера (MK 2026-11-30 21:49). Шлемо лише при зміні.
+ * Сигнал (перевірено вживу 2026-11-30):
+ *  - Moon (Plyr): клас `plyr--hide-controls` на `.plyr`; перехід `.plyr__controls` — 0,4 с ease-in-out;
+ *  - Fenix: `.fenix-root` — `inactive` ховає, `show-controls` / `menu-open` / :hover показують; `.fenix-bottombar` 0,34 с;
+ *  - Ashdi (PlayerJS): класів немає — JS сам анімує inline `opacity` контейнера смужки (~230 мс): росте — показує, падає — ховає.
+ * Лише MutationObserver на ОДНОМУ елементі (атрибут class/style), без опитування.
+ */
+function controlsSync() {
+  const moon = location.hostname.startsWith('moonanime.');
+  const fenix = location.hostname === 'fenixplay.xyz';
+  const ashdi = location.hostname === 'ashdi.vip';
+  if (!moon && !fenix && !ashdi) return;
+  let sent = -1;
+  let sentMs = -1;
+  const timing = (sel: string | null, fallback: [number, string]): [number, string] => {
+    const e = sel ? document.querySelector(sel) : null;
+    if (!e) return fallback;
+    const st = getComputedStyle(e);
+    const ms = Math.round(parseFloat(st.transitionDuration.split(',')[0] ?? '') * 1000);
+    // Перша функція часу цілком (у cubic-bezier(…) теж є коми).
+    const ease = st.transitionTimingFunction.match(/^\s*[a-z-]+(\([^)]*\))?/)?.[0].trim();
+    return Number.isFinite(ms) ? [ms, ease || fallback[1]] : fallback;
+  };
+  const send = (on: boolean) => {
+    const [ms, ease] = moon
+      ? timing('.plyr__controls', [400, 'ease-in-out'])
+      : fenix
+        ? timing('.fenix-bottombar', [340, 'cubic-bezier(.4, 0, .2, 1)'])
+        : [230, 'ease-out'];
+    const v = on ? 1 : 0;
+    if (v === sent && ms === sentMs) return;
+    sent = v;
+    sentMs = ms;
+    window.parent.postMessage({ type: AMBIENT_MSG, ctl: v, ms, ease }, PARENT);
+  };
+  // hikka.io перестворив обробник (нова серія в тому ж фреймі, {count} після ready) — кажемо стан знову.
+  window.addEventListener('message', (e) => {
+    if (e.source !== window.parent || e.origin !== PARENT) return;
+    const d = e.data as { type?: unknown; count?: unknown } | null;
+    if (d?.type !== AMBIENT_REQ || !('count' in d) || sent < 0) return;
+    const v = sent;
+    sent = -1;
+    send(v === 1);
+  });
+
+  let el: HTMLElement | null = null;
+  const mo = new MutationObserver(() => check());
+  let prevOp = -1;
+  const check = () => {
+    if (!el) return;
+    if (moon) return send(!el.classList.contains('plyr--hide-controls'));
+    if (fenix) {
+      const c = el.classList;
+      return send(!c.contains('inactive') && (c.contains('show-controls') || c.contains('menu-open') || el.matches(':hover')));
+    }
+    const op = el.style.visibility === 'hidden' || el.style.display === 'none' ? 0 : parseFloat(el.style.opacity || '1');
+    if (!Number.isFinite(op)) return;
+    if (prevOp < 0) send(op > 0.5);
+    else if (op > prevOp) send(true);
+    else if (op < prevOp) send(false);
+    prevOp = op;
+  };
+  const attach = (e: HTMLElement | null) => {
+    if (!e || e === el) return;
+    el = e;
+    prevOp = -1;
+    mo.disconnect();
+    mo.observe(e, { attributes: true, attributeFilter: [ashdi ? 'style' : 'class'] });
+    check();
+  };
+  let lookedAt = 0;
+  const find = () => {
+    if (el?.isConnected) return;
+    const now = performance.now();
+    if (ashdi && now - lookedAt < 300) return; // ashdiBar() перебирає всі pjsdiv із замірами
+    lookedAt = now;
+    attach(
+      moon ? document.querySelector<HTMLElement>('.plyr') : fenix ? document.querySelector<HTMLElement>('.fenix-root') : (ashdiBar()?.parentElement ?? null),
+    );
+  };
+  find();
+  // Плеєр будує себе пізніше (Ashdi — ще й після реклами): шукаємо на подіях, без таймера.
+  for (const ev of ['playing', 'loadedmetadata'] as const) document.addEventListener(ev, find, true);
+  document.addEventListener('pointermove', find, { passive: true, capture: true });
+  // Fenix показує панель і за :hover — вхід/вихід миші класу не міняє.
+  if (fenix) {
+    document.addEventListener('pointerover', check, { passive: true, capture: true });
+    document.documentElement.addEventListener('mouseleave', () => window.setTimeout(check));
+  }
 }
 
 /* Слід сканера міток 0.5.22 (прибрано в 0.6.0): Plyr у Moon міг запам'ятати 16× ("plyr".speed) — повертаємо 1×. */
