@@ -32,23 +32,25 @@
 
 ### Detailed description — uk (простий текст: CWS не розуміє ні HTML, ні Markdown)
 
+> **2026-11-30: CWS відхилив («Yellow Argon» — надмірні ключові слова в описі: список сайтів-джерел).** Тепер в описі жодних переліків назв сайтів/плеєрів/пристроїв — лише загально; повний список — у налаштуваннях і на GitHub. Назви хостів лишаються тільки в обґрунтуванні дозволів (це не опис).
+
 ```
 Hikka Plus додає на сторінки тайтлів hikka.io перегляд і читання — без переходу на інші сайти. Усе вбудовано в саму сторінку й оформлено в стилі Hikka (тема, кольори й заокруглення беруться з вашої теми).
 
 АНІМЕ — БЛОК «ПЕРЕГЛЯД»
-• Плеєри українських озвучок прямо на сторінці аніме (дані — з Mikai та AnimeON, плеєри Ashdi, Moon, Fenix).
+• Плеєри українських озвучок прямо на сторінці аніме.
 • Сітка серій із позначками переглянутого й типами серій (філери), перемикання команд озвучки.
 • «Ширше» на всю ширину сторінки, «Розмір плеєра» — на всю ширину вікна або на всю висоту екрана, «На весь екран».
-• Опенінг і ендинг на смужці самого плеєра (його мітки, інакше приблизні з AniSkip), кнопка «Пропустити» або пропуск сам.
+• Опенінг і ендинг на смужці самого плеєра (його мітки, інакше приблизні), кнопка «Пропустити» або пропуск сам.
 • «Наступна серія» поверх плеєра наприкінці серії; на останній — наступний сезон або «Далі з «Дивлюсь»».
 • «Вимкнути світло» та підсвітка навколо плеєра з кольорів кадру (вимикається, прозорість і яскравість регулюються).
 • Серія зараховується з початку ендингу; за бажанням лічильник у вашому списку Hikka оновлюється сам.
 • «Нові серії в озвучках»: число на іконці (і за бажанням сповіщення), коли ваша команда випустила нову серію.
 • Свій плеєр: посилання на серії з будь-якого сайту для конкретного аніме або шаблон сайту для всіх; канал чи гілка Telegram — кнопкою «Дивитись у Telegram».
-• Експериментально: підсвітка Philips Ambilight TV, WLED, Philips Hue, Razer Chroma від відео (вимкнено за замовчуванням).
+• Експериментально: підсвітка телевізора чи розумних ламп у кольорах відео (вимкнено за замовчуванням).
 
 МАНҐА, МАНХВА, РАНОБЕ — БЛОК «РОЗДІЛИ» І ЧИТАЛКА
-• Розділи з українських сайтів: Zenko, manga.in.ua, Бака, Honey Manga, UAManga, DGManga, Animesvit, Смаколики, Runi, NovelHub, FanVers, Wattpad (лише українською).
+• Розділи з українських сайтів манґи й ранобе (повний список — у налаштуваннях розширення та на GitHub).
 • Перемикач джерел і команд перекладу, автопідбір тайтлу, ручна прив'язка.
 • Читалка поверх сторінки: стрічка для манхви, посторінково (і справа наліво), шрифт і тема для ранобе; адреса розділу — в посиланні; підсвітка сторінок манґи.
 • Прогрес «прочитано N з M», «Продовжити» з місця, де зупинились; «Нові розділи» — число на іконці, коли вийшов новий розділ.
@@ -65,7 +67,6 @@ Hikka Plus додає на сторінки тайтлів hikka.io перегл
 ВАЖЛИВО
 • Hikka Plus — неофіційне розширення, не пов'язане з командою Hikka.
 • Вміст показується з сайтів-джерел так, як вони його віддають; захист сайтів не обходиться — такі сайти лише посиланням. Плеєри — iframe їхніх власників (можуть показувати свою рекламу).
-• Не заважає Hikka Features і Hikka Forge.
 
 Політика приватності: https://github.com/M0npet/hikka-plus/blob/main/PRIVACY.md
 Код: https://github.com/M0npet/hikka-plus
@@ -78,19 +79,19 @@ Hikka Plus додає на сторінки тайтлів hikka.io перегл
 Hikka Plus brings watching and reading into the title pages of hikka.io, the Ukrainian anime and manga tracker — no need to jump between sites. Everything is embedded into the page itself and follows your Hikka theme.
 
 ANIME — "WATCH" BLOCK
-• Ukrainian-dub players right on the anime page (episode data from Mikai and AnimeON; Ashdi, Moon and Fenix players).
+• Ukrainian-dub players right on the anime page.
 • Episode grid with watched marks and episode types (fillers), dub team switching.
 • "Wider" layout, player size up to the full window width or full screen height, full screen.
-• Opening and ending marked on the player's own progress bar (the player's marks, otherwise approximate ones from AniSkip), "Skip" button or auto-skip.
+• Opening and ending marked on the player's own progress bar (the player's marks, otherwise approximate ones), "Skip" button or auto-skip.
 • "Next episode" over the player at the end of an episode; on the last one — the next season or "Next from Watching".
 • "Lights off" and an ambient glow around the player from the video frame (can be turned off; opacity and brightness adjustable).
 • An episode counts as watched from the start of the ending; optionally your Hikka list is updated automatically.
 • "New dub episodes": a count on the toolbar icon (and optional notifications) when your dub team releases a new episode.
 • Your own player: episode links from any site for a specific anime, or a site template for all; a Telegram channel or thread opens with a "Watch in Telegram" button.
-• Experimental: Philips Ambilight TV, WLED, Philips Hue and Razer Chroma lighting from the video (off by default).
+• Experimental: TV or smart-light ambient lighting in the colours of the video (off by default).
 
 MANGA, MANHWA, LIGHT NOVELS — "CHAPTERS" BLOCK AND READER
-• Chapters from Ukrainian sites: Zenko, manga.in.ua, Baka, Honey Manga, UAManga, DGManga, Animesvit, Smakolyky, Runi, NovelHub, FanVers, Wattpad (Ukrainian only).
+• Chapters from Ukrainian manga and light-novel sites (the full list is in the extension settings and on GitHub).
 • Source and translation team switcher, automatic title matching, manual linking.
 • Overlay reader: vertical strip for manhwa, paged mode (incl. right-to-left), font and theme settings for novels; the chapter is kept in the page URL; page glow for manga.
 • "Read N of M" progress, "Continue" from where you stopped; "New chapters" count on the icon when a new chapter is out.
@@ -107,7 +108,6 @@ SYNC
 PLEASE NOTE
 • Hikka Plus is unofficial and not affiliated with the Hikka team.
 • Content is shown from the source sites as they serve it; site protections are not bypassed — such sites are offered as links only. Players are their owners' iframes and may show their own ads.
-• Works alongside Hikka Features and Hikka Forge.
 
 The interface is in Ukrainian.
 
