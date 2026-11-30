@@ -11,7 +11,8 @@ import {
   useHikkaAuth,
   useRemoteRead,
 } from './hikka-sync';
-import { markReadUpTo, markUntrackedUpTo, maxReadLocal, titleStore, untrackedUpTo, type TitleState } from './title-state';
+import { markReadUpTo, markUntrackedUpTo, maxReadLocal, scaleOf, titleStore, untrackedUpTo, type TitleState } from './title-state';
+import { hikkaPos } from '../core/hikka-scale';
 import { Button, Switch } from '../ui/kit';
 
 const STATUS: Record<string, string> = {
@@ -76,12 +77,13 @@ export function HikkaSyncBar({ state: s }: { state: TitleState }) {
 
   const here = remote && remote.kind === kind && remote.slug === slug ? remote : null;
   const hikkaN = Math.max(here?.status === 'ok' ? (here.read?.chapters ?? 0) : 0, pageN);
-  // Розділи до hikkaN, які тут ще не позначені прочитаними.
+  // Розділи до hikkaN (у лічильнику Hikka — по порядку, з прологом 0.xx), які тут ще не позначені прочитаними.
+  const pro = scaleOf(s);
   const behind =
     hikkaN > 0 &&
     Object.values(s.sources).some((st) =>
       st.chapters.some((c) => {
-        const n = Number.parseFloat(c.number.replace(',', '.'));
+        const n = hikkaPos(Number.parseFloat(c.number.replace(',', '.')), pro);
         return Number.isFinite(n) && n <= hikkaN && !s.progress.chapters[chapterKey(c.number)]?.read;
       }),
     );
@@ -120,7 +122,7 @@ export function HikkaSyncBar({ state: s }: { state: TitleState }) {
     );
   }
 
-  const localN = maxReadLocal(s.progress);
+  const localN = maxReadLocal(s.progress, pro);
 
   const info =
     here?.status === 'loading'
@@ -142,7 +144,7 @@ export function HikkaSyncBar({ state: s }: { state: TitleState }) {
           <Button
             variant="ghost"
             size="sm"
-            title="Записати номер останнього прочитаного розділу у твій список Hikka"
+            title="Записати у твій список Hikka, скільки розділів прочитано (по порядку, з прологом)"
             onClick={() => void setHikkaChapters(kind, slug, localN, s.hikka?.chapters ?? null)}
           >
             Записати {localN} у Hikka

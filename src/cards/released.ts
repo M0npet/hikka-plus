@@ -12,6 +12,7 @@ import { isRateLimit } from '../core/net';
 import type { ReadKind } from '../core/page';
 import { getSource } from '../sources/registry';
 import { renumberByVolume, type Chapter, type ReadSource } from '../sources/types';
+import { prologueOf } from '../core/hikka-scale';
 
 /** `<manga|novel>:<slug>` → що вийшло. */
 type Released = {
@@ -21,6 +22,8 @@ type Released = {
   t: string;
   /** Найбільший номер розділу (ціла частина). */
   n: number;
+  /** Розділів прологу 0.xx — лічильник Hikka рахує їх по порядку (`hikka-scale.ts`): нових = n + p − прочитано. */
+  p?: number;
   /** Дата останнього розділу (ms), якщо джерело віддає. */
   d?: number;
   /** Коли перевіряли. */
@@ -72,11 +75,12 @@ export function noteReleased(kind: ReadKind, slug: string, source: string, remot
   if (!chapters.length) return;
   const sum = summarize(chapters, team);
   if (!sum.n) return;
+  const pro = prologueOf([chapters]).length;
   const key = bookKey(kind, slug);
   return patch((m) => {
     const p = m[key];
-    if (p && p.s === source && p.id === remoteId && p.t === team && p.n === sum.n && p.d === sum.d && Date.now() - p.at < 60_000) return null;
-    m[key] = { s: source, id: remoteId, t: team, ...sum, at: Date.now() };
+    if (p && p.s === source && p.id === remoteId && p.t === team && p.n === sum.n && p.d === sum.d && (p.p ?? 0) === pro && Date.now() - p.at < 60_000) return null;
+    m[key] = { s: source, id: remoteId, t: team, ...sum, ...(pro ? { p: pro } : {}), at: Date.now() };
     return m;
   });
 }

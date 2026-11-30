@@ -389,7 +389,7 @@ export function initCards(ctx: ContentScriptContext) {
         const inf = info.get(k.key);
         if (k.book && inf?.ws === 'reading') reading.push(k.key);
         // «через X дн.» — лише в рядку таблиці; на постері — у віконці картки (popup.ts).
-        const list = k.book ? bookBadgesFor(inf, released[k.key]?.n) : badgesFor(inf, kind === 'inline' ? schedule[k.key] : undefined, prefs);
+        const list = k.book ? bookBadgesFor(inf, released[k.key] ? released[k.key]!.n + (released[k.key]!.p ?? 0) : undefined) : badgesFor(inf, kind === 'inline' ? schedule[k.key] : undefined, prefs);
         if (list.length) jobs.push({ a, box, kind, list }); // зайвий host приберемо нижче
       }
     }

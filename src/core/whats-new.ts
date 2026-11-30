@@ -11,6 +11,13 @@ export type ChangelogEntry = { version: string; date: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.7.3',
+    date: '2026-11-30',
+    items: [
+      'Розділи з прологом 0.xx (напр. «Берсерк» на manga.in.ua) рахуються з Hikka по порядку: 14 у Hikka — це перші 14 розділів, а не пролог і ще 1–14.',
+    ],
+  },
+  {
     version: '0.7.2',
     date: '2026-11-29',
     items: [

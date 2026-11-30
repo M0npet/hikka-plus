@@ -21,6 +21,7 @@ import { renumberByVolume, type Chapter, type ContentFormat, type ReadSource, ty
 import { loadRemoteRead, lowerHikkaChapters, queueHikkaChapters, resetRemoteRead, retryHikkaChapters } from './hikka-sync';
 import { HIKKA_LIST_EVENT } from '../core/bridge';
 import { noteReleased, summarize } from '../cards/released';
+import { hikkaPos, keyAtPos, prologueOf } from '../core/hikka-scale';
 import { ONE_REQUEST, noteChapSeen } from './chapter-alerts';
 
 // Hikka сама змінила запис у своєму списку (напр. «+/−» у віджеті зліва; сигнал — від hikka-bridge):
@@ -349,7 +350,7 @@ export async function loadTitle(page: TitlePage) {
     const prev = titleStore.get();
     if (token !== loadToken || !prev) return;
     // Нові прочитані розділи → лічильник у списку Hikka.
-    const newly = maxReadNumber(progress, prev.progress);
+    const newly = maxReadNumber(progress, prev.progress, scaleOf(prev));
     if (newly > 0) void queueHikkaChapters(kind, slug, newly, prev.hikka?.chapters ?? null);
     patch(token, (s) => ({ ...s, progress }));
   });
@@ -537,37 +538,43 @@ export async function setChapterRead(c: Chapter, read: boolean) {
   });
   // Зняв галочку → у Hikka номер останнього розділу, прочитаного поспіль від початку.
   if (!read && next) {
-    const n = readRunBefore(next, Number.parseFloat(key));
+    const n = readRunBefore(next, Number.parseFloat(key), scaleOf(s));
     if (n !== null) void lowerHikkaChapters(kind, slug, n);
   }
 }
 
+/** Пролог тайтлу (0.01–0.16 у «Берсерку») з усіх джерел — лічильник Hikka рахує його розділи по порядку (`hikka-scale.ts`). */
+export function scaleOf(s: TitleState): number[] {
+  return prologueOf(Object.values(s.sources).map((st) => st.chapters));
+}
+
 /**
- * Скільки розділів прочитано поспіль до непрочитаного `num` (ціле; додаткові «5.5» лічильник Hikka
- * не рахує — null). Ідемо вниз, поки розділ тут явно непрочитаний; розділ без запису вважаємо
- * прочитаним (його могли прочитати деінде) — інакше одна зняла галочка обнулила б Hikka.
+ * Скільки розділів (у лічильнику Hikka) прочитано поспіль до непрочитаного `num` (ціле або розділ прологу;
+ * додаткові «5.5» лічильник Hikka не рахує — null). Ідемо вниз, поки розділ тут явно непрочитаний; розділ без запису
+ * вважаємо прочитаним (його могли прочитати деінде) — інакше одна знята галочка обнулила б Hikka.
  */
-function readRunBefore(p: Progress, num: number): number | null {
-  if (!Number.isInteger(num) || num < 1) return null;
-  let n = num - 1;
-  while (n > 0 && p.chapters[String(n)]?.read === false) n--;
+function readRunBefore(p: Progress, num: number, pro: number[]): number | null {
+  const prologue = num < 1 && pro.length > 0;
+  if (!prologue && (!Number.isInteger(num) || num < 1)) return null;
+  let n = hikkaPos(num, pro) - 1;
+  while (n > 0 && p.chapters[keyAtPos(n, pro)]?.read === false) n--;
   return n;
 }
 
-/** Найбільший номер розділу, який став прочитаним у `next` порівняно з `prev` (0 — нічого). */
-function maxReadNumber(next: Progress, prev: Progress): number {
+/** Найбільша позиція (лічильник Hikka), що стала прочитаною у `next` порівняно з `prev` (0 — нічого). */
+function maxReadNumber(next: Progress, prev: Progress, pro: number[]): number {
   let max = 0;
   for (const [k, c] of Object.entries(next.chapters)) {
     if (!c.read || prev.chapters[k]?.read) continue;
-    const n = Number.parseFloat(k);
+    const n = hikkaPos(Number.parseFloat(k), pro);
     if (Number.isFinite(n)) max = Math.max(max, Math.floor(n));
   }
   return max;
 }
 
-/** Найбільший прочитаний номер розділу (для «Записати в Hikka»). */
-export function maxReadLocal(p: Progress): number {
-  return maxReadNumber(p, { last: null, chapters: {}, updatedAt: 0 });
+/** Найбільша прочитана позиція в лічильнику Hikka (для «Записати в Hikka»). */
+export function maxReadLocal(p: Progress, pro: number[] = []): number {
+  return maxReadNumber(p, { last: null, chapters: {}, updatedAt: 0 }, pro);
 }
 
 /**
@@ -577,11 +584,12 @@ export function maxReadLocal(p: Progress): number {
  */
 export function untrackedUpTo(s: TitleState, n: number): string[] {
   const keys = new Set<string>();
+  const pro = scaleOf(s);
   for (const st of Object.values(s.sources))
     for (const c of st.chapters) {
-      const num = Number.parseFloat(c.number.replace(',', '.'));
+      const pos = hikkaPos(Number.parseFloat(c.number.replace(',', '.')), pro);
       const k = chapterKey(c.number);
-      if (Number.isFinite(num) && num <= n && !s.progress.chapters[k]) keys.add(k);
+      if (Number.isFinite(pos) && pos <= n && !s.progress.chapters[k]) keys.add(k);
     }
   return [...keys];
 }
@@ -600,17 +608,18 @@ export function markUntrackedUpTo(n: number) {
   });
 }
 
-/** Відмітити прочитаними всі розділи з номером ≤ n (з усіх знайдених джерел). */
+/** Відмітити прочитаними перші n розділів у лічильнику Hikka (пролог 0.xx — по порядку; з усіх знайдених джерел). */
 export function markReadUpTo(n: number) {
   const s = titleStore.get();
   if (!s) return;
   const keys = new Set<string>();
+  const pro = scaleOf(s);
   for (const st of Object.values(s.sources))
     for (const c of st.chapters) {
-      const num = Number.parseFloat(c.number.replace(',', '.'));
-      if (Number.isFinite(num) && num <= n) keys.add(chapterKey(c.number));
+      const pos = hikkaPos(Number.parseFloat(c.number.replace(',', '.')), pro);
+      if (Number.isFinite(pos) && pos <= n) keys.add(chapterKey(c.number));
     }
-  for (let i = 1; i <= n; i++) keys.add(String(i));
+  for (let i = 1; i <= n; i++) keys.add(keyAtPos(i, pro));
   const at = Date.now();
   return updateProgress(s.page.kind, s.page.slug, (p) => {
     const chapters = { ...p.chapters };
