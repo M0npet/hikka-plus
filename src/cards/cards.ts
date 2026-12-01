@@ -25,6 +25,7 @@ import { RATE_LIMIT_TEXT } from '../core/net';
 import { coverChoices, coverSourceName, coversItem, setCoverSource, wantAnimeCovers, type CoverKind, type CoverMap } from './covers';
 import { cardsItem, DEFAULT_CARDS, type CardsPrefs } from './prefs';
 import { refreshReleased, releasedItem, type ReleasedMap } from './released';
+import { createBookWatcher } from './prefetch';
 import { getSchedule, type Schedule } from './schedule';
 import { createPopup, POP_TAG } from './popup';
 import { createTracker, TRACKER_TAG } from './tracker';
@@ -270,6 +271,9 @@ export function initCards(ctx: ContentScriptContext) {
   ctx.onInvalidated(popup.dispose);
   const tracker = createTracker(() => ({ prefs, info, schedule, released }));
   ctx.onInvalidated(tracker.dispose);
+  // Картки манґи/ранобе без плашки чи постера — автопідбір з картки, щойно вона біля екрана (src/cards/prefetch.ts).
+  const books = createBookWatcher();
+  ctx.onInvalidated(books.dispose);
 
   const renderCovers = () => {
     const seen = new Set<Element>();
@@ -288,6 +292,8 @@ export function initCards(ctx: ContentScriptContext) {
         if (!key) continue;
         if (key.startsWith('anime:')) anime.push(key.slice(6));
         const c = covers[key];
+        // Постера ще немає — передзавантажити (сторінку самого тайтлу веде title-state).
+        if (!c && a && !big && !key.startsWith('anime:')) books.watch(a, { key, count: false, cover: true });
         const src = c && (big ? (c.b ?? c.u) : c.u);
         if (!c || !src || badCovers.has(src)) continue;
         const img = box.querySelector('img');
@@ -370,6 +376,7 @@ export function initCards(ctx: ContentScriptContext) {
     // Спершу лише читаємо DOM (включно з розмірами), потім пишемо — щоб не перераховувати розкладку на кожній картці.
     type Job = { a: HTMLAnchorElement; box: Element; kind: 'poster' | 'inline'; list: { cls: string; text: string }[] };
     const jobs: Job[] = [];
+    const pageKey = pageCoverKey();
     if (prefs.on || prefs.read) {
       for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href^="/anime/"], a[href^="/manga/"], a[href^="/novel/"]')) {
         const k = keyOf(a);
@@ -387,7 +394,11 @@ export function initCards(ctx: ContentScriptContext) {
         if (!box) continue;
         if (kind === 'poster' && (box as HTMLElement).clientWidth < MIN_POSTER) continue;
         const inf = info.get(k.key);
-        if (k.book && inf?.ws === 'reading') reading.push(k.key);
+        if (k.book && inf?.ws === 'reading') {
+          reading.push(k.key);
+          // «Читаю», а скільки вийшло — ще не знаємо: передзавантажити (постер — разом, якщо його теж немає).
+          if (!released[k.key] && k.key !== pageKey) books.watch(a, { key: k.key, count: true, cover: prefs.ua && !covers[k.key] });
+        }
         // «через X дн.» — лише в рядку таблиці; на постері — у віконці картки (popup.ts).
         const list = k.book ? bookBadgesFor(inf, released[k.key] ? released[k.key]!.n + (released[k.key]!.p ?? 0) : undefined) : badgesFor(inf, kind === 'inline' ? schedule[k.key] : undefined, prefs);
         if (list.length) jobs.push({ a, box, kind, list }); // зайвий host приберемо нижче

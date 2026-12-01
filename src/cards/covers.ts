@@ -53,7 +53,7 @@ export type CoverMap = Record<string, Cover>;
 
 export const coversItem = storage.defineItem<CoverMap>('local:hp:covers', { fallback: {} });
 /** Порядок = пріоритет. */
-const COVER_SOURCES: Record<ReadKind, readonly string[]> = {
+export const COVER_SOURCES: Record<ReadKind, readonly string[]> = {
   manga: ['zenko', 'honeymanga', 'dgmanga', 'mangainua'],
   // Ранобе (2026-11-25): на Баці частина обкладинок українські (решта — оригінал), у Honey/DGManga — переважно українські.
   novel: ['baka', 'honeymanga', 'dgmanga'],
@@ -88,7 +88,7 @@ function sized(u: string): string {
 }
 
 /** Чи певні ми, що прив'язаний тайтл — той самий (ручна прив'язка або точний автопідбір). `names` — назви тайтлу на Hikka. */
-function sure(l: SourceLink | null | undefined, names?: string[]): l is SourceLink {
+export function sure(l: SourceLink | null | undefined, names?: string[]): l is SourceLink {
   if (!l) return false;
   if (l.manual || l.exact) return true;
   if (l.exact === false) return false;
@@ -97,7 +97,14 @@ function sure(l: SourceLink | null | undefined, names?: string[]): l is SourceLi
 }
 
 /** Після відкриття тайтлу (і ручної прив'язки): запам'ятати українську обкладинку з прив'язаного джерела. */
-export async function noteCover(kind: ReadKind, slug: string, force = false, names?: string[]): Promise<boolean> {
+export async function noteCover(
+  kind: ReadKind,
+  slug: string,
+  force = false,
+  names?: string[],
+  /** Тайтл щойно знайдено пошуком джерела з обкладинкою (передзавантаження з карток) — без окремого запиту getTitle. */
+  known?: { s: string; id: string; cover?: string },
+): Promise<boolean> {
   const key = coverKey(kind, slug);
   const b = await getBinding(kind, slug);
   const enabled = new Set(sourcesFor(kind).map((s) => s.id));
@@ -112,7 +119,7 @@ export async function noteCover(kind: ReadKind, slug: string, force = false, nam
   }
   const link = b.links[pick]!;
   if (!force && cur && cur.s === pick && cur.id === link.remoteId && Date.now() - cur.at < TTL_MS) return true;
-  const t = await getSource(pick)
+  const t = known && known.s === pick && known.id === link.remoteId && known.cover ? { cover: known.cover } : await getSource(pick)
     ?.getTitle(link.remoteId)
     .catch((e) => {
       // 429 при виборі в меню — сказати «почекайте», а не «немає обкладинки».

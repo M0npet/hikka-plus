@@ -16,7 +16,7 @@ import {
   type Progress,
 } from '../core/store';
 import { getSource, sourcesFor } from '../sources/registry';
-import { takeNearMiss } from '../sources/match';
+import { autoBind, knownMiss, MATCH_VERSION, withNear } from './auto-bind';
 import { renumberByVolume, type Chapter, type ContentFormat, type ReadSource, type RemoteTitle } from '../sources/types';
 import { loadRemoteRead, lowerHikkaChapters, queueHikkaChapters, resetRemoteRead, retryHikkaChapters } from './hikka-sync';
 import { HIKKA_LIST_EVENT } from '../core/bridge';
@@ -212,9 +212,6 @@ export function continueTarget(s: TitleState): Chapter | null {
 
 // ---------- Завантаження ----------
 
-const MISS_TTL = 3 * 24 * 3600 * 1000; // «не знайдено» перевіряємо знову через 3 дні
-/** Версія автопідбору: збільшити, коли він став знаходити більше, — старі «не знайдено» перевіряться знову. */
-const MATCH_VERSION = 3;
 
 let loadToken = 0;
 let unwatch: (() => void) | null = null;
@@ -382,40 +379,23 @@ export async function loadTitle(page: TitlePage) {
         return load(source, linkToRemote(link, kind), link.manual);
       }
       // «Не знайдено» записане старішим автопідбором (до «Схоже» / запасних запитів) — шукаємо знову.
-      if (link === null && binding.nearV === MATCH_VERSION && Date.now() - (binding.misses[source.id] ?? 0) < MISS_TTL) {
+      if (knownMiss(binding, source.id)) {
         const near = binding.near?.[source.id];
         setSource(token, source.id, { status: 'not-found', chapters: [], near: near ? linkToRemote(near, kind) : undefined });
         pickActive(token);
         return;
       }
       setSource(token, source.id, { status: 'searching', chapters: [] });
-      let limited = false;
-      let remote = await source.autoMatch(hikka).catch((e) => {
-        limited = isRateLimit(e);
-        return null;
-      });
+      // Не чекаємо запису: він відкладений на 300 мс, щоб склеїти з іншими джерелами, а розділи вантажимо одразу.
+      const { remote, near, limited, write } = await autoBind(kind, slug, source, hikka, binding);
       // Сайт попросив почекати (429) — це не «не знайдено»: нічого не записуємо, наступного заходу шукаємо знову.
       if (limited) {
         setSource(token, source.id, { status: 'error', error: RATE_LIMIT_TEXT });
         pickActive(token);
         return;
       }
-      // Користувач відв'язав цей тайтл («Відв'язати», unbindSource) — автопідбір його більше не прив'язує.
-      if (remote && remote.id === binding.nearNo?.[source.id]) remote = null;
-      let near = remote ? null : takeNearMiss(source, hikka);
-      if (near && near.id === binding.nearNo?.[source.id]) near = null;
+      writes.push(write);
       if (token !== loadToken) return;
-      // Не чекаємо: запис відкладено на 300 мс, щоб склеїти з іншими джерелами, а розділи вантажимо одразу.
-      writes.push(patchBinding(kind, slug, (b) => ({
-        ...b,
-        links: {
-          ...b.links,
-          [source.id]: remote ? { remoteId: remote.id, title: remote.title, url: remote.url, manual: false, exact: !!remote.exact } : null,
-        },
-        misses: { ...b.misses, [source.id]: remote ? 0 : Date.now() },
-        near: withNear(b.near, source.id, near),
-        nearV: MATCH_VERSION,
-      }), { delay: 300 }));
       if (!remote) {
         setSource(token, source.id, { status: 'not-found', chapters: [], near: near ?? undefined });
         pickActive(token);
@@ -457,13 +437,6 @@ export async function setTeam(team: string) {
   const teams = { ...s.teams, [s.activeId]: team };
   titleStore.set({ ...s, teams });
   await patchBinding(s.page.kind, s.page.slug, (b) => ({ ...b, teams }));
-}
-
-function withNear(cur: Record<string, SourceLink> | undefined, id: string, t: RemoteTitle | null) {
-  const next = { ...cur };
-  if (t) next[id] = { remoteId: t.id, title: t.title, url: t.url, manual: false };
-  else delete next[id];
-  return next;
 }
 
 /** Ручна прив'язка до знайденого тайтлу; джерело стає активним. */
