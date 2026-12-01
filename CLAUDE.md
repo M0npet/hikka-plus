@@ -1,19 +1,17 @@
 # Hikka Plus — правила для Claude
 
-Розширення для hikka.io (WXT 0.21 + React 19 + TypeScript, MV3 для Chrome, MV2 для Firefox).
-Мова маніфесту за замовчуванням — українська (`default_locale: "uk"`, назва й опис — `public/_locales/{uk,en}/messages.json`, 0.6.1).
-У збірці замість React — **Preact** (`preact/compat` через alias у `wxt.config.ts`, 0.5.17): код пишемо як під React (типи `@types/react`), але лише API, які є в compat (хуки, `createRoot`, `useId`, `useSyncExternalStore`); content script 429 → 224 КБ. Перевірено попиксельно проти React-збірки (блок плеєра, «Ширше», читалка, вікно налаштувань).
-Карта проєкту й рішення автора — у claude.ai-проєкті «Hikka The Project» (`claude/project-map.md`,
-`claude/research-readers-and-layout.md`).
+Спершу — [CONTRIBUTING.md](CONTRIBUTING.md): стек (Preact compat замість React), команди, код-стайл, структура папок
+і **правила проєкту** (Shadow DOM `hikka-plus-*`, класи `hp-*`, один MutationObserver, без свого сервера, лише
+українські джерела). Тут — лише те, чого там немає: подробиці модулів і робочі правила для Claude.
+Карта проєкту й рішення автора — у claude.ai-проєкті «Hikka Plus» (`claude/project-map.md`).
 
-## Рішення автора (не порушувати)
-- Усе вбудовано в сайт і в його стилі; блок розділів і кнопка — на сторінці тайтлу, читалка — оверлей.
-- Джерела — **тільки українські**: Zenko, manga.in.ua, baka.in.ua, Honey Manga, UAManga, DGManga, Animesvit, Смаколики, Runi, NovelHub (novel.org.ua; роботи 18+ сайт віддає лише після входу — не показуємо), FanVers (fan-vers.com, лише переклади), Wattpad (лише історії українською, language 46; платні — ні). Захист читалки (токени, nonce, Referer) не обходимо — такі сайти лише посиланням: `src/sources/links.ts` (Mangra — точно за `hikkaSlug`, FAUST і Mangarama — публічний пошук, Dengeki — посилання на пошук; спершу завжди посилання з блоку «Читати» на Hikka), UI — `src/features/external-links.tsx`. Повний список сайтів і чому деякі не підключені — `claude/sources-ua.md` у claude.ai-проєкті. Senkuro — лише зразок UX.
-- Без власного сервера. Віддалено можна оновлювати лише дані (JSON), не код (політики AMO/CWS).
-- Не заважати Hikka Features і Hikka Forge: тільки свій Shadow DOM з тегами `hikka-plus-*`,
-  класи `hp-*`, чужий DOM не змінювати, клавіші перехоплювати лише при відкритій читалці.
+## Додатково до правил CONTRIBUTING
+- Мова маніфесту — українська (`default_locale: "uk"`, назва й опис — `public/_locales/{uk,en}/messages.json`).
+- Повний список джерел і чому деякі не підключені — `claude/sources-ua.md` у claude.ai-проєкті. Підключені:
+  Zenko, manga.in.ua, baka.in.ua, Honey Manga, UAManga, DGManga, Animesvit, Смаколики, Runi, NovelHub (18+ — лише після
+  входу, не показуємо), FanVers (лише переклади), Wattpad (лише українською, language 46; платні — ні). Лише посиланням
+  (`src/sources/links.ts`): Mangra (за `hikkaSlug`), FAUST і Mangarama (публічний пошук), Dengeki. Senkuro — лише зразок UX.
 - «Свої тайтли в каталозі» — відкладено, не робити.
-- Назва: Hikka Plus, неофіційне; не видавати себе за Hikka.
 
 ## Структура
 - `entrypoints/background.ts` — fetch за allowlist (`src/core/hosts.ts`), CORS обходимо тут.
@@ -54,12 +52,7 @@
 ## Коміти
 Автор коміту — M0npet: `git -c user.name=M0npet -c user.email=108492495+M0npet@users.noreply.github.com commit …` (так коміти зараховуються M0npet у Contributors на GitHub); Claude — рядком `Co-Authored-By` у повідомленні.
 
-## Код-стайл
-Prettier (`.prettierrc.json`: 120 символів, одинарні лапки) і ESLint (`eslint.config.js`: typescript-eslint + react-hooks) — CI перевіряє обидва. Перед комітом: `npm run format`. Коментарі — українською і лише «чому так»: без дат рішень, імен і цитат з обговорень (історія — у комітах); дата лише як «перевірено YYYY-MM-DD» для поведінки чужих сайтів/API. Спільний `cx` — з `src/ui/kit.tsx`.
-
-## Перевірка перед комітом
-```bash
-npm run format && npm run lint && npm run compile && npm run build && npm run build:firefox
-```
-Якоря DOM Hikka (`#content-left-side`, `#content-description`, `#content-center`) перевіряти вживу.
-Тексти інтерфейсу — українською.
+## Перевірка
+Перед комітом — блок «Перед комітом» з CONTRIBUTING (format, lint, compile, обидві збірки) і
+`HP_CHROME=/usr/bin/google-chrome npm run e2e`. Якоря DOM Hikka (`#content-left-side`, `#content-description`,
+`#content-center`) перевіряти вживу.

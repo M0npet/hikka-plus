@@ -187,6 +187,8 @@ npm install
 npm run dev:firefox   # відкриє Firefox із розширенням (або: npm run dev — Chrome)
 ```
 
+Код-стайл, тести, структура й правила проєкту — у [CONTRIBUTING.md](CONTRIBUTING.md).
+
 <details>
 <summary><b>Збірка, змінні оточення</b></summary>
 
@@ -204,15 +206,6 @@ npm run compile         # перевірка типів
 
 - **Firefox:** `about:debugging#/runtime/this-firefox` → «Тимчасово завантажити доповнення…» → `.output/firefox-mv2/manifest.json`.
 - **Chrome:** `chrome://extensions` → «Режим розробника» → «Завантажити розпаковане» → `.output/chrome-mv3`.
-
-</details>
-
-<details>
-<summary><b>Як додати джерело</b></summary>
-
-1. Реалізуй `ReadSource` (`src/sources/types.ts`) у новому файлі, як `src/sources/zenko.ts`.
-2. Додай його в `SOURCES` у `src/sources/registry.ts`.
-3. Додай API-хост у `src/core/hosts.ts` (звідти будуються дозволи маніфесту).
 
 </details>
 
