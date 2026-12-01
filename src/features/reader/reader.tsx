@@ -33,6 +33,7 @@ import { lastAbove, pageAt, pagesRatio } from './page-math';
 import { ChaptersPanel, ZoneOverlay } from './reader-panels';
 import { usePinchZoom } from './pinch-zoom';
 import { useReaderKeys } from './reader-keys';
+import { useAutoScroll } from './auto-scroll';
 
 // Один порожній масив на всі рендери — інакше `useMemo` від нього перераховувався б щоразу.
 const NO_CHAPTERS: Chapter[] = [];
@@ -445,34 +446,15 @@ export function Reader() {
       appendNext();
   };
 
-  // Автопрокрутка: плавно, з урахуванням дробових пікселів; палець на екрані — пауза.
-  useEffect(() => {
-    if (auto !== 'run' || paged) return;
-    let raf = 0;
-    let last = performance.now();
-    let acc = 0;
-    const step = (t: number) => {
-      const dt = Math.min(0.1, (t - last) / 1000);
-      last = t;
-      const el = scrollRef.current;
-      if (el && !holdRef.current) {
-        acc += settings.manga.autoSpeed * dt;
-        const d = Math.floor(acc);
-        if (d >= 1) {
-          acc -= d;
-          el.scrollTop += d;
-        }
-        const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
-        if (atEnd && !(feed && feedNext === 'loading')) {
-          setAuto('pause');
-          setBarsHidden(false);
-        }
-      }
-      raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [auto, paged, feed, feedNext, settings.manga.autoSpeed, holdRef]);
+  useAutoScroll({
+    on: auto === 'run' && !paged,
+    speed: settings.manga.autoSpeed,
+    scrollRef,
+    holdRef,
+    waitMore: feed && feedNext === 'loading',
+    setAuto,
+    setBarsHidden,
+  });
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen();
