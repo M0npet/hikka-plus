@@ -101,6 +101,10 @@ const pub = await call(`${API}:publish`, auth, { method: 'POST', headers: { 'Con
 console.log(`publish: ${pub.status} ${pub.text}`);
 if (!pub.ok) {
   if (BUSY.test(pub.text)) warn('Пакет завантажено, але відправити на перевірку зараз не можна (попередня версія ще на перевірці) — натисніть «Submit for review» в Developer Dashboard пізніше.');
+  if (/INVALID_ITEM_METADATA/.test(pub.text))
+    die(`Пакет завантажено, але CWS не приймає дані сторінки (INVALID_ITEM_METADATA): відкрийте Developer Dashboard → Hikka Plus,
+виправте позначене червоним (вкладки Store listing / Privacy / Distribution, «Why can't I submit?») і натисніть «Submit for review»
+там — пакет уже в чернетці, CI перезапускати не треба.`);
   die('Відправка на перевірку не вдалася');
 }
 console.log('Відправлено на перевірку Chrome Web Store — опублікується після схвалення.');
