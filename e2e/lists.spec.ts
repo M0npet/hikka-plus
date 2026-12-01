@@ -1,6 +1,7 @@
 /*
  * E2E довгого тайтлу: типи серій з AnimeFillerList (суворий пошук шоу, кольорові риски
  * в сітці + легенда) і «Далі з «Дивлюсь»» на останній серії тайтлу без франшизи (POST /watch/{user}/list).
+ * Меню серій — відкривається на сторінці з поточною серією.
  * Мережа — e2e/mock.ts (тайтл LONG).
  */
 import { chromium, expect, test, type BrowserContext, type Frame, type Page } from '@playwright/test';
@@ -74,6 +75,12 @@ test('«Далі з «Дивлюсь»» на останній серії без
     .nth(LONG_EPS - 1)
     .click();
   const f = await fenixFrame(LONG_EPS);
+  // Меню серій відкривається на сторінці з поточною серією (24 на сторінку → 25–26).
+  const tools = watch().locator('.hp-watch__tools--left');
+  await tools.locator('.hp-watch__tool--ep').click();
+  await expect(watch().locator('.hp-watch__eppop .hp-watch__eppagetext')).toContainText(`25–${LONG_EPS}`);
+  await tools.locator('.hp-watch__tool--ep').click();
+  await expect(watch().locator('.hp-watch__eppop')).toHaveCount(0);
   // 1440 с без міток → зараховано з 1296 с, кнопка — в останню хвилину (1380 с).
   await f.evaluate(() => (window as unknown as { __tick: (t: number) => void }).__tick(1385));
   const btn = watch().locator('.hp-ob--primary');
