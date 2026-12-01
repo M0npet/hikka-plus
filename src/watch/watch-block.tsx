@@ -4,12 +4,10 @@
  * «Ширше» — увесь блок на ширину сітки сторінки (wide-layout.ts); блок не переїжджає в DOM, iframe не перезавантажується.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { Button, ChipTabs, Header, SwitchRow, btn, cx } from '../ui/kit';
+import { Button, Header, SwitchRow, btn, cx } from '../ui/kit';
 import {
   IconExpand,
   IconExternal,
-  IconEye,
-  IconEyeOff,
   IconHeart,
   IconLeft,
   IconRight,
@@ -27,7 +25,8 @@ import {
 } from '../ui/icons';
 import { useLightsOff } from './lights-off';
 import { useWideLayout } from './wide-layout';
-import { EP_KIND_INFO, type EpKinds } from './fillers';
+import type { EpKinds } from './fillers';
+import { EpisodeGrid, EpisodeNav, type HikkaLine } from './episode-grid';
 import {
   PLAYER_NAMES,
   SITE_NAMES,
@@ -50,17 +49,14 @@ import { AmbientFields, MenuOpacityField } from './ambient-fields';
 import type { Seg } from './skip-marks';
 import type { UaLicense } from './providers';
 import type { MarksInfo } from './watch-root';
-import { EpisodeMenu, epHint, epType } from './episode-menu';
+import { EpisodeMenu } from './episode-menu';
 import { MarksTool } from './marks-tool';
 import { PlayerFrame, type BarSeg } from './player-iframe';
 import { Avatar, Picker, TeamLine } from './team-picker';
 import { Leaving, createPosStore, skipAt, type SkipState } from './over-state';
 import { usePlayerHold, useStill, useToolsIdle } from './overlay-hold';
 
-const RANGE = 50;
-
-export type HikkaLine =
-  { kind: 'count'; n: number } | { kind: 'connect'; onClick: () => void } | { kind: 'error'; message: string } | null;
+export type { HikkaLine } from './episode-grid';
 
 type WatchBlockProps = {
   status: 'loading' | 'ready' | 'not-found';
@@ -166,7 +162,6 @@ export function WatchBlock(p: WatchBlockProps) {
   const viewRef = useRef<HTMLDivElement>(null);
   const { holdOn, holdOff, holdIfOurs } = usePlayerHold(frameRef, viewRef);
   const [still, moved] = useStill();
-  const [range, setRange] = useState('0');
   // З якої секунди почати після (пере)завантаження iframe.
   const startAt = useRef(init?.t ?? 0);
   // Поточна позиція (крок 1 с) — у маленькому сховищі, без перемальовування блоку: блок (сітка серій, меню) —
@@ -213,9 +208,6 @@ export function WatchBlock(p: WatchBlockProps) {
   /** Серія є хоч в одному плеєрі команди (у Moon може бути до 16, а в команди 21 — решта має вибиратися). */
   const teamHas = (n: number) => !!playerFor(n);
 
-  useEffect(() => {
-    setRange(String(Math.floor((ep - 1) / RANGE)));
-  }, [ep]);
   useEffect(() => {
     if (team && player) p.onSelect?.({ team: team.id, player: player.id, ep });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -353,7 +345,6 @@ export function WatchBlock(p: WatchBlockProps) {
   // (кнопки мають слідувати за інтерфейсом плеєра; у Moon його кнопка вже так уміє). Клавіша S і автопропуск — наші.
   const moonOwn = player?.kind === 'moon' && !!skipNow && mk?.m[skipNow.kind]?.src === 'player';
   const skipShow = !!skipNow && !fenixOwn && !moonOwn;
-  const kindsHere = (['a', 'x', 'f'] as const).filter((k) => p.epKinds && Object.values(p.epKinds).includes(k));
   const overOn = skipShow || (!!nextNow && !fenixOwn) || !!seasonNow;
   // S / N у плеєрі (entrypoints/player-frame.content.ts → {hotkey}).
   const hotkeyRef = useRef<(key: 'skip' | 'next') => void>(() => {});
@@ -430,7 +421,6 @@ export function WatchBlock(p: WatchBlockProps) {
       </section>
     );
 
-  const st = p.episodes[ep];
   const ed = p.edInfo && p.edInfo.ep === ep ? p.edInfo : null;
   // Пункт списку плеєрів (ліва панель поверх плеєра).
   const playerItem = (x: WatchPlayer) => (
@@ -963,182 +953,27 @@ export function WatchBlock(p: WatchBlockProps) {
     setStageEl(el);
   };
 
-  const ranges = Math.ceil(count / RANGE);
-  const from = ranges > 1 ? Number(range) * RANGE + 1 : 1;
-  const to = ranges > 1 ? Math.min(count, from + RANGE - 1) : count;
-  const h = p.hikka;
-
+  const gridProps = {
+    ep,
+    count,
+    total: p.total,
+    episodes: p.episodes,
+    titles: p.epTitles,
+    kinds: p.epKinds,
+    hikka: p.hikka,
+    teamHas,
+    has,
+    playerFor,
+    onPick: goEp,
+    canUnwatch: p.canUnwatch,
+    onUnwatch: p.onUnwatch,
+    onMark: p.onMark,
+  };
   const rest = (
     <>
-      <div className="hp-watch__nav">
-        <Button
-          variant="secondary"
-          size="md"
-          icon
-          aria-label="Попередня серія"
-          disabled={ep <= 1}
-          onClick={() => goEp(ep - 1)}
-        >
-          <IconLeft />
-        </Button>
-        <div className="hp-watch__epname">
-          <span>
-            Серія {ep}
-            <span className="hp-header__count"> з {count}</span>
-          </span>
-          {p.epTitles?.[ep] ? (
-            <span className="hp-watch__eptitle" title={p.epTitles[ep]}>
-              {p.epTitles[ep]}
-            </span>
-          ) : null}
-          <span className="hp-watch__hint">
-            {st?.watched ? (
-              <>
-                <IconEye /> Переглянуто
-                {p.canUnwatch?.(ep) ? (
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    className="hp-watch__undo"
-                    title={`Зняти відмітку з серії ${ep}`}
-                    onClick={() => p.onUnwatch?.(ep)}
-                  >
-                    Скасувати
-                  </Button>
-                ) : (
-                  <span title="Зарахована в списку Hikka. Щоб зняти — «−» у віджеті Hikka або «Відмічати в Hikka».">
-                    · у Hikka
-                  </span>
-                )}
-              </>
-            ) : null}
-          </span>
-        </div>
-        <Button
-          variant="secondary"
-          size="md"
-          icon
-          aria-label="Наступна серія"
-          disabled={ep >= count || !teamHas(ep + 1)}
-          onClick={() => goEp(ep + 1)}
-        >
-          <IconRight />
-        </Button>
-        {h?.kind === 'count' && (
-          <span className="hp-watch__hikka">
-            Hikka: {h.n} / {p.total ?? count}
-          </span>
-        )}
-        {h?.kind === 'connect' && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="hp-watch__hikka"
-            title="Увійти в Hikka з дозволом на список перегляду"
-            onClick={h.onClick}
-          >
-            Відмічати в Hikka
-          </Button>
-        )}
-        {h?.kind === 'error' && (
-          <span className="hp-watch__hikka" title={h.message}>
-            Hikka: помилка
-          </span>
-        )}
-      </div>
-
+      <EpisodeNav {...gridProps} />
       <div className="hp-sep" />
-
-      <div className="hp-col hp-col--tight">
-        <div className="hp-watch__epsHead">
-          <span className="hp-setrow__label">Епізоди</span>
-          {ranges > 1 && (
-            <ChipTabs
-              label="Діапазон серій"
-              value={range}
-              onPick={setRange}
-              options={Array.from({ length: ranges }, (_, i) => ({
-                value: String(i),
-                label: `${i * RANGE + 1}–${Math.min(count, (i + 1) * RANGE)}`,
-              }))}
-            />
-          )}
-        </div>
-        <div className="hp-watch__grid" role="list">
-          {Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => {
-            const n = from + i;
-            const s = p.episodes[n];
-            const on = n === ep;
-            const seen = !!s?.watched;
-            const lockSeen = seen && !p.canUnwatch?.(n);
-            return (
-              <div key={n} role="listitem" className={cx('hp-watch__cell', seen && 'hp-watch__cell--seen')}>
-                <button
-                  type="button"
-                  className={cx(
-                    btn(on ? 'default' : 'secondary', 'md'),
-                    'hp-watch__ep',
-                    seen && !on && 'hp-watch__ep--seen',
-                  )}
-                  disabled={!teamHas(n)}
-                  aria-current={on || undefined}
-                  title={epHint(
-                    n,
-                    p.epTitles?.[n],
-                    !teamHas(n)
-                      ? 'ще немає в цієї команди'
-                      : !has(n)
-                        ? `у плеєрі ${PLAYER_NAMES[playerFor(n)!.kind]}`
-                        : seen
-                          ? 'переглянуто'
-                          : s?.pos
-                            ? `${Math.round(s.pos * 100)}%`
-                            : '',
-                    p.epKinds?.[n],
-                  )}
-                  onClick={() => goEp(n)}
-                >
-                  {n}
-                  {epType(p.epKinds?.[n])}
-                  {!seen && s?.pos ? <span className="hp-watch__epbar" style={{ width: `${s.pos * 100}%` }} /> : null}
-                </button>
-                {/* Глазок — окремий перемикач «переглянуто». */}
-                {(teamHas(n) || seen) && (
-                  <button
-                    type="button"
-                    className="hp-watch__eye"
-                    aria-pressed={seen}
-                    aria-label={seen ? `Зняти відмітку з серії ${n}` : `Позначити серію ${n} переглянутою`}
-                    title={
-                      lockSeen
-                        ? 'Зарахована в списку Hikka. Щоб зняти — «−» у віджеті Hikka або «Відмічати в Hikka».'
-                        : seen
-                          ? `Зняти відмітку з серії ${n}`
-                          : `Позначити серію ${n} переглянутою`
-                    }
-                    disabled={lockSeen}
-                    onClick={() => (seen ? p.onUnwatch?.(n) : p.onMark?.(n))}
-                  >
-                    {/* Непереглянута — перекреслене око, переглянута — відкрите. */}
-                    {seen ? <IconEye /> : <IconEyeOff />}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {/* Легенда «Типи серій» — лише якщо в тайтлу вони є (як у Mikai). */}
-        {kindsHere.length > 0 && (
-          <div className="hp-watch__eplegend">
-            {kindsHere.map((k) => (
-              <span key={k} title={EP_KIND_INFO[k][1]}>
-                <span className={`hp-watch__eptype hp-watch__eptype--${k}`} aria-hidden="true" />
-                {EP_KIND_INFO[k][0]}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+      <EpisodeGrid {...gridProps} />
     </>
   );
 
