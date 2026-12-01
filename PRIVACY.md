@@ -59,6 +59,8 @@ Zenko, manga.in.ua, baka.in.ua, Honey Manga, UAManga, DGManga, Animesvit, Сма
 ## Що зберігається локально
 Налаштування, прогрес читання й перегляду, прив'язки тайтлів до джерел, увімкнені джерела, тема й кольори Hikka (щоб вікно налаштувань виглядало так само), токен Hikka, налаштування пристроїв підсвітки.
 
+Щоб помітити браузер, який видаляє куки й дані сайтів при закритті (напр. LibreWolf), розширення кладе в localStorage сайту hikka.io мітку `hikka-plus:alive` — лише час запуску браузера, нікуди не надсилається. Якщо після перезапуску мітки немає, показуємо підказку, як додати hikka.io у винятки.
+
 ## Керування даними
 - Вкладка **«Дані»** у вікні налаштувань: зберегти копію своїх даних у файл, відновити з файлу, скинути прогрес, прив'язки або все.
 - **«Вийти»** у вкладці «Hikka» видаляє токен. Доступ також можна відкликати в налаштуваннях облікового запису Hikka.
@@ -137,6 +139,8 @@ If "Синхронізація" under "Між пристроями" is on (defau
 
 ## Stored locally
 Settings, reading and watching progress, title-to-source bindings, enabled sources, Hikka theme colors (so the settings window matches the site), the Hikka token, lighting device settings.
+
+To notice a browser that deletes cookies and site data on close (e.g. LibreWolf), the extension puts a marker `hikka-plus:alive` into hikka.io's localStorage — only the browser start time, never sent anywhere. If the marker is gone after a restart, we show how to add hikka.io to the exceptions.
 
 ## Your controls
 - **"Дані"** tab: export your data to a file, import it, reset progress, bindings or everything.

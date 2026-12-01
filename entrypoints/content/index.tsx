@@ -2,6 +2,8 @@ import './style.css';
 import { browser, defineContentScript, injectScript } from '#imports';
 import { Mounter, mountFloating, mountOverlay } from '@/src/core/mount';
 import { WhatsNewToast } from '@/src/ui/whats-new';
+import { WipeToast } from '@/src/ui/data-wipe';
+import { checkSiteWipe } from '@/src/core/data-wipe';
 import { onBodyMutations } from '@/src/core/dom-watch';
 import { parseAnimePage, parseTitlePage } from '@/src/core/page';
 import { AnimeWatch, animePageStore } from '@/src/watch/watch-root';
@@ -100,7 +102,16 @@ export default defineContentScript({
     syncPage();
     mounter.start();
     // «Що нового» після оновлення — плашка внизу праворуч, доки не закриють (src/ui/whats-new.tsx).
-    void mountFloating(ctx, 'hikka-plus-news', <WhatsNewToast />);
+    // Плюс попередження, якщо браузер стирає дані hikka.io при закритті (src/core/data-wipe.ts) — у тій самій колонці.
+    void checkSiteWipe();
+    void mountFloating(
+      ctx,
+      'hikka-plus-news',
+      <div className="hp-toasts">
+        <WipeToast />
+        <WhatsNewToast />
+      </div>,
+    );
     const onNav = () => {
       if (syncPage()) mounter.schedule();
     };

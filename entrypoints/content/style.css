@@ -2898,11 +2898,28 @@ select {
   flex-direction: column;
   gap: 8px;
 }
-.hp-news-toast {
+.hp-wipe p {
+  margin: 0;
+}
+.hp-wipe__steps {
+  padding-left: 18px;
+  list-style: decimal;
+}
+.hp-toasts {
   position: fixed;
   right: 16px;
   bottom: 16px;
   z-index: 2147482000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+.hp-toasts:empty {
+  display: none;
+}
+.hp-news-toast {
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;

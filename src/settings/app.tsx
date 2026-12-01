@@ -18,6 +18,7 @@ import { ChapFields, ChapPopupNews } from '../features/chapter-settings';
 import { DeviceLights } from '../lights/settings';
 import { CustomSources, TemplateFields, useCustom } from './custom-settings';
 import { WhatsNewCard, WhatsNewSection } from '../ui/whats-new';
+import { WipeCard } from '../ui/data-wipe';
 import { LINK_SOURCES } from '../sources/links';
 import { SOURCES } from '../sources/registry';
 import { IconExternal, IconLeft, IconReset, IconRight } from '../ui/icons';
@@ -73,6 +74,7 @@ export function SettingsApp({ mode }: { mode: SettingsMode }) {
           </Button>
         )}
       </div>
+      {mode === 'popup' && <WipeCard />}
       {mode === 'popup' && <WhatsNewCard />}
       {mode === 'popup' && <DubPopupNews />}
       {mode === 'popup' && <ChapPopupNews />}

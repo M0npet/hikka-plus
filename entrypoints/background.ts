@@ -1,6 +1,7 @@
 import { browser, defineBackground } from '#imports';
 import { customAllowed } from '@/src/core/custom';
 import { noteUpdate } from '@/src/core/whats-new';
+import { noteInstall, noteStartup } from '@/src/core/data-wipe';
 import { isAllowedUrl, XHR_HOSTS } from '@/src/core/hosts';
 import { setDirectFetch, type FetchRequest, type FetchResponse } from '@/src/core/net';
 import { watchBadge } from '@/src/core/notify';
@@ -74,7 +75,10 @@ export default defineBackground(() => {
     void dropOldFingerprints();
     // «Що нового» — з якої версії оновились (src/core/whats-new.ts).
     void noteUpdate(d.reason, d.previousVersion, browser.runtime.getManifest().version);
+    // Номер сеансу + порада для браузерів, що чистять дані при закритті (src/core/data-wipe.ts).
+    void noteInstall(d.reason);
   });
+  browser.runtime.onStartup.addListener(() => void noteStartup());
   void dropTokenWithoutConsent();
   browser.permissions.onRemoved.addListener(() => void dropTokenWithoutConsent());
   watchLightsConf();
