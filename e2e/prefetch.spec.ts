@@ -77,3 +77,36 @@ test('картка далеко внизу — лише коли докрути�
   await expect.poll(() => hits.length, { timeout: 10_000 }).toBeGreaterThan(0);
   await c.close();
 });
+
+test('кривий постер manga.in.ua (og-картка) прибирається й підтягується знову', async () => {
+  const c = await chromium.launchPersistentContext('', { executablePath: process.env.HP_CHROME || undefined, channel: process.env.HP_CHROME ? undefined : 'chromium', headless: true, viewport: { width: 1400, height: 900 }, args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] });
+  await installMock(c);
+  await c.route('https://hikka.io/poster.jpg', (r) => r.fulfill({ contentType: 'image/svg+xml', body: svg('#336') }));
+  await c.route('https://api.zenko.online/**', (r) => {
+    const u = new URL(r.request().url());
+    const json = (b: unknown) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
+    if (u.pathname === '/titles' && u.searchParams.get('name')) return json({ data: [{ id: 7, name: 'Тестова манґа', engName: 'Test Manga', coverImg: 'cov', category: 'MANGA', releaseYear: 2020 }] });
+    return r.fulfill({ status: 404, body: '' });
+  });
+  await c.route('https://storage.zenko.online/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: svg('#a36') }));
+  await c.route('https://manga.in.ua/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: svg('#f0f') }));
+  const sw = c.serviceWorkers()[0] ?? (await c.waitForEvent('serviceworker'));
+  const key = `manga:${MANGA}`;
+  await sw.evaluate(async (k) => {
+    await chrome.storage.local.set({
+      'hp:covers': { [k]: { u: 'https://manga.in.ua/uploads/og/19/24219-1bc150459e.jpg', s: 'mangainua', id: 'x', at: Date.now() } },
+      'hp:prefetch': { [k]: Date.now() },
+    });
+  }, key);
+  const page = await c.newPage();
+  await page.goto('https://hikka.io/manga');
+  await page.evaluate((slug) => {
+    const d = document.createElement('div');
+    d.innerHTML = `<div data-slot="aspect-ratio" style="position:relative;width:200px;height:280px"><a href="/manga/${slug}" style="position:absolute;inset:0"><img src="https://hikka.io/poster.jpg" style="width:100%;height:100%"></a></div>`;
+    document.body.prepend(d);
+  }, MANGA);
+  await expect(page.locator('hikka-plus-cover img')).toHaveAttribute('src', /storage\.zenko\.online\/cov/, { timeout: 20_000 });
+  const left = await sw.evaluate(async () => JSON.stringify((await chrome.storage.local.get('hp:covers'))['hp:covers']));
+  expect(left).not.toContain('/uploads/og/');
+  await c.close();
+});

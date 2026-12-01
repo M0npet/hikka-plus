@@ -44,6 +44,12 @@ export interface BookWant {
 let tried: Record<string, number> | null = null;
 const loadTried = async () => (tried ??= await triedItem.getValue().catch(() => ({})));
 let triedDirty = false;
+/** Забути спроби цих тайтлів — щоб передзавантаження взяло їх знову (напр. після очистки кривих постерів). */
+export async function forgetTried(keys: string[]) {
+  await loadTried();
+  for (const k of keys) delete tried![k];
+  flushTried();
+}
 function flushTried() {
   if (triedDirty || !tried) return;
   triedDirty = true;

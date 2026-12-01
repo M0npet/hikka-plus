@@ -11,6 +11,11 @@ export type ChangelogEntry = { version: string; date: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.7.5',
+    date: '2026-12-01',
+    items: ['Українські постери з manga.in.ua — справжні обкладинки, а не картки з назвою сайту.'],
+  },
+  {
     version: '0.7.4',
     date: '2026-12-01',
     items: [

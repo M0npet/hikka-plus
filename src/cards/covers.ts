@@ -30,6 +30,7 @@ import { getJson, isRateLimit } from '../core/net';
 import { getBinding, type SourceLink } from '../core/store';
 import { bestSimilarity, EXACT_MIN } from '../sources/match';
 import { getSource, sourcesFor } from '../sources/registry';
+import { OG_CARD } from '../sources/mangainua';
 
 /** `<manga|novel>:<slug>` → обкладинка. */
 export type Cover = {
@@ -80,6 +81,22 @@ function patch(fn: (m: CoverMap) => CoverMap) {
     })
     .catch(() => {});
   return queue;
+}
+
+/**
+ * До 0.7.5 з manga.in.ua бралася og:image — згенерована картка з назвою, а не обкладинка (MK 2026-12-01).
+ * Такі записи прибираємо: постер підтягнеться знову (передзавантаження з карток / сторінка тайтлу).
+ */
+export function dropBadCovers(m: CoverMap): { m: CoverMap; bad: string[] } {
+  const bad = Object.keys(m).filter((k) => OG_CARD.test(m[k]!.u ?? '') || OG_CARD.test(m[k]!.b ?? ''));
+  if (!bad.length) return { m, bad };
+  void patch((x) => {
+    for (const k of bad) if (OG_CARD.test(x[k]?.u ?? '') || OG_CARD.test(x[k]?.b ?? '')) delete x[k];
+    return x;
+  });
+  const out = { ...m };
+  for (const k of bad) delete out[k];
+  return { m: out, bad };
 }
 
 /** Zenko віддає мініатюру 180 px — для постера на сторінці тайтлу беремо 480. */

@@ -22,10 +22,10 @@ import type { ContentScriptContext } from '#imports';
 import { CARDS_EVENT, CARDS_REQ, type CardRow } from '../core/bridge';
 import { onBodyMutations } from '../core/dom-watch';
 import { RATE_LIMIT_TEXT } from '../core/net';
-import { coverChoices, coverSourceName, coversItem, setCoverSource, wantAnimeCovers, type CoverKind, type CoverMap } from './covers';
+import { coverChoices, coverSourceName, coversItem, dropBadCovers, setCoverSource, wantAnimeCovers, type CoverKind, type CoverMap } from './covers';
 import { cardsItem, DEFAULT_CARDS, type CardsPrefs } from './prefs';
 import { refreshReleased, releasedItem, type ReleasedMap } from './released';
-import { createBookWatcher } from './prefetch';
+import { createBookWatcher, forgetTried } from './prefetch';
 import { getSchedule, type Schedule } from './schedule';
 import { createPopup, POP_TAG } from './popup';
 import { createTracker, TRACKER_TAG } from './tracker';
@@ -505,7 +505,9 @@ export function initCards(ctx: ContentScriptContext) {
   );
 
   void coversItem.getValue().then((m) => {
-    covers = m;
+    const r = dropBadCovers(m);
+    if (r.bad.length) void forgetTried(r.bad);
+    covers = r.m;
     schedule_();
   });
   ctx.onInvalidated(

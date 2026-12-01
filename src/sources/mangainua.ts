@@ -14,6 +14,8 @@ const SITE = 'https://manga.in.ua';
 const EP_CHAPTERS = 'engine/ajax/controller.php?mod=load_chapters';
 const EP_IMAGES = 'engine/ajax/controller.php?mod=load_chapters_image';
 const EP_JSON = 'engine/ajax/controller.php?mod=mgchapters';
+/** Згенерована картка для соцмереж (og:image), не обкладинка. */
+export const OG_CARD = /^https:\/\/manga\.in\.ua\/uploads\/og\//;
 const abs = (href: string) => (href.startsWith('http') ? href : `${SITE}/${href.replace(/^\//, '')}`);
 
 function userHash(html: string): string {
@@ -127,8 +129,12 @@ export const mangaInUa: ReadSource = {
   async getTitle(id) {
     const doc = await getDoc(abs(id));
     const h1 = doc.querySelector('h1')?.textContent?.trim();
+    // Обкладинка — `.mt-cover img` (/uploads/thumbs/cover/…). og:image — це згенерована картка для соцмереж
+    // (/uploads/og/…: логотип, назва, «Перекладено N з M») — як постер не годиться (MK 2026-12-01).
+    const img = doc.querySelector('.mt-cover img');
     const og = doc.querySelector('meta[property="og:image"]')?.getAttribute('content');
-    return { id: abs(id), title: h1 ?? id, altTitles: [], cover: og ? abs(og) : undefined, format: 'manga', url: abs(id) };
+    const src = img?.getAttribute('data-src') || img?.getAttribute('src') || (og && !OG_CARD.test(abs(og)) ? og : null);
+    return { id: abs(id), title: h1 ?? id, altTitles: [], cover: src ? abs(src) : undefined, format: 'manga', url: abs(id) };
   },
 
   async getChapters(id) {
