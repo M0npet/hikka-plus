@@ -44,6 +44,7 @@ import { PlayerFrame, type BarSeg } from './player-iframe';
 import { Avatar, Picker, TeamLine } from './team-picker';
 import { Leaving, createPosStore } from './over-state';
 import { OverButtons } from './over-buttons';
+import { ToolsPanel } from './tools-panel';
 import { useSkip } from './skip';
 import { usePlayerHold, useStill, useToolsIdle } from './overlay-hold';
 
@@ -349,7 +350,13 @@ export function WatchBlock(p: WatchBlockProps) {
       onDismiss={() => dismiss(ep)}
     />
   ) : null;
-  const ctlStyle = ctl ? ({ '--hp-ctl-ms': `${ctl.ms}ms`, '--hp-ctl-ease': ctl.ease } as CSSProperties) : undefined;
+  // Панелі поверх плеєра видно в такт панелі самого плеєра ({ctl}), інакше — поки миша рухається (TOOLS_IDLE).
+  const toolsOn = ctl ? ctl.on || hov : tools || still;
+  const toolsHov = (on: boolean) => {
+    toolsHover.current = on;
+    setHov(on);
+    wakeTools(true);
+  };
 
   const frame = (
     <div
@@ -446,26 +453,7 @@ export function WatchBlock(p: WatchBlockProps) {
       Ліворуч угорі поверх плеєра: «◀ Серія N ▶» і озвучка зі списком команд — щоб у повному екрані
       можна було гортати серії й міняти озвучку, і плеєр; рядка над плеєром і Dawn більше немає.
     */}
-      <div
-        className={cx(
-          'hp-watch__tools',
-          'hp-watch__tools--left',
-          `hp-watch__tools--${player.kind}`,
-          ((ctl ? ctl.on || hov : tools || still) || teamOpen || epOpen || playerOpen) && 'hp-watch__tools--on',
-          ctl && 'hp-watch__tools--sync',
-        )}
-        style={ctlStyle}
-        onPointerEnter={() => {
-          toolsHover.current = true;
-          setHov(true);
-          wakeTools(true);
-        }}
-        onPointerLeave={() => {
-          toolsHover.current = false;
-          setHov(false);
-          wakeTools(true);
-        }}
-      >
+      <ToolsPanel left kind={player.kind} on={toolsOn || teamOpen || epOpen || playerOpen} ctl={ctl} onHover={toolsHov}>
         <Button
           variant="ghost"
           size="sm"
@@ -561,27 +549,9 @@ export function WatchBlock(p: WatchBlockProps) {
           onOpen={setPlayerOpen}
           onPick={(x) => x.id !== player.id && pickPlayer(x)}
         />
-      </div>
+      </ToolsPanel>
       {/* Кнопки блоку — панеллю поверх плеєра, справа вгорі; стиль — як у кнопок «Пропустити» (.hp-ob). */}
-      <div
-        className={cx(
-          'hp-watch__tools',
-          `hp-watch__tools--${player.kind}`,
-          ((ctl ? ctl.on || hov : tools || still) || menu || marksOpen) && 'hp-watch__tools--on',
-          ctl && 'hp-watch__tools--sync',
-        )}
-        style={ctlStyle}
-        onPointerEnter={() => {
-          toolsHover.current = true;
-          setHov(true);
-          wakeTools(true);
-        }}
-        onPointerLeave={() => {
-          toolsHover.current = false;
-          setHov(false);
-          wakeTools(true);
-        }}
-      >
+      <ToolsPanel kind={player.kind} on={toolsOn || menu || marksOpen} ctl={ctl} onHover={toolsHov}>
         {mk && (mk.m.op || mk.m.ed) && (
           <MarksTool key={ep} info={mk} onSeek={(sec) => seekRef.current?.(sec)} onOpen={setMarksOpen} />
         )}
@@ -652,7 +622,7 @@ export function WatchBlock(p: WatchBlockProps) {
             {full ? <IconShrink /> : <IconExpand />}
           </Button>
         )}
-      </div>
+      </ToolsPanel>
     </div>
   );
   const stageCb = (el: HTMLElement | null) => {
