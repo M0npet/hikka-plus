@@ -51,7 +51,8 @@ import { useNextUp } from './next-up';
 import { SettingsTool } from './settings-tool';
 import { PlayerFrame, type BarSeg } from './player-iframe';
 import { Avatar, Picker, TeamLine } from './team-picker';
-import { Leaving, createPosStore, skipAt, type SkipState } from './over-state';
+import { Leaving, createPosStore } from './over-state';
+import { useSkip } from './skip';
 import { usePlayerHold, useStill, useToolsIdle } from './overlay-hold';
 
 export type { HikkaLine } from './episode-grid';
@@ -144,10 +145,7 @@ export function WatchBlock(p: WatchBlockProps) {
   // Поточна позиція (крок 1 с) — у маленькому сховищі, без перемальовування блоку: блок (сітка серій, меню) —
   // лише коли кнопка «Пропустити» з'являється/зникає.
   const posStore = useMemo(createPosStore, []);
-  const [skip, setSkip] = useState<(SkipState & { ep: number }) | null>(null);
-  const mkRef = useRef<MarksInfo | null>(null);
   const seekRef = useRef<((sec: number) => void) | null>(null);
-  const skipped = useRef(new Set<string>());
   // Підсвітка: canvas за рамкою (поза .hp-watch__frame — та обрізає вміст).
   const [glowEl, setGlowEl] = useState<HTMLCanvasElement | null>(null);
   const ambient = p.prefs.ambient !== false;
@@ -242,8 +240,7 @@ export function WatchBlock(p: WatchBlockProps) {
 
   // Мітки OP/ED: кнопка «Пропустити» поверх плеєра (і в повному екрані) та автопропуск, якщо ввімкнено.
   const mk = marksOn && p.marks && p.marks.ep === ep ? p.marks : null;
-  mkRef.current = mk;
-  const skipNow = mk && skip && skip.ep === ep ? skip : null;
+  const { skipNow, doSkip, afterEd, noteTime } = useSkip({ mk, ep, prefs: p.prefs, posStore, seekRef });
   const nextNow = next && next.ep === ep ? next : null;
   const seasonNow = season === ep && p.sequel ? p.sequel : null;
   const goSeason = (to: string) => {
@@ -265,30 +262,6 @@ export function WatchBlock(p: WatchBlockProps) {
     if (key === 'next' && ep < count && teamHas(ep + 1)) goEp(ep + 1);
     else if (key === 'next' && seasonNow) goSeason(seasonNow.slug);
   };
-  /** Після ендингу ще є що дивитися (сцена після титрів / анонс) — тоді «Пропустити ендинг» веде туди. */
-  const afterEd = (edEnd: number) => {
-    const d = posStore.get()?.d ?? 0;
-    return d > 0 && d - edEnd > 20;
-  };
-  const doSkip = (kind: 'op' | 'ed', to: number) => {
-    skipped.current.add(`${ep}:${kind}`);
-    seekRef.current?.(to);
-  };
-  // Автопропуск — коли почався новий шматок OP/ED (вид, початок) або серія; решта (налаштування, позиція) — свіжа, з ref:
-  // зміна налаштувань посеред шматка сама не перемотує.
-  const autoSkipRef = useRef(() => {});
-  autoSkipRef.current = () => {
-    if (!skipNow) return;
-    const auto = skipNow.kind === 'op' ? p.prefs.skipOp : p.prefs.skipEd;
-    // Сам — лише раз за серію і лише на початку шматка: якщо повернулися назад, щоб подивитися, — не заважаємо.
-    const now = posStore.get();
-    if (!auto || skipped.current.has(`${ep}:${skipNow.kind}`) || !now || now.ep !== ep || now.t > skipNow.seg.s + 3)
-      return;
-    doSkip(skipNow.kind, skipNow.seg.e);
-  };
-  const skipKind = skipNow?.kind;
-  const skipStart = skipNow?.seg.s;
-  useEffect(() => autoSkipRef.current(), [skipKind, skipStart, ep]);
 
   if (p.status === 'loading')
     return (
@@ -498,14 +471,7 @@ export function WatchBlock(p: WatchBlockProps) {
               p.onTime?.(ep, t, d);
               const tt = Math.floor(t);
               posStore.set({ ep, t: tt, d });
-              const next = skipAt(mkRef.current, tt);
-              setSkip((x) =>
-                x?.ep === ep && x.kind === next?.kind && x.seg.s === next.seg.s && x.seg.e === next.seg.e
-                  ? x
-                  : next
-                    ? { ...next, ep }
-                    : null,
-              );
+              noteTime(ep, tt);
               tick(ep, tt);
             }}
             onSegs={(m) => p.onSegs?.(ep, m)}
