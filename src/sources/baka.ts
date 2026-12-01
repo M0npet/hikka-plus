@@ -1,5 +1,6 @@
-// Парсер baka.in.ua. Логіка розбору сторінок частково взята з Hikka Features
-// (rosset-nocpes/hikka-features, MIT) і переписана на DOMParser.
+// Парсер baka.in.ua (ранобе). Сторінка тайтлу ділиться на секції (томи або групи по 100 розділів); у кожній — рядки
+// розділів: номер, посилання «Розділ N — Назва» на /chapters/…, перекладачі (/scanlators/…) і дата. Згорнуті секції
+// сайт довантажує окремою адресою (chapter_section) — її беремо з `limit=all`. Розмітку перевірено 2026-12-01.
 import { titleNames } from '../core/hikka';
 import { getDoc, rethrowRateLimit } from '../core/net';
 import { bestSimilarity, exactly, settleMatch } from './match';
@@ -10,36 +11,39 @@ const abs = (href: string) => (href.startsWith('http') ? href : `${SITE}/${href.
 /** id тайтлу = шлях без домену, напр. /fictions/volodar-taiemnyts */
 const pathOf = (href: string) => new URL(abs(href)).pathname;
 
-function parseDate(s: string): number | undefined {
-  const m = s.match(/(\d{2})\.(\d{2})\.(\d{4})/);
-  return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime() : undefined;
+const DATE = /(\d{2})\.(\d{2})\.(\d{4})/;
+/** «Розділ 168 — Назва» (повна підпис посилання; на вузькому екрані сайт показує лише назву). */
+const LABEL = /^Розділ\s+(\S+)(?:\s+[—-]\s+(.*))?$/s;
+
+/** Один розділ з посилання на нього; рядок — найближчий `li`. */
+function chapterOf(link: HTMLAnchorElement, volume: string | null): Chapter | null {
+  const href = link.getAttribute('href');
+  const row = link.closest('li');
+  if (!href || !row) return null;
+  const label = [...link.querySelectorAll('span')].map((x) => x.textContent?.trim() ?? '').find((t) => LABEL.test(t));
+  const [, no, name] = (label && LABEL.exec(label)) || [];
+  // Номер — у плашці на початку рядка; підпис — запасний.
+  const badge = row.querySelector('span')?.textContent?.trim();
+  const team = [...row.querySelectorAll('a[href^="/scanlators"]')]
+    .map((x) => x.textContent?.trim())
+    .filter(Boolean)
+    .join(', ');
+  const d = DATE.exec(row.querySelector('p')?.textContent ?? '');
+  return {
+    id: pathOf(href),
+    volume,
+    number: badge || no || '',
+    name: name?.trim() || undefined,
+    team: team || undefined,
+    date: d ? new Date(Number(d[3]), Number(d[2]) - 1, Number(d[1])).getTime() : undefined,
+    url: abs(href),
+  };
 }
 
-function parseRows(root: ParentNode, volume: string | null): Chapter[] {
-  return [...root.querySelectorAll('li.group')].flatMap((li) => {
-    const a = li.querySelector<HTMLAnchorElement>('a[href*="/chapters/"]');
-    const href = a?.getAttribute('href');
-    if (!href) return [];
-    const number = li.querySelector('span')?.textContent?.trim() ?? '';
-    const full = a?.querySelectorAll('span')[1]?.textContent?.trim() ?? '';
-    const name = full.match(/^Розділ\s+\S+\s+[—-]\s+(.*)$/s)?.[1]?.trim();
-    const team = [...li.querySelectorAll('a[href^="/scanlators"]')]
-      .map((x) => x.textContent?.trim())
-      .filter(Boolean)
-      .join(', ');
-    return [
-      {
-        id: pathOf(href),
-        volume,
-        number,
-        name: name || undefined,
-        team: team || undefined,
-        date: parseDate(li.querySelector('p')?.textContent ?? ''),
-        url: abs(href),
-      },
-    ];
-  });
-}
+const chaptersIn = (root: ParentNode, volume: string | null): Chapter[] =>
+  [...root.querySelectorAll<HTMLAnchorElement>('li a[href*="/chapters/"]')]
+    .map((a) => chapterOf(a, volume))
+    .filter((c): c is Chapter => !!c);
 
 // Бака (Cloudflare) відповідає 429, якщо запитів забагато. Сторінку тайтлу просять одразу кілька частин
 // (розділи, постер — getTitle, «нових розділів» — getLatest), тож тримаємо її хвилину й не качаємо вдруге.
@@ -58,22 +62,27 @@ function titlePage(id: string): Promise<Document> {
 
 const num = (s: string | null) => Number.parseFloat((s ?? '0').replace(',', '.')) || 0;
 
-/** Розділи одного тому: що вже є на сторінці, а якщо не всі — один запит `chapter_section?limit=all`. */
-async function volumeRows(acc: Element): Promise<Chapter[]> {
-  const head = acc.querySelector('.accordion-header h3')?.textContent?.trim() ?? '';
-  const volume = head.match(/^Том\s+(\d+(?:[.,]\d+)?)/i)?.[1] ?? null;
+/** Звідки брати повний список секції: адреса довантаження, якщо на сторінці показано не всі розділи. */
+function sectionUrl(acc: Element): string | null {
   const pager = acc.querySelector('[data-chapter-group-pager-url-value]');
-  const section =
+  const url =
     acc.querySelector('[data-chapter-section-url]')?.getAttribute('data-chapter-section-url') ||
     pager?.getAttribute('data-chapter-group-pager-url-value');
+  if (!url) return null;
   const total = Number(pager?.getAttribute('data-chapter-group-pager-total-value') ?? 0);
-  const loaded = acc.querySelectorAll('li.group').length;
-  if (section && (!pager || loaded < total)) {
-    const u = new URL(section, SITE);
-    u.searchParams.set('limit', 'all');
-    return parseRows(await getDoc(u.toString()), volume);
-  }
-  return parseRows(acc, volume);
+  const shown = acc.querySelectorAll('li a[href*="/chapters/"]').length;
+  return pager && shown >= total ? null : url;
+}
+
+/** Розділи однієї секції (тому чи групи): що вже на сторінці, а якщо не всі — один запит `limit=all`. */
+async function volumeRows(acc: Element): Promise<Chapter[]> {
+  const head = acc.querySelector('.accordion-header h3')?.textContent?.trim() ?? '';
+  const volume = /^Том\s+(\d+(?:[.,]\d+)?)/i.exec(head)?.[1] ?? null;
+  const more = sectionUrl(acc);
+  if (!more) return chaptersIn(acc, volume);
+  const u = new URL(more, SITE);
+  u.searchParams.set('limit', 'all');
+  return chaptersIn(await getDoc(u.toString()), volume);
 }
 
 /**
@@ -98,24 +107,25 @@ export const baka: ReadSource = {
 
   async search(query) {
     const doc = await getDoc(`${SITE}/search?filter=fiction&search[]=${encodeURIComponent(query.trim())}`);
-    return [...doc.querySelectorAll<HTMLAnchorElement>('#fictions-section .group a.block')].flatMap((a) => {
-      const href = a.getAttribute('href');
-      if (!href) return [];
-      const texts = [...(a.parentElement?.querySelectorAll('h3, p') ?? [])]
+    const out: RemoteTitle[] = [];
+    for (const card of doc.querySelectorAll('#fictions-section .group')) {
+      const href = card.querySelector('a[href*="/fictions/"]')?.getAttribute('href');
+      if (!href) continue;
+      // Назва — заголовок картки, далі — інші назви (оригінал, англійська).
+      const [title = '', ...alt] = [...card.querySelectorAll('h3, p')]
         .map((e) => e.textContent?.trim() ?? '')
         .filter(Boolean);
-      const img = (a.querySelector('img') ?? a.parentElement?.querySelector('img'))?.getAttribute('src');
-      return [
-        {
-          id: pathOf(href),
-          title: texts[0] ?? '',
-          altTitles: texts.slice(1, 3),
-          cover: img ? abs(img) : undefined,
-          format: 'novel' as const,
-          url: abs(href),
-        },
-      ];
-    });
+      const img = card.querySelector('img')?.getAttribute('src');
+      out.push({
+        id: pathOf(href),
+        title,
+        altTitles: alt.slice(0, 2),
+        cover: img ? abs(img) : undefined,
+        format: 'novel',
+        url: abs(href),
+      });
+    }
+    return out;
   },
 
   async autoMatch(title) {
