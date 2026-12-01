@@ -8,13 +8,14 @@
 [![Збірка](https://img.shields.io/github/actions/workflow/status/M0npet/hikka-plus/build.yml?branch=main&style=flat-square&label=%D0%B7%D0%B1%D1%96%D1%80%D0%BA%D0%B0)](https://github.com/M0npet/hikka-plus/actions/workflows/build.yml)
 [![Firefox Add-ons](https://img.shields.io/amo/v/hikka-plus?style=flat-square&logo=firefoxbrowser&logoColor=white&color=FF7139&label=Firefox%20Add-ons)](https://addons.mozilla.org/uk/firefox/addon/hikka-plus/)
 [![Користувачі](https://img.shields.io/amo/users/hikka-plus?style=flat-square&color=FF7139&label=%D0%BA%D0%BE%D1%80%D0%B8%D1%81%D1%82%D1%83%D0%B2%D0%B0%D1%87%D1%96)](https://addons.mozilla.org/uk/firefox/addon/hikka-plus/)
-[![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](#-встановлення)
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/amddioopgpkbdmelpfjjbemgcdbbgmic?style=flat-square&logo=googlechrome&logoColor=white&color=4285F4&label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/amddioopgpkbdmelpfjjbemgcdbbgmic)
+[![Користувачі Chrome](https://img.shields.io/chrome-web-store/users/amddioopgpkbdmelpfjjbemgcdbbgmic?style=flat-square&color=4285F4&label=%D0%BA%D0%BE%D1%80%D0%B8%D1%81%D1%82%D1%83%D0%B2%D0%B0%D1%87%D1%96)](https://chromewebstore.google.com/detail/amddioopgpkbdmelpfjjbemgcdbbgmic)
 [![Ліцензія MIT](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-MIT-3a3a44?style=flat-square)](LICENSE)
 
 **Неофіційне розширення для [hikka.io](https://hikka.io)** — плеєр аніме з українськими озвучками<br>
 та читалка манґи, манхви й ранобе, вбудовані прямо в сторінку тайтлу й оформлені в стилі сайту.
 
-**[➕ Встановити для Firefox](https://addons.mozilla.org/uk/firefox/addon/hikka-plus/)** · [Встановлення](#-встановлення) · [Можливості](#-можливості) · [Скріншоти](#-як-це-виглядає) · [Джерела](#-джерела) · [Приватність](PRIVACY.md) · [Повідомити про помилку](https://github.com/M0npet/hikka-plus/issues)
+**[➕ Встановити для Firefox](https://addons.mozilla.org/uk/firefox/addon/hikka-plus/)** · **[➕ Встановити для Chrome](https://chromewebstore.google.com/detail/amddioopgpkbdmelpfjjbemgcdbbgmic)** · [Встановлення](#-встановлення) · [Можливості](#-можливості) · [Скріншоти](#-як-це-виглядає) · [Джерела](#-джерела) · [Приватність](PRIVACY.md) · [Повідомити про помилку](https://github.com/M0npet/hikka-plus/issues)
 
 </div>
 
@@ -165,7 +166,7 @@
 | Браузер | Як встановити |
 |---|---|
 | <img src="https://img.shields.io/badge/-Firefox-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white" alt="Firefox"> | **[Встановити з addons.mozilla.org](https://addons.mozilla.org/uk/firefox/addon/hikka-plus/)** — оновлюється сам. Firefox 140+, Android 142+. |
-| <img src="https://img.shields.io/badge/-Chrome-4285F4?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome"> | Поки без Chrome Web Store: архів `…-chrome.zip` з [Releases](https://github.com/M0npet/hikka-plus/releases) → розпакувати → `chrome://extensions` → «Режим розробника» → «Завантажити розпаковане». |
+| <img src="https://img.shields.io/badge/-Chrome-4285F4?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome"> | **[Встановити з Chrome Web Store](https://chromewebstore.google.com/detail/amddioopgpkbdmelpfjjbemgcdbbgmic)** — оновлюється сам. Також Brave, Edge, Opera, Vivaldi та інші браузери на Chromium. |
 
 Після встановлення відкрийте будь-яке аніме чи манґу на [hikka.io](https://hikka.io) — блоки з'являться самі.
 Налаштування — по іконці розширення.
