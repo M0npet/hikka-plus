@@ -14,9 +14,6 @@ import {
   IconShrink,
   IconTv,
   IconBulb,
-  IconClose,
-  IconFwd,
-  IconSkipFwd,
   IconMoveH,
   IconMoveV,
   IconMoveBack,
@@ -35,13 +32,7 @@ import {
   type WatchPlayer,
   type WatchTeam,
 } from './types';
-import {
-  DEFAULT_AMBIENT_BRIGHT,
-  DEFAULT_AMBIENT_LEVEL,
-  DEFAULT_MENU_LEVEL,
-  NEXT_COUNTDOWN,
-  type WatchPrefs,
-} from './watch-store';
+import { DEFAULT_AMBIENT_BRIGHT, DEFAULT_AMBIENT_LEVEL, DEFAULT_MENU_LEVEL, type WatchPrefs } from './watch-store';
 import type { Seg } from './skip-marks';
 import type { UaLicense } from './providers';
 import type { MarksInfo } from './watch-root';
@@ -52,6 +43,7 @@ import { SettingsTool } from './settings-tool';
 import { PlayerFrame, type BarSeg } from './player-iframe';
 import { Avatar, Picker, TeamLine } from './team-picker';
 import { Leaving, createPosStore } from './over-state';
+import { OverButtons } from './over-buttons';
 import { useSkip } from './skip';
 import { usePlayerHold, useStill, useToolsIdle } from './overlay-hold';
 
@@ -341,94 +333,21 @@ export function WatchBlock(p: WatchBlockProps) {
   };
   // Кнопки поверх плеєра з анімацією появи й зникання: поки ховаються — малюємо останній вигляд (useLeave).
   const overDiv: ReactElement<{ className: string }> | null = overOn ? (
-    // Кнопки поверх плеєра — у стилі самого плеєра: Moon / Fenix / Ashdi, інакше — Hikka (style.css, .hp-ob).
-    // «Наступний сезон» Fenix сам не показує — малюємо й поверх його міток.
-    <div
+    <OverButtons
       className={`hp-watch__over hp-watch__over--${player.kind}`}
-      style={uiB != null && player.kind !== 'fenix' ? ({ '--hp-over-b': `${uiB}px` } as CSSProperties) : undefined}
-    >
-      {skipNow && skipShow && (
-        <button
-          type="button"
-          className="hp-ob"
-          title="Клавіша S у плеєрі"
-          onClick={() => doSkip(skipNow.kind, skipNow.seg.e)}
-        >
-          <IconFwd />
-          <span>
-            {skipNow.kind === 'op'
-              ? 'Пропустити опенінг'
-              : afterEd(skipNow.seg.e)
-                ? 'Сцена після титрів'
-                : 'Пропустити ендинг'}
-          </span>
-          <kbd className="hp-ob__key">S</kbd>
-        </button>
-      )}
-      {seasonNow && (
-        <button
-          type="button"
-          className="hp-ob hp-ob--primary"
-          title={`${seasonNow.list ? 'Далі з «Дивлюсь»' : seasonNow.soon ? 'Анонс' : 'Наступний сезон'}: ${seasonNow.title} (клавіша N у плеєрі)`}
-          onClick={() => goSeason(seasonNow.slug)}
-        >
-          <IconSkipFwd />
-          <span className="hp-ob__text">
-            {seasonNow.list ? 'Далі з «Дивлюсь»' : 'Наступний сезон'}
-            <span className="hp-ob__sub">
-              {seasonNow.list
-                ? `${seasonNow.title} · Серія ${seasonNow.list}`
-                : seasonNow.soon
-                  ? `Анонс · ${seasonNow.title}`
-                  : seasonNow.title}
-            </span>
-          </span>
-          <kbd className="hp-ob__key">N</kbd>
-        </button>
-      )}
-      {nextNow && !fenixOwn && (
-        <span className="hp-ob__group">
-          <button
-            type="button"
-            className="hp-ob hp-ob--primary"
-            title={
-              p.epTitles?.[ep + 1]
-                ? `Серія ${ep + 1}: ${p.epTitles[ep + 1]} (клавіша N у плеєрі)`
-                : 'Клавіша N у плеєрі'
-            }
-            style={
-              nextNow.left !== null
-                ? ({ '--hp-ob-p': `${(1 - nextNow.left / NEXT_COUNTDOWN) * 100}%` } as CSSProperties)
-                : undefined
-            }
-            onClick={() => goEp(ep + 1)}
-          >
-            <IconSkipFwd />
-            <span className="hp-ob__text">
-              Наступна серія
-              {p.epTitles?.[ep + 1] ? <span className="hp-ob__sub">{p.epTitles[ep + 1]}</span> : null}
-            </span>
-            {nextNow.left !== null ? (
-              <span className="hp-ob__count">{Math.ceil(nextNow.left)}</span>
-            ) : (
-              <kbd className="hp-ob__key">N</kbd>
-            )}
-            {nextNow.left !== null && <span className="hp-ob__bar" aria-hidden="true" />}
-          </button>
-          {nextNow.left !== null && (
-            <button
-              type="button"
-              className="hp-ob hp-ob--icon"
-              aria-label="Не перемикати"
-              title="Не перемикати — дивитися до кінця"
-              onClick={() => dismiss(ep)}
-            >
-              <IconClose />
-            </button>
-          )}
-        </span>
-      )}
-    </div>
+      kind={player.kind}
+      uiB={uiB}
+      skip={skipShow ? skipNow : null}
+      afterEd={afterEd}
+      onSkip={(s) => doSkip(s.kind, s.seg.e)}
+      season={seasonNow}
+      onSeason={goSeason}
+      next={nextNow && !fenixOwn ? nextNow : null}
+      nextTitle={p.epTitles?.[ep + 1]}
+      nextEp={ep + 1}
+      onNext={() => goEp(ep + 1)}
+      onDismiss={() => dismiss(ep)}
+    />
   ) : null;
   const ctlStyle = ctl ? ({ '--hp-ctl-ms': `${ctl.ms}ms`, '--hp-ctl-ease': ctl.ease } as CSSProperties) : undefined;
 

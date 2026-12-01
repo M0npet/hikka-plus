@@ -1,6 +1,7 @@
 /*
  * E2E автопропуску (watch-block.tsx): «Пропускати ендинг сам» увімкнено, ендинг з AniSkip → щойно позиція на початку
  * ендингу, у фрейм плеєра йде {seek} на його кінець; повернулися назад у ту саму серію — вдруге не перемотує.
+ * Кнопка пропуску (over-buttons.tsx): у ендингу з хвостом > 20 с — «Сцена після титрів», клік шле {seek} на кінець.
  */
 import { chromium, expect, test, type BrowserContext, type Frame, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
@@ -63,4 +64,17 @@ test('автопропуск ендингу: на початку ендингу 
   await tick(f, ED[0] + 1);
   await page.waitForTimeout(1500);
   expect(await seeksToEdEnd(f)).toBe(1);
+});
+
+test('кнопка пропуску ендингу поверх плеєра: «Сцена після титрів» (після ED > 20 с), клік — {seek} на кінець', async () => {
+  // Та сама сторінка: автопропуск у цій серії вже був, тож у ендингу лишається кнопка.
+  const f = await fenixFrame(1);
+  const skip = page.locator('hikka-plus-watch .hp-watch__over .hp-ob', { hasText: 'Сцена після титрів' });
+  await tick(f, ED[0] + 5);
+  await expect(skip).toBeVisible({ timeout: 10_000 });
+  await skip.click();
+  await expect.poll(() => seeksToEdEnd(f), { timeout: 10_000 }).toBe(2);
+  // Поза ендингом кнопки немає.
+  await tick(f, 600);
+  await expect(skip).toHaveCount(0, { timeout: 10_000 });
 });
