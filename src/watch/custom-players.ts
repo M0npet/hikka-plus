@@ -10,7 +10,7 @@ import { safeFrameSrc, type PlayerKind, type WatchTeam } from './types';
 
 /**
  * Посилання на Ashdi / Moon / Fenix (напр. скопійоване з сайту озвучки) — тим самим плеєром, що й з Mikai: позиція,
- * мітки OP/ED, підсвітка, без sandbox (MK 2026-11-29 17:41). Інакше — 'custom'.
+ * мітки OP/ED, підсвітка, без sandbox. Інакше — 'custom'.
  */
 export function kindOf(url: string | null | undefined): PlayerKind {
   for (const k of ['ashdi', 'moon', 'fenix'] as const) if (safeFrameSrc(url, k)) return k;
@@ -86,7 +86,7 @@ export function templateTeams(list: AnimeTemplate[], a: TemplateAnime): WatchTea
 
 /**
  * Рядки свого плеєра тайтлу → {серія: адреса}. «N посилання» / «N. посилання» — явний номер, інакше підряд.
- * Одне посилання на Telegram без номера (канал, чат чи гілка — серії там зазвичай підряд, MK 2026-11-29 17:27) —
+ * Одне посилання на Telegram без номера (канал, чат чи гілка — серії там зазвичай підряд) —
  * `whole`: на будь-яку серію відкриваємо його.
  */
 export function parseLines(lines: string): { eps: Map<number, string>; template: string | null; whole: string | null } {

@@ -2,7 +2,7 @@ import { getDoc, getJson, HttpError, rethrowRateLimit } from '../core/net';
 import { autoMatchBy, chapterNum } from './match';
 import type { Chapter, ReadSource, RemoteTitle } from './types';
 
-// UAManga: JSON API (UAManga дозволили ним користуватись — MK 2026-11-25): пошук /api/suggest, тайтл /api/titles/<slug>
+// UAManga: JSON API (UAManga дозволили ним користуватись): пошук /api/suggest, тайтл /api/titles/<slug>
 // (з `trackers` — посилання на Hikka й MAL, тож тайтл знаходимо точно), розділи /api/titles/<slug>/chapters,
 // сторінки — /api/titles/<slug>/chapters/<номер> (UAManga додали й задокументували 2026-11-25: https://uamanga.com/api/docs/;
 // ліцензовані тайтли анонімно — 403). Запасне — base64 у #reader-image-data, далі розбір HTML.
@@ -76,7 +76,7 @@ const chaptersPage = (slug: string, n: number) =>
   );
 
 async function chaptersApi(slug: string): Promise<Chapter[]> {
-  // По 100 на сторінку (`perpage`, більше — 400; порада UAManga, MK 2026-11-25): у Martial Peak 3862 розділи → 39 запитів, а не 194.
+  // По 100 на сторінку (`perpage`, більше — 400; порада UAManga): у Martial Peak 3862 розділи → 39 запитів, а не 194.
   // Після першої сторінки відомо `pages` — решту беремо по 4 паралельно.
   const page = (n: number) => chaptersPage(slug, n);
   const first = await page(1);
@@ -219,7 +219,7 @@ export const uaManga: ReadSource = {
       }
     }
     const doc = await getDoc(chapter.url);
-    // Новий сайт: адреси сторінок — base64-JSON у <script id="reader-image-data"> (UAManga дозволили брати їх звідси — MK 2026-11-25).
+    // Новий сайт: адреси сторінок — base64-JSON у <script id="reader-image-data"> (UAManga дозволили брати їх звідси).
     const data = doc.getElementById('reader-image-data')?.textContent;
     if (data) {
       const list = decodePages(data);

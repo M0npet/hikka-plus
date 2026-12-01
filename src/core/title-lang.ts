@@ -1,5 +1,5 @@
 /*
- * Мова назв як у користувача Hikka (MK 2026-11-26 14:03, ідея 4 з research-hikka-github.md).
+ * Мова назв як у користувача Hikka.
  * Hikka: GET /user/me/ui → {preferences: {title_language: 'title_ua' | 'title_en' | 'title_ja' | 'title_original'}};
  * сторінка тримає це в кеші TanStack Query (`profileUi`, лише після входу) — міст (entrypoints/hikka-bridge.ts)
  * передає значення сюди, власних запитів немає. Без входу — як у Hikka за замовчуванням, українська.

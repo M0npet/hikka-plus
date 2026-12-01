@@ -3,7 +3,7 @@ import { DEFAULT_AMBIENT_BRIGHT, DEFAULT_AMBIENT_LEVEL, DEFAULT_MENU_LEVEL, type
 
 /**
  * Повзунки підсвітки — спільні для шестерні блоку «Перегляд» і вкладки «Плеєр» у вікні налаштувань.
- * Прозорість (MK 15:52, 16:07) — окремо від яскравості кольорів.
+ * Прозорість — окремо від яскравості кольорів.
  */
 export function AmbientFields({ prefs, onPrefs }: { prefs: WatchPrefs; onPrefs: (p: Partial<WatchPrefs>) => void }) {
   return (
@@ -16,7 +16,7 @@ export function AmbientFields({ prefs, onPrefs }: { prefs: WatchPrefs; onPrefs: 
   );
 }
 
-/** Прозорість меню над плеєром (MK 2026-11-26 16:59) — у шестерні блоку «Перегляд» і на вкладці «Плеєр». */
+/** Прозорість меню над плеєром — у шестерні блоку «Перегляд» і на вкладці «Плеєр». */
 export function MenuOpacityField({ prefs, onPrefs }: { prefs: WatchPrefs; onPrefs: (p: Partial<WatchPrefs>) => void }) {
   return (
     <Slider

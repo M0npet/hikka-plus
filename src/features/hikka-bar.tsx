@@ -63,7 +63,7 @@ export function HikkaSyncBar({ state: s }: { state: TitleState }) {
   }, [auth.connected, remote, kind, slug]);
 
   // Лічильник із віджета «у списку» самої Hikka на сторінці (кеш `readGet` через hikka-bridge) — працює й без нашого входу
-  // в Hikka (MK 15:57: у віджеті 18, а тут 0 з 18).
+  // в Hikka (інакше у віджеті 18, а тут 0 з 18).
   const [pageN, setPageN] = useState(0);
   useEffect(() => {
     setPageN(0);
@@ -95,7 +95,7 @@ export function HikkaSyncBar({ state: s }: { state: TitleState }) {
         return Number.isFinite(n) && n <= hikkaN && !s.progress.chapters[chapterKey(c.number)]?.read;
       }),
     );
-  // У списку Hikka прочитано більше — одразу відмічаємо 1–N тут, без питання (рішення MK).
+  // У списку Hikka прочитано більше — одразу відмічаємо 1–N тут, без питання.
   // Лише коли це число Hikka для тайтлу бачимо вперше: якщо користувач потім зніме галочку
   // (а Hikka ще не встигла зменшитись), не повертаємо її.
   useEffect(() => {

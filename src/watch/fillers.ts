@@ -1,6 +1,6 @@
 /*
- * Типи серій у сітці й меню серій (MK 2026-11-26 17:53 «как на Микае», 17:58 «брать напрямую оттуда, где берут они»;
- * вимикач WatchPrefs.fillers). Першоджерело — AnimeFillerList (animefillerlist.com; ті самі 4 типи й ті самі відрізки,
+ * Типи серій у сітці й меню серій, як у Mikai (вимикач WatchPrefs.fillers).
+ * Першоджерело — AnimeFillerList (animefillerlist.com; ті самі 4 типи й ті самі відрізки,
  * що в Mikai — звірено 2026-11-26 на One Piece). API немає — HTML:
  *   /shows — список шоу: #ShowList a[href^="/shows/<slug>"] з назвою «English (Romaji)» (~370; кеш 14 днів);
  *   /shows/<slug> — table.EpisodeList tr.<manga_canon|anime_canon|mixed_canon/filler|filler> > td.Number.

@@ -1,4 +1,4 @@
-/** Меню серій у лівій панелі поверх плеєра (MK 2026-11-26 13:39: окремо, посторінково; винесено з watch-block.tsx, бэклог 2d). */
+/** Меню серій у лівій панелі поверх плеєра (посторінково; винесено з watch-block.tsx). */
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/kit';
 import { IconEye, IconEyeOff, IconLeft, IconRight } from '../ui/icons';
@@ -44,7 +44,7 @@ export function EpisodeMenu({
   onUnwatch?: (n: number) => void;
 }) {
   const [open, setOpen] = useState(false);
-  // Режим «Відмічати» (MK 2026-11-26 15:28): клік по серії — переглянуто / зняти відмітку, меню не закривається.
+  // Режим «Відмічати»: клік по серії — переглянуто / зняти відмітку, меню не закривається.
   const [marking, setMarking] = useState(false);
   const pages = Math.max(1, Math.ceil(count / EP_PAGE));
   const [page, setPage] = useState(0);

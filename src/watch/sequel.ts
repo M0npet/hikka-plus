@@ -1,5 +1,5 @@
 /*
- * Наступний сезон (MK 2026-11-26 14:03, ідея 2 з research-hikka-github.md).
+ * Наступний сезон.
  * API: GET api.hikka.io/related/anime/{slug}/franchise → {relations: [{slug, related_slug, relation_type, content_type,
  * related_content_type}], anime: [{slug, title_ua, title_en, title_ja, status, …}]}, без входу.
  * Перевірено 2026-11-26 на «Фрірен»: {slug: <1 сезон>, related_slug: <2 сезон>, relation_type: 'sequel'} —

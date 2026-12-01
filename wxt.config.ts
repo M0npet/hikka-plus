@@ -5,7 +5,7 @@ import { API_HOSTS } from './src/core/hosts';
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   manifest: ({ browser, manifestVersion }) => ({
-    // Основна мова — українська (0.6.1, MK 2026-11-24: «розширення для українців»; з неї AMO бере мову сторінки за замовчуванням).
+    // Основна мова — українська (0.6.1, розширення для українців; з неї AMO бере мову сторінки за замовчуванням).
     // Тексти — public/_locales/{uk,en}/messages.json; інтерфейс самого розширення лише українською.
     default_locale: 'uk',
     name: '__MSG_extName__',
@@ -28,7 +28,7 @@ export default defineConfig({
           id: 'hikka-plus@m0npet',
           // Вбудована згода Firefox на передачу даних (обов'язкова для AMO; PRIVACY.md — подробиці).
           // Обов'язкове: назви/slug тайтлу, який відкрито, ідуть джерелам, Mikai, AnimeON, AniSkip (browsingActivity).
-          // Необов'язкові (0.6.1, MK 2026-11-25): вхід у Hikka — токен (authenticationInfo) і прочитане/переглянуте в список
+          // Необов'язкові (0.6.1): вхід у Hikka — токен (authenticationInfo) і прочитане/переглянуте в список
           // Hikka (websiteActivity) — просимо при «Увійти» (requestHikkaData, src/core/hikka-auth.ts); кольори кадру на пристрої
           // підсвітки в локальній мережі (websiteContent) — кнопкою «Підключити».
           data_collection_permissions: {

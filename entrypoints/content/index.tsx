@@ -116,7 +116,7 @@ export default defineContentScript({
       if (syncPage()) mounter.schedule();
     };
     // Перехід у SPA Hikka завжди міняє DOM — адресу звіряємо на мутаціях (рядкове порівняння, дешево), «назад/вперед» — popstate.
-    // Без таймера 500 мс і без wxt:locationchange (він сам опитує адресу щосекунди) — аудит 2026-11-26 17:45: три
+    // Без таймера 500 мс і без wxt:locationchange (він сам опитує адресу щосекунди): три
     // способи робили одне й те саме, вкладка hikka.io прокидалась тричі на секунду без потреби.
     ctx.addEventListener(window, 'popstate', onNav);
     ctx.onInvalidated(onBodyMutations(onNav, { text: true }));

@@ -2,7 +2,7 @@
  * Провайдери серій: Mikai і AnimeON. Тайтл знаходимо точно — за id із посилань «Перегляд» Hikka
  * (`external` у GET api.hikka.io/anime/<slug>), без пошуку за назвою.
  *
- * Mikai (0.6.1, публічний API — Mikai дозволили користуватись, MK 2026-11-24 21:08; https://api.mikai.me/public/docs):
+ * Mikai (0.6.1, публічний API — Mikai дозволили користуватись; https://api.mikai.me/public/docs):
  *   GET api.mikai.me/public/v1/anime/hikka:<slug>/player → result {anime{ids{mikai, slug, hikka}}, licensed,
  *   releases[{id: "t_<team>:voice|sub", kind: voice|sub, teams[{id, name, avatar{small{webp}}}], episodes[{number,
  *   sources[{provider: moon|ashdi|fenix|tortuga, embedUrl}]}]}]}. Тайтл — за slug Hikka (посилання на Mikai в Hikka не потрібне);
@@ -118,7 +118,7 @@ async function mikaiPublic(ref: string): Promise<MikaiResult | null> {
       if (!Number.isFinite(ep.number)) continue;
       for (const s of ep.sources ?? []) {
         const kind = PUB_KIND[s.provider];
-        if (!kind) continue; // tortuga прибрали (рішення MK)
+        if (!kind) continue; // tortuga прибрали
         const src = safeFrameSrc(s.embedUrl, kind);
         if (!src) continue;
         if (!byKind.has(kind)) byKind.set(kind, new Map());
@@ -179,7 +179,7 @@ async function mikaiTeams(id: number): Promise<WatchTeam[]> {
     const players: WatchPlayer[] = [];
     for (const pr of p.providers ?? []) {
       const kind = MIKAI_KIND[pr.name];
-      if (!kind) continue; // TORTUGA прибрали (рішення MK), DAWN не вбудовується
+      if (!kind) continue; // TORTUGA прибрали, DAWN не вбудовується
       const byN = new Map<number, string>();
       for (const e of pr.episodes ?? []) {
         const src = safeFrameSrc(e.playLink, kind);

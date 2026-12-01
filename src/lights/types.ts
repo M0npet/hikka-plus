@@ -1,5 +1,5 @@
 /*
- * Підсвітка пристроїв від відео (експериментально, MK 2026-11-23): Philips TV Ambilight, WLED, Philips Hue, Razer Chroma.
+ * Підсвітка пристроїв від відео (експериментально): Philips TV Ambilight, WLED, Philips Hue, Razer Chroma.
  * Кадр 32×18 (той самий, що для підсвітки навколо плеєра) іде з блоку «Перегляд» у background (`hp-lights`),
  * там src/lights/engine.ts розсилає кольори на пристрої в домашній мережі користувача. Нікуди більше кадр не йде.
  * Протоколи й джерела — claude/research-device-lights.md у claude.ai-проєкті.

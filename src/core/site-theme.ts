@@ -63,7 +63,7 @@ export function trackSiteTheme(onCleanup: (fn: () => void) => void) {
       void siteThemeItem.setValue(t).catch(() => {});
     }, 400);
   };
-  // Те, що вже збережено, — щоб не переписувати ту саму тему при кожному завантаженні сторінки (аудит 2026-11-26).
+  // Те, що вже збережено, — щоб не переписувати ту саму тему при кожному завантаженні сторінки.
   void siteThemeItem
     .getValue()
     .then((t) => {

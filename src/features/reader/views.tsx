@@ -215,7 +215,7 @@ export function PagedView({
     onZone(tapZone(s.tapScheme, (e.clientX - r.left) / r.width, (e.clientY - top) / h, s.rtl));
   };
 
-  // Свайп одним пальцем убік — сторінка вперед/назад (бэклог 2g: на телефоні сторінки гортали лише тапом по краю).
+  // Свайп одним пальцем убік — сторінка вперед/назад.
   // Як у читалках: тягнемо вліво — наступна (справа наліво для RTL — навпаки). Вертикальний рух не чіпаємо.
   const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
   const onTouchStart = (e: TouchEvent) => {

@@ -1,5 +1,5 @@
 /*
- * «Далі з Дивлюсь» (MK 2026-11-26 17:44, вимикач WatchPrefs.upNext): на останній серії тайтлу, у якого немає наступного
+ * «Далі з Дивлюсь» (вимикач WatchPrefs.upNext): на останній серії тайтлу, у якого немає наступного
  * сезону, — кнопка поверх плеєра на інший тайтл зі списку «Дивлюсь» того, хто зайшов на Hikka.
  * API (бекенд hikka-io/hikka, app/watch/router.py, перевірено 2026-11-26): POST api.hikka.io/watch/{username}/list?page&size,
  * тіло {watch_status, sort} → {pagination, list: [{episodes, status, anime: {slug, title_ua/en/ja, episodes_released,

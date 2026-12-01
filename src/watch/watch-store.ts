@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { decodeRead, encodeRead } from '../core/progress-sync';
 import { syncOn } from '../core/sync-flag';
 
-/** ns — переглянуто, коли Hikka не була підключена: дописати в лічильник Hikka, щойно вона стане доступна (MK 2026-11-29 20:00). */
+/** ns — переглянуто, коли Hikka не була підключена: дописати в лічильник Hikka, щойно вона стане доступна. */
 type SavedEpisode = { pos: number; w?: 1; at: number; ns?: 1 };
 
 export type WatchSaved = {
@@ -29,17 +29,17 @@ export type WatchPrefs = {
   /** Режим «Ширше» — запам'ятовується між тайтлами. */
   wide?: boolean;
   /**
-   * Розмір плеєра в режимі «Ширше» (як у Mikai, MK 2026-11-24): grid — на ширину сітки сторінки (як було),
+   * Розмір плеєра в режимі «Ширше» (як у Mikai): grid — на ширину сітки сторінки (як було),
    * window — плеєр на всю ширину вікна (16:9), screen — плеєр на все вікно (ширина × висота вікна, сторінка під ним гортається).
    */
   size?: WatchSize;
   /** Підсвітка навколо плеєра кольорами з відео (як Ambient mode на YouTube). undefined — увімкнено. */
   ambient?: boolean;
-  /** Непрозорість підсвітки, 10–100 % (у налаштуваннях — «Прозорість» = 100 − це). undefined — 20, тобто прозорість 80 % (MK 16:12). */
+  /** Непрозорість підсвітки, 10–100 % (у налаштуваннях — «Прозорість» = 100 − це). undefined — 20, тобто прозорість 80 %. */
   ambientLevel?: number;
-  /** Яскравість кольорів підсвітки, 50–200 %. undefined — 100 (MK 16:07). */
+  /** Яскравість кольорів підсвітки, 50–200 %. undefined — 100. */
   ambientBright?: number;
-  /** Тривалість анімації «Ширше», мс (0 — без анімації). undefined — DEFAULT_WIDE_ANIM. Показуємо завжди, навіть за «менше руху» в системі (MK 16:45). */
+  /** Тривалість анімації «Ширше», мс (0 — без анімації). undefined — DEFAULT_WIDE_ANIM. Показуємо завжди, навіть за «менше руху» в системі. */
   wideAnim?: number;
   /** Підсвітка пристроїв від відео (src/lights/: Philips TV, WLED, Hue, Razer) — експериментально, за замовчуванням вимк. */
   devices?: boolean;
@@ -50,11 +50,11 @@ export type WatchPrefs = {
   skipEd?: boolean;
   /** Кнопка «Наступна серія» на ендингу — з відліком NEXT_COUNTDOWN с і переходом самому (за замовчуванням — ні, лише кнопка). */
   nextCountdown?: boolean;
-  /** «Далі з Дивлюсь» на останній серії без наступного сезону (src/watch/up-next.ts). undefined — увімкнено (MK 2026-11-26 17:44: «сделай отключаемым»). */
+  /** «Далі з Дивлюсь» на останній серії без наступного сезону (src/watch/up-next.ts). undefined — увімкнено. */
   upNext?: boolean;
   /** Типи серій (канон аніме / змішаний / філер) у сітці серій — з Mikai (src/watch/fillers.ts). undefined — увімкнено. */
   fillers?: boolean;
-  /** Непрозорість фону меню над плеєром (⚙, серії, озвучка, плеєр), 10–100 % (у налаштуваннях — «Прозорість» = 100 − це). undefined — DEFAULT_MENU_LEVEL (MK 16:59). */
+  /** Непрозорість фону меню над плеєром (⚙, серії, озвучка, плеєр), 10–100 % (у налаштуваннях — «Прозорість» = 100 − це). undefined — DEFAULT_MENU_LEVEL. */
   menuLevel?: number;
 };
 
@@ -85,7 +85,7 @@ export function updateWatchSaved(slug: string, fn: (s: WatchSaved) => WatchSaved
     const cur = await getWatchSaved(slug);
     const nx = fn(cur);
     // Нічого не змінилось (напр. блок при відкритті тайтлу повідомив ту саму команду/плеєр/серію) — не пишемо:
-    // інакше новий u щоразу штовхав би запис у storage.sync і будив слухачів в усіх вкладках (аудит 2026-11-26).
+    // інакше новий u щоразу штовхав би запис у storage.sync і будив слухачів в усіх вкладках.
     if (JSON.stringify({ ...nx, u: 0 }) === JSON.stringify({ ...cur, u: 0 })) return;
     await storage.setItem(key(slug), { ...nx, u: Date.now() });
     scheduleWatchPush(slug);
@@ -112,7 +112,7 @@ export function clearNotSynced(slug: string, upTo: number): Promise<void> {
   });
 }
 
-// ---------- Між пристроями (MK 2026-11-26): storage.sync, як прогрес читалки (src/core/progress-sync.ts) ----------
+// ---------- Між пристроями: storage.sync, як прогрес читалки (src/core/progress-sync.ts) ----------
 // Запис: { w: "1-5,7" — переглянуті серії, e/t — серія й секунда, tm/pl — команда й плеєр, u — час }. Новіший перемагає.
 // Ключів у sync ≤ 512: прогрес читалки 400 + прив'язки 80 + кілька налаштувань — тож аніме лише WATCH_SYNC_MAX останніх.
 

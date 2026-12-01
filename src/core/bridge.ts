@@ -29,7 +29,7 @@ export const WATCH_COUNT_EVENT = 'hikka-plus:watch-count';
 export const WATCH_COUNT_REQ = 'hikka-plus:watch-count-req';
 
 /**
- * Те саме для читання (MK 15:57: «18/? розділів» у віджеті Hikka, а в блоці 0 — без нашого входу числа не було):
+ * Те саме для читання («18/? розділів» у віджеті Hikka, а в блоці 0 — без нашого входу числа не було):
  * кеш запиту `readGet` на сторінці → content script, detail `<content_type>\n<slug>\n<chapters>`.
  */
 export const READ_COUNT_EVENT = 'hikka-plus:read-count';

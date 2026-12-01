@@ -271,7 +271,7 @@ const numOf = (c: Chapter) => Number.parseFloat(c.number.replace(',', '.'));
 
 /**
  * Тут розділи скінчились (або нумерація стрибає — напр. Zenko 132 → 574), а наступний після
- * прочитаного є на іншому джерелі — підказка «Розділ N є на …» з переходом (рішення MK 2026-11-23).
+ * прочитаного є на іншому джерелі — підказка «Розділ N є на …» з переходом.
  */
 type Elsewhere = { src: ReadSource; left: number };
 function continueElsewhere(s: TitleState): { no: number; first: Elsewhere; items: Elsewhere[] } | null {

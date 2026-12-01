@@ -24,7 +24,7 @@ import type { ReadKind } from '../core/page';
 export const autoSyncItem = storage.defineItem<boolean>('local:hp:hikkaAutoSync', { fallback: true });
 
 /**
- * Відмітки, що не дійшли до Hikka (MK 22:30): «${kind}:${slug}» → скільки розділів треба дописати.
+ * Відмітки, що не дійшли до Hikka: «${kind}:${slug}» → скільки розділів треба дописати.
  * Пишемо ДО відправки (і одразу при постановці в чергу — вкладку можуть закрити за ці 2,5 с),
  * стираємо, коли Hikka вже має ≥ n. При наступному заході на тайтл — `retryHikkaChapters`.
  * Дотягуємо лише такі «зірвані» відправки, а не завжди: інакше «−» у віджеті Hikka повертався б угору.

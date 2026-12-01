@@ -49,7 +49,7 @@ export interface ReaderSettings {
     quality: ImageQuality;
     clickArea: 'image' | 'screen';
     pageNumbers: boolean;
-    /** Підсвітка: кольори сторінки м'яко розходяться по фону (MK 22:18). */
+    /** Підсвітка: кольори сторінки м'яко розходяться по фону. */
     glow: boolean;
     /** Непрозорість підсвітки 0..100 (повзунок показує прозорість = 100 − це). */
     glowLevel: number;

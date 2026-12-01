@@ -1,5 +1,5 @@
 /*
- * E2E плеєра на підміненому hikka.io (MK 2026-11-26): збірка chrome-mv3, мережа — e2e/mock.ts.
+ * E2E плеєра на підміненому hikka.io: збірка chrome-mv3, мережа — e2e/mock.ts.
  * Перевіряє: блок «Перегляд» після опису, команду й iframe з публічного API Mikai, назви серій (Hikka /episodes),
  * «Наступна серія» з назвою на порозі зарахування, «Наступний сезон» на останній серії (Hikka franchise) і SPA-перехід.
  */
@@ -60,7 +60,7 @@ test('блок «Перегляд»: Mikai public API + назви серій', 
   // Озвучка — у лівій панелі поверх плеєра (рядка над плеєром немає; панель видно при русі миші).
   await expect(watch().locator('.hp-watch__tools--left').getByText(TEAM)).toHaveCount(1, { timeout: 20_000 });
   await expect(watch().locator('.hp-watch__bar')).toHaveCount(0);
-  // Відео ще не пустили — наші панелі видно й без руху миші (MK 2026-11-26 15:41).
+  // Відео ще не пустили — наші панелі видно й без руху миші.
   await expect(watch().locator('.hp-watch__tools--left')).toHaveClass(/hp-watch__tools--on/);
   // Плеєр — на лівій панелі поряд з озвучкою (видно завжди, навіть коли плеєр один).
   await expect(watch().locator('.hp-watch__tools--left .hp-watch__toolplayer')).toContainText('Fenix');
@@ -70,7 +70,7 @@ test('блок «Перегляд»: Mikai public API + назви серій', 
   // Назва поточної серії під «Серія 1 з 2».
   await expect(watch().locator('.hp-watch__eptitle')).toHaveText(EP_TITLES[1], { timeout: 15_000 });
 
-  // ⚙ → «Прозорість меню» (MK 2026-11-26 16:59): за замовчуванням 30 %, повзунок міняє фон меню.
+  // ⚙ → «Прозорість меню»: за замовчуванням 30 %, повзунок міняє фон меню.
   await watch().getByRole('button', { name: 'Налаштування плеєра' }).click();
   const menu = watch().locator('.hp-watch__tools .hp-watch__menu');
   const bg = () => menu.evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -113,7 +113,7 @@ test('меню серій над плеєром: «Відмічати» знім
   await page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2 + 10);
   const left = watch().locator('.hp-watch__tools--left');
   await expect(left).toHaveClass(/hp-watch__tools--on/, { timeout: 10_000 });
-  // Миша на нашій панелі — плеєр отримує рух миші ({hold}), щоб не ховати свою панель (MK 2026-11-26 15:26).
+  // Миша на нашій панелі — плеєр отримує рух миші ({hold}), щоб не ховати свою панель.
   const f = await fenixFrame(2);
   await f.evaluate(() => {
     const w = window as unknown as { __moves: number };
@@ -133,7 +133,7 @@ test('меню серій над плеєром: «Відмічати» знім
   await page.waitForTimeout(2_200);
   expect(await moves()).toBe(m0);
   await page.mouse.move(lb.x + 10, lb.y + lb.height / 2);
-  // Туди-сюди через край панелі (лінія в 1 px, MK 16:06): повернення з кадру на наш шар браузер подіями не повідомляє,
+  // Туди-сюди через край панелі (лінія в 1 px): повернення з кадру на наш шар браузер подіями не повідомляє,
   // але фрейм бачить mouseleave → {active: 0} → hikka.io дивиться :hover і одразу шле {hold}.
   // (Chromium під CDP mouseleave у фреймі не шле — імітуємо його, як у справжньому браузері.)
   await page.waitForTimeout(150);

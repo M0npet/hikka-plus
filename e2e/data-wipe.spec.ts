@@ -1,5 +1,5 @@
 /*
- * E2E: браузер стирає дані hikka.io при закритті (LibreWolf тощо, MK 2026-12-01) — src/core/data-wipe.ts.
+ * E2E: браузер стирає дані hikka.io при закритті (LibreWolf тощо) — src/core/data-wipe.ts.
  * Мітка `hikka-plus:alive` у localStorage hikka.io зникла, хоча ставили (`hp:siteSeen`) → плашка з кроками;
  * «Готово» ховає; мітка з минулого сеансу пережила перезапуск → попередження знімається саме.
  */

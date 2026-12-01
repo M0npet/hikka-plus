@@ -102,7 +102,7 @@ async function call<T>(msg: HikkaRequest): Promise<HikkaResponse<T>> {
 }
 
 /**
- * Firefox (0.6.1, MK 2026-11-25 00:58): токен входу (authenticationInfo) і прочитане/переглянуте в список Hikka (websiteActivity)
+ * Firefox (0.6.1): токен входу (authenticationInfo) і прочитане/переглянуте в список Hikka (websiteActivity)
  * — НЕобов'язкова згода в data_collection_permissions. Просимо при «Увійти» (лише зі сторінки розширення — у content script
  * permissions API немає); без згоди не входимо й нічого в Hikka не шлемо. У Chrome такої згоди немає — завжди так.
  */

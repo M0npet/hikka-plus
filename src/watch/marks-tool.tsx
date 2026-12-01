@@ -1,4 +1,4 @@
-/** Кнопка «Мітки» на правій панелі поверх плеєра (з watch-block.tsx, бэклог 2d). */
+/** Кнопка «Мітки» на правій панелі поверх плеєра (з watch-block.tsx). */
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/kit';
 import { IconFlag } from '../ui/icons';
@@ -10,7 +10,7 @@ const KIND_NAMES = { op: 'Опенінг', ed: 'Ендинг' } as const;
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-/** Кнопка «Мітки» на правій панелі поверх плеєра (MK 2026-11-26 17:18, замість смужки під плеєром): наведення або дотик —
+/** Кнопка «Мітки» на правій панелі поверх плеєра (замість смужки під плеєром): наведення або дотик —
  *  з якого по який час опенінг і ендинг і звідки мітки; клік по рядку — перейти на початок. */
 export function MarksTool({
   info,

@@ -1,5 +1,5 @@
 /*
- * Назви серій з Hikka (MK 2026-11-26 14:03, ідея 1 з research-hikka-github.md).
+ * Назви серій з Hikka.
  * API: GET api.hikka.io/anime/{slug}/episodes?page&size=100 → {list: [{index, title_ua, title_en, title_ja, aired}], pagination},
  * без входу. Фронт Hikka цього не показує. Кешуємо в local: на тайтл (3 дні — в онгоінгах назви додаються),
  * тримаємо всі три мови — щоб мова назв користувача (ідея 4) не вимагала нового запиту.

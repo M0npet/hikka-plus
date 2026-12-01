@@ -153,7 +153,7 @@ export const mangaInUa: ReadSource = {
     const doc = await getDoc(abs(id));
     const h1 = doc.querySelector('h1')?.textContent?.trim();
     // Обкладинка — `.mt-cover img` (/uploads/thumbs/cover/…). og:image — це згенерована картка для соцмереж
-    // (/uploads/og/…: логотип, назва, «Перекладено N з M») — як постер не годиться (MK 2026-12-01).
+    // (/uploads/og/…: логотип, назва, «Перекладено N з M») — як постер не годиться.
     const img = doc.querySelector('.mt-cover img');
     const og = doc.querySelector('meta[property="og:image"]')?.getAttribute('content');
     const src = img?.getAttribute('data-src') || img?.getAttribute('src') || (og && !OG_CARD.test(abs(og)) ? og : null);

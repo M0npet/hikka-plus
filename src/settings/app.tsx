@@ -42,7 +42,7 @@ import { dataStats, exportData, importData, resetAll, resetBindings, resetProgre
 
 export type SettingsMode = 'popup' | 'page';
 
-/** Репозиторій розширення (MK 2026-11-23: посилання, версія й розробник у вікні налаштувань). */
+/** Репозиторій розширення: посилання, версія й розробник у вікні налаштувань. */
 const REPO_URL = 'https://github.com/M0npet/hikka-plus';
 type Section = 'sources' | 'hikka' | 'reader' | 'player' | 'data';
 
@@ -344,7 +344,7 @@ function ReadCardsField() {
   );
 }
 
-/** Українські постери аніме, манґи й ранобе — загальний вимикач (src/cards/covers.ts, MK 2026-11-25). */
+/** Українські постери аніме, манґи й ранобе — загальний вимикач (src/cards/covers.ts). */
 function UaCoversField() {
   const [c, setC] = useCardsPrefs();
   return (

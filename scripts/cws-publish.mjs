@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Chrome Web Store: завантажити zip і відправити на перевірку (CI на тегу vX.Y.Z, MK 2026-12-01: «чтобы в хром автоматом грузилось»).
+ * Chrome Web Store: завантажити zip і відправити на перевірку (CI на тегу vX.Y.Z, автоматично).
  * API V2: https://developer.chrome.com/docs/webstore/using-api — upload → (fetchStatus, поки IN_PROGRESS) → publish.
  * Вхід — сервісний акаунт Google (https://developer.chrome.com/docs/webstore/service-accounts): JSON-ключ → JWT → токен,
  * без залежностей (node:crypto).

@@ -1,5 +1,5 @@
 /*
- * E2E «Що нового» (MK 2026-11-29): після оновлення — плашка на hikka.io (одна, до «×») і картка у вікні по іконці
+ * E2E «Що нового»: після оновлення — плашка на hikka.io (одна, до «×») і картка у вікні по іконці
  * (до «Зрозуміло»). Оновлення імітуємо записом, який робить фон на runtime.onInstalled (noteUpdate).
  */
 import { chromium, expect, test, type BrowserContext, type Worker } from '@playwright/test';

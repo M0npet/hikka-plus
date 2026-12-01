@@ -1,5 +1,5 @@
 /*
- * E2E «Відмічати в Hikka» (MK 2026-11-26 21:20: «тебе точно надо, чтобы я логинился?»). Вхід імітуємо: токен і дозвіл
+ * E2E «Відмічати в Hikka». Вхід імітуємо: токен і дозвіл
  * на список перегляду кладемо у сховище фону, api.hikka.io — мок (e2e/mock.ts). Перевіряємо: дійшли до порогу серії 1 →
  * один PUT /watch/{slug} з episodes 1 «Дивлюсь»; остання серія → «Переглянуто»; без входу в Hikka нічого не йде.
  */
@@ -97,7 +97,7 @@ test('вхід у Hikka: поріг серії 1 → PUT episodes 1 «Дивлю
   expect(mockState.hikkaPuts[1]).toMatchObject({ episodes: 2, status: 'completed' });
 });
 
-test('переглянув без входу → увійшов у Hikka → серія дописується в лічильник (MK 2026-11-29 20:00)', async () => {
+test('переглянув без входу → увійшов у Hikka → серія дописується в лічильник', async () => {
   await page.close();
   mockState.hikkaWatch = null;
   mockState.hikkaPuts = [];
@@ -140,7 +140,7 @@ test('переглянув без входу → увійшов у Hikka → с�
   expect(mockState.hikkaPuts.length).toBe(1);
 });
 
-test('як Hikka Features: без нашого входу — «+1» у віджеті Hikka, рівно раз (MK 2026-11-29 20:47)', async () => {
+test('як Hikka Features: без нашого входу — «+1» у віджеті Hikka, рівно раз', async () => {
   await page.close();
   mockState.hikkaWatch = null;
   mockState.hikkaPuts = [];

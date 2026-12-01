@@ -1,6 +1,6 @@
 /*
  * Блок «Перегляд» на сторінці аніме (між «Опис» і «Головні персонажі»).
- * Команда → плеєр → iframe самого плеєра; озвучка, серія і плеєр — на панелі поверх відео (Dawn прибрано, MK 15:28).
+ * Команда → плеєр → iframe самого плеєра; озвучка, серія і плеєр — на панелі поверх відео (Dawn прибрано).
  * «Ширше» — увесь блок на ширину сітки сторінки (wide-layout.ts); блок не переїжджає в DOM, iframe не перезавантажується.
  */
 import {
@@ -242,8 +242,8 @@ const Avatar = ({ t }: { t: WatchTeam }) => {
 
 const playerName = (x: WatchPlayer) => (x.kind === 'custom' ? x.label || PLAYER_NAMES.custom : PLAYER_NAMES[x.kind]);
 /**
- * У яких плеєрах є команда (MK 2026-11-30 21:49) — без повторів, порядок як у даних (Mikai, AnimeON, свої).
- * Кожен — кнопка: одразу ця команда в цьому плеєрі (MK 2026-12-01 12:07). Однакова назва — перший плеєр з нею
+ * У яких плеєрах є команда — без повторів, порядок як у даних (Mikai, AnimeON, свої).
+ * Кожен — кнопка: одразу ця команда в цьому плеєрі. Однакова назва — перший плеєр з нею
  * (улюблений вид плеєра й так іде першим у `players`).
  */
 const teamPlayers = (t: WatchTeam) => {
@@ -336,11 +336,11 @@ export function WatchBlock(p: WatchBlockProps) {
       window.removeEventListener('blur', close);
     };
   }, [menu]);
-  // Панель кнопок поверх плеєра (MK 2026-11-26 13:22, «перенести в плеєри»): видно, поки миша рухається в плеєрі
+  // Панель кнопок поверх плеєра: видно, поки миша рухається в плеєрі
   // (фрейм шле {active}), і ще TOOLS_IDLE мс; поки миша на самій панелі або відкрите меню — не ховаємо.
   const [tools, setTools] = useState(false);
   // Відстань від низу блоку до верху панелі самого плеєра (px) — кнопки «Пропустити»/«Наступна серія» стоять над нею,
-  // коли панель видно, і опускаються, коли плеєр її сховав (MK 2026-11-26 17:32). null — ще не знаємо (місце з CSS).
+  // коли панель видно, і опускаються, коли плеєр її сховав. null — ще не знаємо (місце з CSS).
   const [uiB, setUiB] = useState<number | null>(null);
   const [teamOpen, setTeamOpen] = useState(false);
   const [epOpen, setEpOpen] = useState(false);
@@ -348,7 +348,7 @@ export function WatchBlock(p: WatchBlockProps) {
   const toolsT = useRef(0);
   const toolsHover = useRef(false);
   const wakeTools = (on: boolean) => {
-    // Миша вийшла з плеєра — не ховаємо одразу (MK 2026-11-26 15:41: меню «резко пропадает и появляется»): часто це
+    // Миша вийшла з плеєра — не ховаємо одразу (інакше меню різко зникає й з'являється): часто це
     // перехід на нашу ж панель, а прихована панель (pointer-events: none) не ловить мишу — вона знову в плеєрі → {active: 1}
     // → панель видно → … Ховаємо, як і без руху, через TOOLS_IDLE після останньої активності.
     if (!on) return;
@@ -357,14 +357,14 @@ export function WatchBlock(p: WatchBlockProps) {
     toolsT.current = window.setTimeout(() => !toolsHover.current && setTools(false), TOOLS_IDLE);
   };
   useEffect(() => () => clearTimeout(toolsT.current), []);
-  // Панель самого плеєра (MK 2026-11-30 21:49: «в такт самому плееру, без своей задержки»): фрейм каже, коли плеєр її
+  // Панель самого плеєра — наші панелі в такт їй, без власної затримки: фрейм каже, коли плеєр її
   // показав/сховав, і тривалість її переходу ({ctl}) — тоді наші панелі слідують за нею, а не за своїм таймером TOOLS_IDLE.
   // null — плеєр сигналу не дає (свій плеєр, sandbox, Ashdi до кінця реклами) — як раніше.
   // Миша на нашій панелі — її не ховаємо, навіть якщо плеєр на мить сховав свою (до нашого {hold}).
   const [hov, setHov] = useState(false);
   const [ctl, setCtl] = useState<{ on: boolean; ms: number; ease: string } | null>(null);
   // Миша на наших панелях/кнопках поверх плеєра — для самого плеєра вона «вийшла», і він ховає свою панель
-  // (MK 2026-11-26 15:26). Поки миша на нашому — раз на секунду просимо фрейм {hold}: там імітують рух миші по плеєру.
+  //. Поки миша на нашому — раз на секунду просимо фрейм {hold}: там імітують рух миші по плеєру.
   const holdT = useRef(0);
   const holdPing = () => {
     const f = frameRef.current?.querySelector('iframe');
@@ -375,13 +375,13 @@ export function WatchBlock(p: WatchBlockProps) {
       /* ще about:blank або фрейм прибрано */
     }
   };
-  // Не за pointerenter/leave окремих панелей (MK 15:48: «пропустил рамки, ограничения кнопок»): pointerover/move на всьому
+  // Не за pointerenter/leave окремих панелей (миша провалювалась у проміжки між кнопками й рамку): pointerover/move на всьому
   // блоці плеєра (.hp-watch__view) — миша на будь-якому нашому елементі (рамка, проміжок, кнопка, меню) → {hold}.
   // Відпускаємо, коли фрейм каже про СПРАВЖНІЙ рух миші в самому плеєрі ({active: 1}; перехід у iframe hikka.io бачить
   // не завжди, особливо на заокруглених краях) або миша вийшла з блоку.
   const holding = useRef(false);
   const pingAt = useRef(0);
-  /** Плеєр міг уже побачити mouseleave і сховати панель (MK 16:06: на лінії в 1 px панель Fenix «пропадает сразу») —
+  /** Плеєр міг уже побачити mouseleave і сховати панель (на лінії в 1 px панель Fenix зникала одразу) —
    *  кажемо одразу, а не чекаємо тику: на pointerover (now) не частіше ніж раз на 100 мс, на рух — раз на 300 мс
    *  (повернення з iframe браузер часто дає лише pointermove, без pointerover). */
   const holdOn = (now = false, force = false) => {
@@ -403,9 +403,9 @@ export function WatchBlock(p: WatchBlockProps) {
   };
   useEffect(() => holdOff, []);
   // Миша вийшла з кадру ({active: 0}). Повернення з iframe на наш елемент браузер часто не повідомляє жодною подією
-  // (ні pointerover, ні pointermove — перевірено в E2E, MK 16:06 «лінія в 1 px»), а :hover ставить правильно —
+  // (ні pointerover, ні pointermove — перевірено в E2E, «лінія в 1 px»), а :hover ставить правильно —
   // дивимося, що під мишею: наш елемент у блоці плеєра → тримаємо одразу; повторно через 60 мс (:hover міг ще не оновитись).
-  // Без обмеження частоти (MK 2026-11-26 16:31, «с рамки на среднюю часть»): Firefox шле mouseleave у кадр запізно — коли
+  // Без обмеження частоти (перехід з рамки на середину панелі): Firefox шле mouseleave у кадр запізно — коли
   // миша вже йде з рамки на кнопку, а наш пінг з рамки щойно був (< 100 мс) → пропускали, і Fenix стояв схованим до тику (1 с).
   // {active: 0} фрейм шле з того ж mouseleave, після якого плеєр ховає панель, тож цей пінг завжди приходить після нього.
   const holdIfOurs = () => {
@@ -420,9 +420,8 @@ export function WatchBlock(p: WatchBlockProps) {
     check();
     window.setTimeout(check, 60);
   };
-  // Відео ще не пустили або пауза (MK 2026-11-26 15:41: «когда я еще не нажимал на плеер, наше меню тоже должно
-  // показываться») — панелі видно весь час, як і панель самого плеєра. «Стоїть» = позиція не мінялася 1,5 с.
-  // Без інтервалу (бэклог 2c): кожна нова позиція перезапускає таймер, тож поки відео стоїть, ніщо не прокидається.
+  // Відео ще не пустили або пауза — панелі видно весь час, як і панель самого плеєра. «Стоїть» = позиція не мінялася 1,5 с.
+  // Без інтервалу: кожна нова позиція перезапускає таймер, тож поки відео стоїть, ніщо не прокидається.
   const tick = useRef({ t: -1, timer: 0 });
   const [still, setStill] = useState(true);
   const moved = (t: number) => {
@@ -440,7 +439,7 @@ export function WatchBlock(p: WatchBlockProps) {
   // лише коли кнопка «Пропустити» з'являється/зникає.
   const posStore = useMemo(createPosStore, []);
   const [skip, setSkip] = useState<(SkipState & { ep: number }) | null>(null);
-  // «Наступна серія» поверх плеєра (MK 2026-11-26): з порогу зарахування (початок ендингу) до кінця серії.
+  // «Наступна серія» поверх плеєра: з порогу зарахування (початок ендингу) до кінця серії.
   // left — секунд до самостійного переходу (лише з WatchPrefs.nextCountdown; рахуємо за позицією відео — пауза зупиняє відлік).
   const [next, setNext] = useState<{ ep: number; left: number | null } | null>(null);
   // «Наступний сезон ▶» — з порогу зарахування останньої серії сезону (за Hikka), якщо в тайтлу є продовження.
@@ -454,7 +453,7 @@ export function WatchBlock(p: WatchBlockProps) {
   const seekRef = useRef<((sec: number) => void) | null>(null);
   const skipped = useRef(new Set<string>());
   const frameRef = useRef<HTMLDivElement>(null);
-  // Повний екран — уся .hp-watch__view (рамка + підсвітка): на широкому екрані краї світяться (MK 15:39, «як у телеків»).
+  // Повний екран — уся .hp-watch__view (рамка + підсвітка): на широкому екрані краї світяться, як у телевізорів з Ambilight.
   const viewRef = useRef<HTMLDivElement>(null);
   // Підсвітка: canvas за рамкою (поза .hp-watch__frame — та обрізає вміст).
   const [glowEl, setGlowEl] = useState<HTMLCanvasElement | null>(null);
@@ -480,7 +479,7 @@ export function WatchBlock(p: WatchBlockProps) {
   const has = (n: number) => !!player?.episodes.includes(n);
   /** Плеєр команди, у якому є серія n: поточний, інакше перший за порядком (улюблений — першим). */
   const playerFor = (n: number) => (has(n) ? player : players.find((x) => x.episodes.includes(n)));
-  /** Серія є хоч в одному плеєрі команди (MK 15:26: у Moon до 16, а в команди 21 — серії мали вибиратися). */
+  /** Серія є хоч в одному плеєрі команди (у Moon може бути до 16, а в команди 21 — решта має вибиратися). */
   const teamHas = (n: number) => !!playerFor(n);
 
   useEffect(() => {
@@ -543,13 +542,13 @@ export function WatchBlock(p: WatchBlockProps) {
     if (p.prefs.wide === undefined) return;
     setWide(p.prefs.wide);
   }, [p.prefs.wide]);
-  // Moon — завжди «Ширше» (MK 15:39): у вузькому блоці його панель блимає у Firefox (баг Moon), а рамка 420 px дає смуги.
+  // Moon — завжди «Ширше»: у вузькому блоці його панель блимає у Firefox (баг Moon), а рамка 420 px дає смуги.
   // Налаштування «Ширше» не змінюємо — для інших плеєрів лишається як вибрано. Якщо «Ширше» неможливе (вузьке вікно) —
   // Moon у звичайному блоці з рамкою 420 px.
   const [noWide, setNoWide] = useState(false);
   const moonWide = player?.kind === 'moon' && !wide && !noWide;
   const effWide = wide || moonWide;
-  // Розмір плеєра в «Ширше» (як у Mikai, MK 2026-11-24): по колу «ширина сторінки» → «на всю ширину вікна» → «на всю висоту».
+  // Розмір плеєра в «Ширше» (як у Mikai): по колу «ширина сторінки» → «на всю ширину вікна» → «на всю висоту».
   // iframe не перезавантажується (wide-layout.ts лише перераховує позицію). Запам'ятовується між тайтлами.
   const [size, setSize] = useState<WatchSize>(p.prefs.size ?? 'grid');
   useEffect(() => {
@@ -594,7 +593,7 @@ export function WatchBlock(p: WatchBlockProps) {
   }, []);
   const toggleFull = () => {
     if (full) return void document.exitFullscreen?.().catch(() => {});
-    // Телефон/планшет (MK 2026-11-26 17:39: «сенсорные экраны, планшеты, андроид»): у повному екрані — альбомна орієнтація,
+    // Телефон/планшет: у повному екрані — альбомна орієнтація,
     // як у YouTube; працює в Firefox і Chrome на Android, на ПК і в iOS — тихо нічого. Повертає сам браузер на виході.
     void viewRef.current
       ?.requestFullscreen?.()
@@ -617,10 +616,10 @@ export function WatchBlock(p: WatchBlockProps) {
     p.onSequel?.(to);
   };
   // Fenix з власними мітками сам показує «Пропустити OP/ED» і «Наступна серія» (там же, де наші) — дублів не малюємо;
-  // клавіші S/N і автопропуск працюють як і раніше (MK 2026-11-26 13:44: «у феникса свои кнопки»).
+  // клавіші S/N і автопропуск працюють як і раніше.
   const fenixOwn = player?.kind === 'fenix' && (mk?.m.op?.src === 'player' || mk?.m.ed?.src === 'player');
   // Moon з власною міткою сам показує «Пропустити» над своєю панеллю (не сховати — параметра немає) — свою не дублюємо
-  // (MK 2026-11-26 17:32: кнопки мають слідувати за інтерфейсом плеєра; у Moon його кнопка вже так уміє). Клавіша S і автопропуск — наші.
+  // (кнопки мають слідувати за інтерфейсом плеєра; у Moon його кнопка вже так уміє). Клавіша S і автопропуск — наші.
   const moonOwn = player?.kind === 'moon' && !!skipNow && mk?.m[skipNow.kind]?.src === 'player';
   const skipShow = !!skipNow && !fenixOwn && !moonOwn;
   const kindsHere = (['a', 'x', 'f'] as const).filter((k) => p.epKinds && Object.values(p.epKinds).includes(k));
@@ -730,7 +729,7 @@ export function WatchBlock(p: WatchBlockProps) {
   };
   // Кнопки поверх плеєра з анімацією появи й зникання: поки ховаються — малюємо останній вигляд (useLeave).
   const overDiv: ReactElement<{ className: string }> | null = overOn ? (
-    // Кнопки поверх плеєра — у стилі самого плеєра (MK 2026-11-26 13:03): Moon / Fenix / Ashdi, інакше — Hikka (style.css, .hp-ob).
+    // Кнопки поверх плеєра — у стилі самого плеєра: Moon / Fenix / Ashdi, інакше — Hikka (style.css, .hp-ob).
     // «Наступний сезон» Fenix сам не показує — малюємо й поверх його міток.
     <div
       className={`hp-watch__over hp-watch__over--${player.kind}`}
@@ -943,8 +942,8 @@ export function WatchBlock(p: WatchBlockProps) {
       </div>
       <Leaving ms={220}>{overDiv}</Leaving>
       {/*
-      Ліворуч угорі поверх плеєра (MK 2026-11-26 13:33): «◀ Серія N ▶» і озвучка зі списком команд — щоб у повному екрані
-      можна було гортати серії й міняти озвучку, і плеєр (MK 2026-11-26 15:41); рядка над плеєром і Dawn більше немає.
+      Ліворуч угорі поверх плеєра: «◀ Серія N ▶» і озвучка зі списком команд — щоб у повному екрані
+      можна було гортати серії й міняти озвучку, і плеєр; рядка над плеєром і Dawn більше немає.
     */}
       <div
         className={cx(
@@ -1045,7 +1044,7 @@ export function WatchBlock(p: WatchBlockProps) {
             />
           </>
         )}
-        {/* Плеєр — на панелі, видно завжди (MK 2026-11-26 15:41: «я говорил плеер не прятать»; у ⚙ його більше немає). */}
+        {/* Плеєр — на панелі, видно завжди (не ховаємо; у ⚙ його більше немає). */}
         <span className="hp-watch__toolsep" aria-hidden="true" />
         <Picker
           className="hp-watch__toolteam hp-watch__toolplayer"
@@ -1062,7 +1061,7 @@ export function WatchBlock(p: WatchBlockProps) {
           onPick={(x) => x.id !== player.id && pickPlayer(x)}
         />
       </div>
-      {/* Кнопки блоку — панеллю поверх плеєра, справа вгорі (MK 2026-11-26 13:22); стиль — як у кнопок «Пропустити» (.hp-ob). */}
+      {/* Кнопки блоку — панеллю поверх плеєра, справа вгорі; стиль — як у кнопок «Пропустити» (.hp-ob). */}
       <div
         className={cx(
           'hp-watch__tools',
@@ -1372,7 +1371,7 @@ export function WatchBlock(p: WatchBlockProps) {
                   {epType(p.epKinds?.[n])}
                   {!seen && s?.pos ? <span className="hp-watch__epbar" style={{ width: `${s.pos * 100}%` }} /> : null}
                 </button>
-                {/* Глазок — окремий перемикач «переглянуто» (MK 03:54: «тут має бути можливість позначати»). */}
+                {/* Глазок — окремий перемикач «переглянуто». */}
                 {(teamHas(n) || seen) && (
                   <button
                     type="button"
@@ -1389,7 +1388,7 @@ export function WatchBlock(p: WatchBlockProps) {
                     disabled={lockSeen}
                     onClick={() => (seen ? p.onUnwatch?.(n) : p.onMark?.(n))}
                   >
-                    {/* Непереглянута — перекреслене око (MK 15:38), переглянута — відкрите. */}
+                    {/* Непереглянута — перекреслене око, переглянута — відкрите. */}
                     {seen ? <IconEye /> : <IconEyeOff />}
                   </button>
                 )}
@@ -1426,7 +1425,7 @@ export function WatchBlock(p: WatchBlockProps) {
     </>
   );
 
-  // «Ширше» (рішення MK 2026-11-23, 03:06): увесь блок — на ширину сітки, під верхніми картками бічних колонок.
+  // «Ширше»: увесь блок — на ширину сітки, під верхніми картками бічних колонок.
   // Блок лишається на своєму місці в DOM (iframe не перезавантажується), лише стає position:absolute — wide-layout.ts.
   return (
     <section
