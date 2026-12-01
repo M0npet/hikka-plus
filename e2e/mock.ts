@@ -217,6 +217,8 @@ export const mockState = {
   mangaChapters: MANGA_CHAPTERS,
   hikkaWatch: null as Record<string, unknown> | null,
   hikkaPuts: [] as Record<string, unknown>[],
+  /** Ендинг з AniSkip для 1-ї серії SLUG [початок, кінець] (без нього — міток немає, як у player.spec). */
+  aniskipEd: null as [number, number] | null,
 };
 
 const uaChapters = () => ({
@@ -320,6 +322,15 @@ export async function installMock(context: BrowserContext) {
       if (u.pathname === '/schedule/anime')
         return json(route, { pagination: { page: 1, pages: 1, total: 0 }, list: [] });
       return json(route, { code: 'mock:not-found' }, 404);
+    }
+    if (u.host === 'api.aniskip.com') {
+      const ed = mockState.aniskipEd;
+      if (ed && u.pathname === `/v2/skip-times/${anime.mal_id}/1`)
+        return json(route, {
+          found: true,
+          results: [{ skipType: 'ed', interval: { startTime: ed[0], endTime: ed[1] }, episodeLength: 1440 }],
+        });
+      return json(route, { found: false, results: [] });
     }
     if (u.host === 'api.mikai.me') {
       if (u.pathname === `/public/v1/anime/hikka:${SLUG}/player`) return json(route, mikaiPlayer);

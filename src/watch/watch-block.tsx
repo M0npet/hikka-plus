@@ -47,6 +47,7 @@ import type { UaLicense } from './providers';
 import type { MarksInfo } from './watch-root';
 import { EpisodeMenu } from './episode-menu';
 import { MarksTool } from './marks-tool';
+import { useNextUp } from './next-up';
 import { SettingsTool } from './settings-tool';
 import { PlayerFrame, type BarSeg } from './player-iframe';
 import { Avatar, Picker, TeamLine } from './team-picker';
@@ -144,16 +145,6 @@ export function WatchBlock(p: WatchBlockProps) {
   // лише коли кнопка «Пропустити» з'являється/зникає.
   const posStore = useMemo(createPosStore, []);
   const [skip, setSkip] = useState<(SkipState & { ep: number }) | null>(null);
-  // «Наступна серія» поверх плеєра: з порогу зарахування (початок ендингу) до кінця серії.
-  // left — секунд до самостійного переходу (лише з WatchPrefs.nextCountdown; рахуємо за позицією відео — пауза зупиняє відлік).
-  const [next, setNext] = useState<{ ep: number; left: number | null } | null>(null);
-  // «Наступний сезон ▶» — з порогу зарахування останньої серії сезону (за Hikka), якщо в тайтлу є продовження.
-  const [season, setSeason] = useState(0);
-  const nextT0 = useRef(new Map<number, number>());
-  const nextOff = useRef(new Set<number>());
-  const nextFired = useRef(new Set<number>());
-  const edRef = useRef<EdInfo | null>(null);
-  edRef.current = p.edInfo ?? null;
   const mkRef = useRef<MarksInfo | null>(null);
   const seekRef = useRef<((sec: number) => void) | null>(null);
   const skipped = useRef(new Set<string>());
@@ -221,11 +212,14 @@ export function WatchBlock(p: WatchBlockProps) {
   }, [p.nextEp, player?.id]);
   const goEpRef = useRef(goEp);
   goEpRef.current = goEp;
-  const canNextRef = useRef<(n: number) => boolean>(() => false);
-  canNextRef.current = (n: number) => n < count && teamHas(n + 1);
   // Остання серія сезону — лише коли Hikka знає кількість серій (в онгоінгу команда може просто відставати).
-  const seasonRef = useRef<(n: number) => boolean>(() => false);
-  seasonRef.current = (n: number) => !!p.sequel && !!p.total && n >= p.total;
+  const { next, season, tick, dismiss } = useNextUp({
+    ed: p.edInfo ?? null,
+    countdown: !!p.prefs.nextCountdown,
+    canNext: (n) => n < count && teamHas(n + 1),
+    isLast: (n) => !!p.sequel && !!p.total && n >= p.total,
+    go: goEp,
+  });
 
   const {
     wide,
@@ -448,10 +442,7 @@ export function WatchBlock(p: WatchBlockProps) {
               className="hp-ob hp-ob--icon"
               aria-label="Не перемикати"
               title="Не перемикати — дивитися до кінця"
-              onClick={() => {
-                nextOff.current.add(ep);
-                setNext(null);
-              }}
+              onClick={() => dismiss(ep)}
             >
               <IconClose />
             </button>
@@ -509,27 +500,7 @@ export function WatchBlock(p: WatchBlockProps) {
                     ? { ...next, ep }
                     : null,
               );
-              // «Наступна серія»: від порогу зарахування; перемотали назад нижче порогу — відлік спочатку.
-              const thr = edRef.current;
-              let nx: { ep: number; left: number | null } | null = null;
-              if (thr && thr.ep === ep && tt >= thr.next && canNextRef.current(ep) && !nextOff.current.has(ep)) {
-                let left: number | null = null;
-                if (p.prefs.nextCountdown && thr.auto) {
-                  const t0 = nextT0.current.get(ep) ?? tt;
-                  nextT0.current.set(ep, t0);
-                  left = Math.max(0, NEXT_COUNTDOWN - (tt - t0));
-                  if (left === 0 && !nextFired.current.has(ep)) {
-                    nextFired.current.add(ep);
-                    setTimeout(() => goEpRef.current(ep + 1));
-                  }
-                }
-                nx = { ep, left };
-              } else if (thr && thr.ep === ep && tt < thr.next) {
-                nextT0.current.delete(ep);
-                nextFired.current.delete(ep);
-              }
-              setNext((x) => (x?.ep === nx?.ep && x?.left === nx?.left ? x : nx));
-              setSeason(thr && thr.ep === ep && tt >= thr.next && seasonRef.current(ep) ? ep : 0);
+              tick(ep, tt);
             }}
             onSegs={(m) => p.onSegs?.(ep, m)}
             seekRef={seekRef}
