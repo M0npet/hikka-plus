@@ -92,7 +92,8 @@ function Picker<T>({
   value: T | undefined;
   keyOf: (t: T) => string;
   trigger: ReactNode;
-  item: (t: T) => ReactNode;
+  /** `close` — закрити список (кнопки всередині пункту, напр. плеєр у «Озвучці»). */
+  item: (t: T, close: () => void) => ReactNode;
   onPick: (t: T) => void;
   label: string;
   className?: string;
@@ -153,7 +154,7 @@ function Picker<T>({
                 }}
               >
                 <Check on={on} />
-                {item(t)}
+                {item(t, () => setOpen(false))}
               </div>
             );
           })}
@@ -174,23 +175,49 @@ const Avatar = ({ t }: { t: WatchTeam }) => {
   );
 };
 
-/** У яких плеєрах є команда (MK 2026-11-30 21:49) — без повторів, порядок як у даних (Mikai, AnimeON, свої). */
-const teamPlayerNames = (t: WatchTeam) => [...new Set(t.players.map((x) => (x.kind === 'custom' ? x.label || PLAYER_NAMES.custom : PLAYER_NAMES[x.kind])))];
+const playerName = (x: WatchPlayer) => (x.kind === 'custom' ? x.label || PLAYER_NAMES.custom : PLAYER_NAMES[x.kind]);
+/**
+ * У яких плеєрах є команда (MK 2026-11-30 21:49) — без повторів, порядок як у даних (Mikai, AnimeON, свої).
+ * Кожен — кнопка: одразу ця команда в цьому плеєрі (MK 2026-12-01 12:07). Однакова назва — перший плеєр з нею
+ * (улюблений вид плеєра й так іде першим у `players`).
+ */
+const teamPlayers = (t: WatchTeam) => {
+  const seen = new Map<string, WatchPlayer>();
+  for (const x of t.players) if (!seen.has(playerName(x))) seen.set(playerName(x), x);
+  return [...seen].map(([name, x]) => ({ name, x }));
+};
 
-const TeamLine = ({ t, full }: { t: WatchTeam; full?: boolean }) => {
-  const pls = full ? teamPlayerNames(t) : [];
+const TeamLine = ({ t, full, cur, onPlayer }: { t: WatchTeam; full?: boolean; cur?: WatchPlayer; onPlayer?: (x: WatchPlayer) => void }) => {
+  const pls = full ? teamPlayers(t) : [];
   return (
     <>
       <Avatar t={t} />
       <span className="hp-grow hp-ellipsis">{t.name}</span>
       <span className={cx('hp-watch__kind', t.sub && 'hp-watch__kind--sub')}>{t.sub ? 'Субтитри' : 'Озвучка'}</span>
       {pls.length > 0 && (
-        <span className="hp-watch__pls" title={`Плеєри: ${pls.join(', ')}`}>
-          {pls.map((n) => (
-            <span key={n} className="hp-watch__pl hp-ellipsis">
-              {n}
-            </span>
-          ))}
+        <span className="hp-watch__pls">
+          {pls.map(({ name, x }) => {
+            const on = !!cur && playerName(cur) === name;
+            return onPlayer ? (
+              <button
+                key={name}
+                type="button"
+                className={cx('hp-watch__pl hp-ellipsis', on && 'hp-watch__pl--on')}
+                aria-pressed={on}
+                title={`${t.name} — ${name}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPlayer(x);
+                }}
+              >
+                {name}
+              </button>
+            ) : (
+              <span key={name} className="hp-watch__pl hp-ellipsis">
+                {name}
+              </span>
+            );
+          })}
         </span>
       )}
       {full && <span className="hp-option__hint">{teamEpisodes(t)} еп.</span>}
@@ -854,7 +881,23 @@ export function WatchBlock(p: WatchBlockProps) {
                 <span className="hp-ellipsis">{team.name}</span>
               </>
             }
-            item={(t) => <TeamLine t={t} full />}
+            item={(t, close) => (
+              <TeamLine
+                t={t}
+                full
+                cur={t.id === team.id ? player : undefined}
+                onPlayer={(x) => {
+                  close();
+                  if (t.id === team.id) {
+                    if (x.id !== player.id) pickPlayer(x);
+                    return;
+                  }
+                  startAt.current = 0;
+                  setTeamId(t.id);
+                  setPlayerId(x.id);
+                }}
+              />
+            )}
             onOpen={setTeamOpen}
             onPick={(t) => {
               startAt.current = 0;

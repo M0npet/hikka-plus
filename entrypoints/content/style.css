@@ -1638,6 +1638,31 @@ select {
   color: var(--hp-muted-fg);
   font-size: 10.5px;
   line-height: 16px;
+  background: transparent;
+  font-family: inherit;
+}
+/* Плеєр у «Озвучці» — кнопка (MK 2026-12-01): одразу ця команда в цьому плеєрі. */
+button.hp-watch__pl {
+  cursor: pointer;
+  line-height: 20px;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.hp-watch__pl--on {
+  border-color: var(--hp-primary);
+  color: var(--hp-fg);
+  background: color-mix(in srgb, var(--hp-primary) 22%, transparent);
+}
+@media (hover: hover) {
+  button.hp-watch__pl:hover {
+    border-color: var(--hp-fg);
+    color: var(--hp-fg);
+  }
+}
+@media (pointer: coarse) {
+  button.hp-watch__pl {
+    line-height: 28px;
+    padding: 0 8px;
+  }
 }
 .hp-watch__fav {
   display: grid;
