@@ -32,6 +32,7 @@ import { ReaderGlow } from './glow';
 import { lastAbove, pageAt, pagesRatio } from './page-math';
 import { ChaptersPanel, ZoneOverlay } from './reader-panels';
 import { usePinchZoom } from './pinch-zoom';
+import { useReaderKeys } from './reader-keys';
 
 // Один порожній масив на всі рендери — інакше `useMemo` від нього перераховувався б щоразу.
 const NO_CHAPTERS: Chapter[] = [];
@@ -478,54 +479,20 @@ export function Reader() {
     else void rootRef.current?.requestFullscreen?.().catch(() => {});
   }, []);
 
-  // Клавіатура: перехоплюємо лише поки відкрита наша читалка і не передаємо далі
-  // (щоб не спрацьовували гарячі клавіші сайту чи інших розширень).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.composedPath()[0] as HTMLElement | undefined;
-      const typing = t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName);
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      let handled = true;
-      switch (e.key) {
-        case 'Escape':
-          // Відкритий список (Select) закривається сам — панель і читалку не чіпаємо.
-          if (e.defaultPrevented || rootRef.current?.querySelector('.hp-popover')) return;
-          if (panel !== 'none') setPanel('none');
-          else if (!document.fullscreenElement) closeReader();
-          else handled = false;
-          break;
-        case 'ArrowRight':
-        case 'ArrowLeft': {
-          if (typing) return;
-          let dir: -1 | 1 = e.key === 'ArrowRight' ? 1 : -1;
-          if (paged) {
-            if (settings.manga.rtl) dir = (dir * -1) as -1 | 1;
-            goPage(dir);
-          } else goChapter(dir === 1 ? next : prev);
-          break;
-        }
-        case ' ':
-          if (typing || auto === 'off') return;
-          setAuto(auto === 'run' ? 'pause' : 'run');
-          break;
-        case 'f':
-        case 'F':
-        case 'а':
-        case 'А':
-          if (typing) return;
-          toggleFullscreen();
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [panel, paged, auto, settings.manga.rtl, goPage, goChapter, next, prev, toggleFullscreen]);
+  useReaderKeys({
+    rootRef,
+    panel,
+    setPanel,
+    paged,
+    rtl: settings.manga.rtl,
+    auto,
+    setAuto,
+    goPage,
+    goChapter,
+    next,
+    prev,
+    toggleFullscreen,
+  });
 
   if (!s || !req) return null;
 

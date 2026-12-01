@@ -1,7 +1,7 @@
 /*
  * E2E читалки: манґа на підміненому hikka.io, джерело — UAManga JSON API (e2e/mock.ts, MANGA).
  * Манґа за замовчуванням — посторінково (PagedView).
- * Комп'ютер: «Читати» → оверлей, адреса #read=…, клік по правій третині — наступна сторінка, «Наступний розділ», Esc, «Продовжити».
+ * Комп'ютер: «Читати» → оверлей, адреса #read=…, клік по правій третині — наступна сторінка, ← →, «Наступний розділ», Esc, «Продовжити».
  * Телефон (дотик): цілі ≥ 40 px, тап по центру ховає/показує панелі, тап справа і свайп — сторінки, розділ — дотиком.
  */
 import { chromium, expect, test, type BrowserContext, type CDPSession, type Page } from '@playwright/test';
@@ -75,6 +75,11 @@ for (const size of SIZES) {
         await page.mouse.click(b.x + b.width * 0.85, y);
         await expect(img()).toHaveAttribute('alt', 'Сторінка 2');
         await page.mouse.click(b.x + b.width * 0.15, y);
+        await expect(img()).toHaveAttribute('alt', 'Сторінка 1');
+        // Клавіші (reader-keys.ts): → — наступна сторінка, ← — попередня.
+        await page.keyboard.press('ArrowRight');
+        await expect(img()).toHaveAttribute('alt', 'Сторінка 2');
+        await page.keyboard.press('ArrowLeft');
         await expect(img()).toHaveAttribute('alt', 'Сторінка 1');
       }
     });
