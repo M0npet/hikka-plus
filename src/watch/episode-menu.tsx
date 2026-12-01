@@ -1,11 +1,9 @@
 /** Меню серій у лівій панелі поверх плеєра (посторінково; винесено з watch-block.tsx). */
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '../ui/kit';
+import { Button, cx } from '../ui/kit';
 import { IconEye, IconEyeOff, IconLeft, IconRight } from '../ui/icons';
 import { EP_KIND_INFO, type EpKind, type EpKinds } from './fillers';
 import { type EpisodeState } from './types';
-
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 /** Підказка клітинки серії: «Серія N: Назва — стан». */
 export function epHint(n: number, title: string | undefined, state: string, kind?: EpKind) {

@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from 'react';
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 /* ---------- Тема сайту (світла / темна) ---------- */
 

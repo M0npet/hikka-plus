@@ -3,17 +3,8 @@
  * Команда → плеєр → iframe самого плеєра; озвучка, серія і плеєр — на панелі поверх відео (Dawn прибрано).
  * «Ширше» — увесь блок на ширину сітки сторінки (wide-layout.ts); блок не переїжджає в DOM, iframe не перезавантажується.
  */
-import {
-  cloneElement,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
-import { Button, Check, ChipTabs, Header, SwitchRow, btn } from '../ui/kit';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { Button, ChipTabs, Header, SwitchRow, btn, cx } from '../ui/kit';
 import {
   IconExpand,
   IconExternal,
@@ -38,7 +29,6 @@ import { useLightsOff } from './lights-off';
 import { useWideLayout } from './wide-layout';
 import { EP_KIND_INFO, type EpKinds } from './fillers';
 import {
-  AMBIENT_REQ,
   PLAYER_NAMES,
   SITE_NAMES,
   teamEpisodes,
@@ -63,11 +53,11 @@ import type { MarksInfo } from './watch-root';
 import { EpisodeMenu, epHint, epType } from './episode-menu';
 import { MarksTool } from './marks-tool';
 import { PlayerFrame, type BarSeg } from './player-iframe';
+import { Avatar, Picker, TeamLine } from './team-picker';
+import { Leaving, createPosStore, skipAt, type SkipState } from './over-state';
+import { usePlayerHold, useStill, useToolsIdle } from './overlay-hold';
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 const RANGE = 50;
-/** Через скільки мс без руху миші ховається панель кнопок поверх плеєра (як курсор, player-frame idleCursor). */
-const TOOLS_IDLE = 2500;
 
 export type HikkaLine =
   { kind: 'count'; n: number } | { kind: 'connect'; onClick: () => void } | { kind: 'error'; message: string } | null;
@@ -120,186 +110,6 @@ type WatchBlockProps = {
   renderFrame?: (p: WatchPlayer, ep: number) => ReactNode;
 };
 
-/* ---------- Список із багатим пунктом (Команда / Плеєр) ---------- */
-
-function Picker<T>({
-  items,
-  value,
-  keyOf,
-  trigger,
-  item,
-  onPick,
-  label,
-  className,
-  triggerClass,
-  onOpen,
-}: {
-  items: T[];
-  value: T | undefined;
-  keyOf: (t: T) => string;
-  trigger: ReactNode;
-  /** `close` — закрити список (кнопки всередині пункту, напр. плеєр у «Озвучці»). */
-  item: (t: T, close: () => void) => ReactNode;
-  onPick: (t: T) => void;
-  label: string;
-  className?: string;
-  /** Свій вигляд кнопки замість поля Hikka (панель поверх плеєра). */
-  triggerClass?: string;
-  /** Список відкрився/закрився (панель поверх плеєра не ховається, поки він відкритий). */
-  onOpen?: (open: boolean) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
-  const onOpenRef = useRef(onOpen);
-  onOpenRef.current = onOpen;
-  useEffect(() => onOpenRef.current?.(open), [open]);
-  useEffect(() => {
-    if (!open || !wrap.current) return;
-    const root = wrap.current.getRootNode() as Document | ShadowRoot;
-    const onRoot = (e: Event) => !wrap.current?.contains(e.target as Node) && setOpen(false);
-    const onDoc = (e: Event) => root instanceof ShadowRoot && e.target !== root.host && setOpen(false);
-    const onEsc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    root.addEventListener('pointerdown', onRoot, true);
-    if (root !== document) document.addEventListener('pointerdown', onDoc, true);
-    window.addEventListener('keydown', onEsc, true);
-    return () => {
-      root.removeEventListener('pointerdown', onRoot, true);
-      document.removeEventListener('pointerdown', onDoc, true);
-      window.removeEventListener('keydown', onEsc, true);
-    };
-  }, [open]);
-  return (
-    <div ref={wrap} className={cx('hp-select', className)}>
-      <button
-        type="button"
-        className={triggerClass ?? 'hp-input hp-input--lg hp-select__trigger'}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={label}
-        onClick={() => setOpen((o) => !o)}
-      >
-        {triggerClass ? trigger : <span className="hp-grow hp-watch__trig">{trigger}</span>}
-        <svg
-          className="hp-icon hp-select__chev"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m7 15 5 5 5-5" />
-          <path d="m7 9 5-5 5 5" />
-        </svg>
-      </button>
-      {open && (
-        <div className="hp-popover hp-watch__pop" role="listbox" aria-label={label}>
-          {items.map((t) => {
-            const on = !!value && keyOf(t) === keyOf(value);
-            return (
-              <div
-                key={keyOf(t)}
-                role="option"
-                aria-selected={on}
-                className="hp-option hp-watch__opt"
-                onClick={() => {
-                  onPick(t);
-                  setOpen(false);
-                }}
-              >
-                <Check on={on} />
-                {item(t, () => setOpen(false))}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const Avatar = ({ t }: { t: WatchTeam }) => {
-  const [bad, setBad] = useState(false);
-  return t.avatar && !bad ? (
-    <img
-      className="hp-watch__ava"
-      src={t.avatar}
-      alt=""
-      referrerPolicy="no-referrer"
-      loading="lazy"
-      onError={() => setBad(true)}
-    />
-  ) : (
-    <span className="hp-watch__ava" aria-hidden="true">
-      {t.name
-        .replace(/[^\p{L}\p{N}]/gu, '')
-        .slice(0, 2)
-        .toUpperCase()}
-    </span>
-  );
-};
-
-const playerName = (x: WatchPlayer) => (x.kind === 'custom' ? x.label || PLAYER_NAMES.custom : PLAYER_NAMES[x.kind]);
-/**
- * У яких плеєрах є команда — без повторів, порядок як у даних (Mikai, AnimeON, свої).
- * Кожен — кнопка: одразу ця команда в цьому плеєрі. Однакова назва — перший плеєр з нею
- * (улюблений вид плеєра й так іде першим у `players`).
- */
-const teamPlayers = (t: WatchTeam) => {
-  const seen = new Map<string, WatchPlayer>();
-  for (const x of t.players) if (!seen.has(playerName(x))) seen.set(playerName(x), x);
-  return [...seen].map(([name, x]) => ({ name, x }));
-};
-
-const TeamLine = ({
-  t,
-  full,
-  cur,
-  onPlayer,
-}: {
-  t: WatchTeam;
-  full?: boolean;
-  cur?: WatchPlayer;
-  onPlayer?: (x: WatchPlayer) => void;
-}) => {
-  const pls = full ? teamPlayers(t) : [];
-  return (
-    <>
-      <Avatar t={t} />
-      <span className="hp-grow hp-ellipsis">{t.name}</span>
-      <span className={cx('hp-watch__kind', t.sub && 'hp-watch__kind--sub')}>{t.sub ? 'Субтитри' : 'Озвучка'}</span>
-      {pls.length > 0 && (
-        <span className="hp-watch__pls">
-          {pls.map(({ name, x }) => {
-            const on = !!cur && playerName(cur) === name;
-            return onPlayer ? (
-              <button
-                key={name}
-                type="button"
-                className={cx('hp-watch__pl hp-ellipsis', on && 'hp-watch__pl--on')}
-                aria-pressed={on}
-                title={`${t.name} — ${name}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onPlayer(x);
-                }}
-              >
-                {name}
-              </button>
-            ) : (
-              <span key={name} className="hp-watch__pl hp-ellipsis">
-                {name}
-              </span>
-            );
-          })}
-        </span>
-      )}
-      {full && <span className="hp-option__hint">{teamEpisodes(t)} еп.</span>}
-    </>
-  );
-};
-
 /* ---------- Сам блок ---------- */
 
 export function WatchBlock(p: WatchBlockProps) {
@@ -338,100 +148,24 @@ export function WatchBlock(p: WatchBlockProps) {
   }, [menu]);
   // Панель кнопок поверх плеєра: видно, поки миша рухається в плеєрі
   // (фрейм шле {active}), і ще TOOLS_IDLE мс; поки миша на самій панелі або відкрите меню — не ховаємо.
-  const [tools, setTools] = useState(false);
+  const { tools, wakeTools, toolsHover } = useToolsIdle();
   // Відстань від низу блоку до верху панелі самого плеєра (px) — кнопки «Пропустити»/«Наступна серія» стоять над нею,
   // коли панель видно, і опускаються, коли плеєр її сховав. null — ще не знаємо (місце з CSS).
   const [uiB, setUiB] = useState<number | null>(null);
   const [teamOpen, setTeamOpen] = useState(false);
   const [epOpen, setEpOpen] = useState(false);
   const [playerOpen, setPlayerOpen] = useState(false);
-  const toolsT = useRef(0);
-  const toolsHover = useRef(false);
-  const wakeTools = (on: boolean) => {
-    // Миша вийшла з плеєра — не ховаємо одразу (інакше меню різко зникає й з'являється): часто це
-    // перехід на нашу ж панель, а прихована панель (pointer-events: none) не ловить мишу — вона знову в плеєрі → {active: 1}
-    // → панель видно → … Ховаємо, як і без руху, через TOOLS_IDLE після останньої активності.
-    if (!on) return;
-    clearTimeout(toolsT.current);
-    setTools(true);
-    toolsT.current = window.setTimeout(() => !toolsHover.current && setTools(false), TOOLS_IDLE);
-  };
-  useEffect(() => () => clearTimeout(toolsT.current), []);
   // Панель самого плеєра — наші панелі в такт їй, без власної затримки: фрейм каже, коли плеєр її
   // показав/сховав, і тривалість її переходу ({ctl}) — тоді наші панелі слідують за нею, а не за своїм таймером TOOLS_IDLE.
   // null — плеєр сигналу не дає (свій плеєр, sandbox, Ashdi до кінця реклами) — як раніше.
   // Миша на нашій панелі — її не ховаємо, навіть якщо плеєр на мить сховав свою (до нашого {hold}).
   const [hov, setHov] = useState(false);
   const [ctl, setCtl] = useState<{ on: boolean; ms: number; ease: string } | null>(null);
-  // Миша на наших панелях/кнопках поверх плеєра — для самого плеєра вона «вийшла», і він ховає свою панель
-  //. Поки миша на нашому — раз на секунду просимо фрейм {hold}: там імітують рух миші по плеєру.
-  const holdT = useRef(0);
-  const holdPing = () => {
-    const f = frameRef.current?.querySelector('iframe');
-    if (!f?.src) return;
-    try {
-      f.contentWindow?.postMessage({ type: AMBIENT_REQ, hold: 1 }, new URL(f.src).origin);
-    } catch {
-      /* ще about:blank або фрейм прибрано */
-    }
-  };
-  // Не за pointerenter/leave окремих панелей (миша провалювалась у проміжки між кнопками й рамку): pointerover/move на всьому
-  // блоці плеєра (.hp-watch__view) — миша на будь-якому нашому елементі (рамка, проміжок, кнопка, меню) → {hold}.
-  // Відпускаємо, коли фрейм каже про СПРАВЖНІЙ рух миші в самому плеєрі ({active: 1}; перехід у iframe hikka.io бачить
-  // не завжди, особливо на заокруглених краях) або миша вийшла з блоку.
-  const holding = useRef(false);
-  const pingAt = useRef(0);
-  /** Плеєр міг уже побачити mouseleave і сховати панель (на лінії в 1 px панель Fenix зникала одразу) —
-   *  кажемо одразу, а не чекаємо тику: на pointerover (now) не частіше ніж раз на 100 мс, на рух — раз на 300 мс
-   *  (повернення з iframe браузер часто дає лише pointermove, без pointerover). */
-  const holdOn = (now = false, force = false) => {
-    if (holding.current) {
-      if (force || Date.now() - pingAt.current > (now ? 100 : 300)) {
-        pingAt.current = Date.now();
-        holdPing();
-      }
-      return;
-    }
-    holding.current = true;
-    pingAt.current = Date.now();
-    holdPing();
-    holdT.current = window.setInterval(holdPing, 1000);
-  };
-  const holdOff = () => {
-    holding.current = false;
-    clearInterval(holdT.current);
-  };
-  useEffect(() => holdOff, []);
-  // Миша вийшла з кадру ({active: 0}). Повернення з iframe на наш елемент браузер часто не повідомляє жодною подією
-  // (ні pointerover, ні pointermove — перевірено в E2E, «лінія в 1 px»), а :hover ставить правильно —
-  // дивимося, що під мишею: наш елемент у блоці плеєра → тримаємо одразу; повторно через 60 мс (:hover міг ще не оновитись).
-  // Без обмеження частоти (перехід з рамки на середину панелі): Firefox шле mouseleave у кадр запізно — коли
-  // миша вже йде з рамки на кнопку, а наш пінг з рамки щойно був (< 100 мс) → пропускали, і Fenix стояв схованим до тику (1 с).
-  // {active: 0} фрейм шле з того ж mouseleave, після якого плеєр ховає панель, тож цей пінг завжди приходить після нього.
-  const holdIfOurs = () => {
-    const check = () => {
-      const view = viewRef.current;
-      const root = view?.getRootNode() as ShadowRoot | Document | undefined;
-      if (!view || !root) return;
-      const hov = root.querySelectorAll(':hover');
-      const last = hov[hov.length - 1];
-      if (last && last.tagName !== 'IFRAME' && view.contains(last)) holdOn(true, true);
-    };
-    check();
-    window.setTimeout(check, 60);
-  };
-  // Відео ще не пустили або пауза — панелі видно весь час, як і панель самого плеєра. «Стоїть» = позиція не мінялася 1,5 с.
-  // Без інтервалу: кожна нова позиція перезапускає таймер, тож поки відео стоїть, ніщо не прокидається.
-  const tick = useRef({ t: -1, timer: 0 });
-  const [still, setStill] = useState(true);
-  const moved = (t: number) => {
-    if (t === tick.current.t) return;
-    tick.current.t = t;
-    setStill(false);
-    clearTimeout(tick.current.timer);
-    tick.current.timer = window.setTimeout(() => setStill(true), 1500);
-  };
-  useEffect(() => () => clearTimeout(tick.current.timer), []);
+  const frameRef = useRef<HTMLDivElement>(null);
+  // Повний екран — уся .hp-watch__view (рамка + підсвітка): на широкому екрані краї світяться, як у телевізорів з Ambilight.
+  const viewRef = useRef<HTMLDivElement>(null);
+  const { holdOn, holdOff, holdIfOurs } = usePlayerHold(frameRef, viewRef);
+  const [still, moved] = useStill();
   const [range, setRange] = useState('0');
   // З якої секунди почати після (пере)завантаження iframe.
   const startAt = useRef(init?.t ?? 0);
@@ -452,9 +186,6 @@ export function WatchBlock(p: WatchBlockProps) {
   const mkRef = useRef<MarksInfo | null>(null);
   const seekRef = useRef<((sec: number) => void) | null>(null);
   const skipped = useRef(new Set<string>());
-  const frameRef = useRef<HTMLDivElement>(null);
-  // Повний екран — уся .hp-watch__view (рамка + підсвітка): на широкому екрані краї світяться, як у телевізорів з Ambilight.
-  const viewRef = useRef<HTMLDivElement>(null);
   // Підсвітка: canvas за рамкою (поза .hp-watch__frame — та обрізає вміст).
   const [glowEl, setGlowEl] = useState<HTMLCanvasElement | null>(null);
   const ambient = p.prefs.ambient !== false;
@@ -1439,52 +1170,4 @@ export function WatchBlock(p: WatchBlockProps) {
       {body}
     </section>
   );
-}
-
-/** Значення, що зникає, ще ms мілісекунд лишається на екрані (анімація зникання); друге — «зараз ховається». */
-function useLeave<T>(v: T | null, ms: number): [T | null, boolean] {
-  const keep = useRef<T | null>(null);
-  const [, tick] = useState(0);
-  if (v != null) keep.current = v;
-  const on = v != null;
-  useEffect(() => {
-    if (on || keep.current == null) return;
-    const t = window.setTimeout(() => {
-      keep.current = null;
-      tick((x) => x + 1);
-    }, ms);
-    return () => clearTimeout(t);
-  }, [on, ms]);
-  return [v ?? keep.current, !on && keep.current != null];
-}
-
-/** Кнопки поверх плеєра: поки ховаються — останній вигляд із класом `hp-watch__over--out`. */
-function Leaving({ ms, children }: { ms: number; children: ReactElement<{ className: string }> | null }) {
-  const [view, out] = useLeave(children, ms);
-  return view && out ? cloneElement(view, { className: `${view.props.className} hp-watch__over--out` }) : view;
-}
-
-/* ---------- Позиція й «Пропустити» ---------- */
-
-type Pos = { ep: number; t: number; d: number };
-type PosStore = { get: () => Pos | null; set: (p: Pos) => void };
-type SkipState = { kind: 'op' | 'ed'; seg: Seg };
-
-function createPosStore(): PosStore {
-  let cur: Pos | null = null;
-  return {
-    get: () => cur,
-    set(p) {
-      cur = p;
-    },
-  };
-}
-
-/** Чи зараз опенінг/ендинг (до кінця шматка лишилося > 2 с) — для кнопки «Пропустити». */
-function skipAt(mk: MarksInfo | null, t: number): SkipState | null {
-  for (const kind of ['op', 'ed'] as const) {
-    const seg = mk?.m[kind];
-    if (seg && t >= seg.s && t < seg.e - 2) return { kind, seg };
-  }
-  return null;
 }
