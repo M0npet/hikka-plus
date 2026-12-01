@@ -29,26 +29,18 @@ import { useTitleLang } from '../../ui/use-title-lang';
 import { Button, btn, Select } from '../../ui/kit';
 import { NovelView, PagedView, StripView, tapZone, useNearness } from './views';
 import { ReaderGlow } from './glow';
-import { lastAbove, pageAt, pagesRatio } from './page-math';
 import { ChaptersPanel, ZoneOverlay } from './reader-panels';
 import { usePinchZoom } from './pinch-zoom';
 import { useReaderKeys } from './reader-keys';
 import { useAutoScroll } from './auto-scroll';
 import { useFeed } from './feed';
-import { DONE_AT, useChapterLoad, useRestoreScroll } from './chapter-load';
+import { useChapterLoad, useRestoreScroll } from './chapter-load';
+import { useScrollTracking } from './scroll-track';
 
 // Один порожній масив на всі рендери — інакше `useMemo` від нього перераховувався б щоразу.
 const NO_CHAPTERS: Chapter[] = [];
 
 type Auto = 'off' | 'run' | 'pause';
-
-const SAVE_DELAY = 600;
-
-/** Частка для смужки й відсотків: показуємо цілі відсотки, тож стан змінюється раз на 1 % — читалка не перемальовується щокадру. */
-const roundPos = (r: number) => Math.round(r * 100) / 100;
-
-/** За скільки екранів до кінця стрічки підвантажувати наступний розділ. */
-const PRELOAD_SCREENS = 3;
 
 export function Reader() {
   const s = useTitleState();
@@ -67,8 +59,6 @@ export function Reader() {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const saveTimer = useRef<number | undefined>(undefined);
-  const lastTop = useRef(0);
   const ptrType = useRef('mouse');
   const lastTapRef = useRef(0);
   const nearness = useNearness(scrollEl);
@@ -191,94 +181,19 @@ export function Reader() {
     [page, pageCount, next, prev, goChapter, setPageAndSave, atEndRef],
   );
 
-  // Прокрутка: ховаємо панелі, зберігаємо позицію, відмічаємо прочитане.
-  const onScroll = () => {
-    const el = scrollRef.current;
-    if (!el || paged || load.status !== 'ready') return;
-    const top = el.scrollTop;
-    const max = Math.max(1, el.scrollHeight - el.clientHeight);
-    // Стрибок від відновлення позиції — не прокрутка користувача: панелі лишаються.
-    const own = programmaticTop.current != null && Math.abs(top - programmaticTop.current) < 2;
-    programmaticTop.current = null;
-    if (settings.autoHideBars && panel === 'none' && !own && auto !== 'run') {
-      if (top - lastTop.current > 12 && top > 80) setBarsHidden(true);
-      else if (lastTop.current - top > 12) setBarsHidden(false);
-    }
-    lastTop.current = top;
-
-    // Стрічка з кількох розділів рахує частку сама — за сторінками поточного розділу.
-    if (feed) return onFeedScroll(el, top, own);
-
-    const viewTop = el.getBoundingClientRect().top;
-    const atEnd = max - top < 40;
-    const imgs = isNovel ? null : el.querySelectorAll<HTMLElement>('[data-page]');
-    const ratio = !imgs ? Math.min(1, top / max) : atEnd ? 1 : pagesRatio(imgs, viewTop);
-    setPos(roundPos(ratio));
-
-    let pg: { page: number; pages: number } | undefined;
-    if (imgs) {
-      const cur = pageAt(imgs, viewTop + el.clientHeight / 2);
-      pg = { page: cur, pages: imgs.length };
-      setStripPage(cur);
-      if (settings.manga.pageNumbers) setPageInfo(`${cur + 1} / ${imgs.length}`);
-    }
-
-    if ((ratio >= DONE_AT || max - top < 40) && !finishedRef.current) {
-      finishedRef.current = true;
-      save(1, true, false, pg && { page: pg.pages - 1, pages: pg.pages });
-      return;
-    }
-    window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => save(ratio, false, false, pg), SAVE_DELAY);
-  };
-
-  /** Стрічка з кількох розділів: поточний — той, що посередині екрана; адреса й прогрес — за ним. */
-  const onFeedScroll = (el: HTMLDivElement, top: number, own: boolean) => {
-    const box = el.getBoundingClientRect();
-    const mid = box.top + el.clientHeight / 2;
-    const sections = el.querySelectorAll<HTMLElement>('[data-seg]');
-    const cur = sections[Math.max(0, lastAbove(sections, mid))];
-    if (!cur) return;
-    const id = cur.dataset.seg;
-    const seg = segs.find((x) => x.chapter.id === id);
-    if (!seg) return;
-    const r = cur.getBoundingClientRect();
-    const pages = cur.querySelectorAll<HTMLElement>('[data-page]');
-    const segEnd = r.bottom - (box.top + el.clientHeight) < 40;
-    const ratio = segEnd ? 1 : pagesRatio(pages, box.top);
-    setPos(roundPos(ratio));
-
-    const pgNo = pageAt(pages, mid);
-    const pg = { page: pgNo, pages: pages.length };
-    setStripPage(pgNo);
-    if (settings.manga.pageNumbers) setPageInfo(`${pgNo + 1} / ${pages.length}`);
-
-    // Перейшли в наступний розділ: попередні — прочитані, адреса — на новий.
-    if (seg.chapter.id !== chapter?.id) {
-      const k = segs.indexOf(seg);
-      const was = segs.findIndex((x) => x.chapter.id === chapter?.id);
-      if (was >= 0 && k > was)
-        for (const x of segs.slice(was, k))
-          if (!doneRef.current.has(x.chapter.id)) {
-            doneRef.current.add(x.chapter.id);
-            saveFor(x.chapter, 1, true, false, { page: x.content.pages.length - 1, pages: x.content.pages.length });
-          }
-      feedMoveRef.current = seg.chapter.id;
-      moveReader({ sourceId, chapterId: seg.chapter.id });
-    }
-
-    if ((ratio >= DONE_AT || segEnd) && !doneRef.current.has(seg.chapter.id)) {
-      doneRef.current.add(seg.chapter.id);
-      saveFor(seg.chapter, 1, true, false, { page: pg.pages - 1, pages: pg.pages });
-    } else if (!doneRef.current.has(seg.chapter.id) && !own) {
-      window.clearTimeout(saveTimer.current);
-      saveTimer.current = window.setTimeout(() => saveFor(seg.chapter, ratio, false, false, pg), SAVE_DELAY);
-    }
-
-    // Наближаємось до кінця — підвантажуємо наступний розділ.
-    if (el.scrollHeight - top - el.clientHeight < PRELOAD_SCREENS * el.clientHeight && feedNext === 'idle')
-      appendNext();
-  };
+  const onScroll = useScrollTracking({
+    scrollRef,
+    active: !paged && load.status === 'ready',
+    isNovel,
+    feed,
+    autoHide: settings.autoHideBars && panel === 'none' && auto !== 'run',
+    pageNumbers: settings.manga.pageNumbers,
+    chapter,
+    sourceId,
+    load: { programmaticTop, finishedRef, save, saveFor },
+    strip: { segs, doneRef, moveRef: feedMoveRef, feedNext, appendNext },
+    view: { setBarsHidden, setPos, setStripPage, setPageInfo },
+  });
 
   useAutoScroll({
     on: auto === 'run' && !paged,
