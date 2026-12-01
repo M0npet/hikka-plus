@@ -28,4 +28,5 @@ export function hikkaPos(n: number, pro: readonly number[]): number {
 }
 
 /** Ключ прогресу розділу на позиції `i` (1…) у порядку Hikka: спершу пролог, потім 1, 2, … */
-export const keyAtPos = (i: number, pro: readonly number[]) => (i <= pro.length ? String(pro[i - 1]) : String(i - pro.length));
+export const keyAtPos = (i: number, pro: readonly number[]) =>
+  i <= pro.length ? String(pro[i - 1]) : String(i - pro.length);

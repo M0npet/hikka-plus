@@ -66,7 +66,9 @@ const abs = (u: string, base: string) => {
 
 /** Номер і том із назви розділу: «Том 2 Розділ 15.5», «Глава 7», «Chapter 12», «#3», інакше перше число. */
 export function parseChapterLabel(s: string): { number: string; volume: string | null } {
-  const num = s.match(/(?:розділ|глава|chapter|ch\.?|епізод|частина|#)\s*(\d+(?:[.,]\d+)?)/i) ?? s.match(/(\d+(?:[.,]\d+)?)(?!.*\d)/);
+  const num =
+    s.match(/(?:розділ|глава|chapter|ch\.?|епізод|частина|#)\s*(\d+(?:[.,]\d+)?)/i) ??
+    s.match(/(\d+(?:[.,]\d+)?)(?!.*\d)/);
   const vol = s.match(/(?:том|vol\.?|volume)\s*(\d+)/i);
   return { number: (num?.[1] ?? '0').replace(',', '.'), volume: vol?.[1] ?? null };
 }
@@ -142,7 +144,13 @@ export function makeCustomSource(def: CustomSourceDef): ReadSource {
       const f = def.pages ?? 'img';
       const at = f.lastIndexOf('@');
       const sel = (at >= 0 ? f.slice(0, at) : f).trim() || 'img';
-      const urls = [...new Set(all(doc, sel).map((el) => abs(imageOf(el, at >= 0 ? f.slice(at) : ''), chapter.url)).filter(Boolean))];
+      const urls = [
+        ...new Set(
+          all(doc, sel)
+            .map((el) => abs(imageOf(el, at >= 0 ? f.slice(at) : ''), chapter.url))
+            .filter(Boolean),
+        ),
+      ];
       if (!urls.length) throw new Error(`Не знайшов сторінок розділу на ${def.name} (можливо, сайт малює їх скриптом)`);
       return { type: 'images', pages: urls.map((u, i) => ({ id: String(i), url: () => u })) };
     },

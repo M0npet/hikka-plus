@@ -89,7 +89,10 @@ svg { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; s
 const ICON = {
   play: ['M6 4l14 8-14 8z'],
   cal: ['M8 2v4', 'M16 2v4', 'M3 10h18', 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],
-  book: ['M12 7v14', 'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'],
+  book: [
+    'M12 7v14',
+    'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z',
+  ],
 };
 function icon(paths: string[]) {
   const NS = 'http://www.w3.org/2000/svg';
@@ -135,10 +138,14 @@ function plural(n: number, one: string, few: string, many: string) {
 
 /** Віконце картки, що зараз відкрите, і тайтл його картки. */
 function findTarget(): Target | null {
-  const contents = [...document.querySelectorAll<HTMLElement>('[data-slot="hover-card-content"]')].filter((c) => !c.hasAttribute('data-ending-style'));
+  const contents = [...document.querySelectorAll<HTMLElement>('[data-slot="hover-card-content"]')].filter(
+    (c) => !c.hasAttribute('data-ending-style'),
+  );
   if (!contents.length) return null;
   for (const tr of document.querySelectorAll<HTMLElement>('[data-slot="hover-card-trigger"][data-popup-open]')) {
-    const a = tr.matches('a[href]') ? (tr as HTMLAnchorElement) : tr.querySelector<HTMLAnchorElement>('a[href^="/anime/"], a[href^="/manga/"], a[href^="/novel/"]');
+    const a = tr.matches('a[href]')
+      ? (tr as HTMLAnchorElement)
+      : tr.querySelector<HTMLAnchorElement>('a[href^="/anime/"], a[href^="/manga/"], a[href^="/novel/"]');
     const m = a && /^\/(anime|manga|novel)\/([^/?#]+)\/?$/.exec(a.getAttribute('href') ?? '');
     if (!m) continue;
     const text = tr.textContent ?? '';
@@ -163,7 +170,12 @@ type Line = {
 /** Переглянуто серій (своє збережене або список Hikka). */
 function animeDone(slug: string, st: PopState, saved: WatchSaved | null) {
   const eps = saved?.eps ?? {};
-  const localMax = Math.max(0, ...Object.entries(eps).filter(([, e]) => e.w).map(([k]) => Number(k)));
+  const localMax = Math.max(
+    0,
+    ...Object.entries(eps)
+      .filter(([, e]) => e.w)
+      .map(([k]) => Number(k)),
+  );
   return Math.max(localMax, st.info.get(slug)?.watched ?? -1, 0);
 }
 
@@ -174,7 +186,13 @@ function animeAllDone(slug: string, st: PopState, saved: WatchSaved | null) {
   return inf?.ws === 'completed' || (!!inf && inf.total > 0 && done >= inf.total);
 }
 
-function animeLine(slug: string, st: PopState, saved: WatchSaved | null, sequel: Sequel | null | undefined, lang: TitleLang): Line | null {
+function animeLine(
+  slug: string,
+  st: PopState,
+  saved: WatchSaved | null,
+  sequel: Sequel | null | undefined,
+  lang: TitleLang,
+): Line | null {
   const inf = st.info.get(slug);
   const eps = saved?.eps ?? {};
   const done = animeDone(slug, st, saved);
@@ -190,18 +208,35 @@ function animeLine(slug: string, st: PopState, saved: WatchSaved | null, sequel:
   const next = st.schedule[slug];
   const now = Date.now() / 1000;
   if (st.prefs.next && next && next[1] > now && inf?.ws !== 'dropped') {
-    const date = new Date(next[1] * 1000).toLocaleString('uk-UA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const date = new Date(next[1] * 1000).toLocaleString('uk-UA', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
     line.chips.push({ cls: '', text: `Серія ${next[0]} · ${inText(next[1] - now)}`, icon: ICON.cal, title: date });
   }
   // «Продовжити» — як вирішить сам плеєр при заході (watch-block: недодивлена збережена серія → з її місця, інакше — перша після переглянутої).
   const cur = saved?.ep;
   const limit = out || total || Infinity;
   if (cur && !eps[cur]?.w) {
-    line.go = { verb: 'Продовжити', text: `Серія ${cur}`, sub: saved?.t && saved.t > 5 ? clock(saved.t) : undefined, path: `/anime/${slug}`, scroll: true };
+    line.go = {
+      verb: 'Продовжити',
+      text: `Серія ${cur}`,
+      sub: saved?.t && saved.t > 5 ? clock(saved.t) : undefined,
+      path: `/anime/${slug}`,
+      scroll: true,
+    };
   } else if (done > 0 && done < limit) {
     line.go = { verb: 'Дивитися далі', text: `Серія ${done + 1}`, path: `/anime/${slug}`, scroll: true };
   } else if (sequel && animeAllDone(slug, st, saved)) {
-    line.go = { verb: sequel.soon ? 'Наступний сезон · анонс' : 'Наступний сезон', text: sequelTitle(sequel, lang), path: `/anime/${sequel.slug}`, scroll: !sequel.soon };
+    line.go = {
+      verb: sequel.soon ? 'Наступний сезон · анонс' : 'Наступний сезон',
+      text: sequelTitle(sequel, lang),
+      path: `/anime/${sequel.slug}`,
+      scroll: !sequel.soon,
+    };
   }
   return line.progress || line.chips.length || line.go ? line : null;
 }
@@ -226,7 +261,12 @@ function bookLine(kind: ReadKind, slug: string, st: PopState, prog: Progress | n
   if (reader && last) {
     const c = prog?.chapters[last.key];
     const hash = '#read=' + encodeURIComponent(`${last.sourceId}:${last.chapterId}`);
-    line.go = { verb: 'Продовжити', text: last.label, sub: c && !c.read && c.pos > 0.02 ? posText(c, true) : undefined, path: `/${kind}/${slug}${hash}` };
+    line.go = {
+      verb: 'Продовжити',
+      text: last.label,
+      sub: c && !c.read && c.pos > 0.02 ? posText(c, true) : undefined,
+      path: `/${kind}/${slug}${hash}`,
+    };
   }
   return line.progress || line.chips.length || line.go ? line : null;
 }
@@ -314,7 +354,13 @@ export function navigate(path: string, toPlayer: boolean) {
  * розклад, «вийшло»); відкрите — домалювати/оновити свій блок, закрилось — прибрати. dispose() — при вивантаженні.
  */
 export function createPopup(getState: () => PopState) {
-  return createSpot(getState, { tag: POP_TAG, find: findTarget, on: (st) => st.prefs.pop, progress: true, dubs: false });
+  return createSpot(getState, {
+    tag: POP_TAG,
+    find: findTarget,
+    on: (st) => st.prefs.pop,
+    progress: true,
+    dubs: false,
+  });
 }
 
 /**
@@ -404,13 +450,20 @@ export function createSpot(
         if (cur === mine && s) schedule();
       });
     }
-    let line = t.kind === 'anime' ? animeLine(t.slug, st, cur.saved, cur.sequel, lang) : bookLine(t.kind, t.slug, st, cur.prog, cur.reader);
+    let line =
+      t.kind === 'anime'
+        ? animeLine(t.slug, st, cur.saved, cur.sequel, lang)
+        : bookLine(t.kind, t.slug, st, cur.prog, cur.reader);
     if (line && !o.progress) delete line.progress;
     const d = o.dubs && t.kind === 'anime' ? dubs[t.slug] : undefined;
     const dn = d ? dubNew(d) : 0;
     if (dn > 0) {
       line ??= { chips: [] };
-      line.chips.unshift({ cls: 'new', text: `+${dn} в озвучці`, title: `${d!.tn}: ${dn} ${plural(dn, 'нова серія', 'нові серії', 'нових серій')} з минулого перегляду` });
+      line.chips.unshift({
+        cls: 'new',
+        text: `+${dn} в озвучці`,
+        title: `${d!.tn}: ${dn} ${plural(dn, 'нова серія', 'нові серії', 'нових серій')} з минулого перегляду`,
+      });
     }
     if (line && !line.progress && !line.chips.length && !line.go) line = null;
     const state = JSON.stringify(line);

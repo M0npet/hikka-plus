@@ -82,7 +82,9 @@ async function volumeRows(acc: Element): Promise<Chapter[]> {
  */
 function volumeHead(acc: Element): { vol: number | null; from: number; to: number } | null {
   const t = acc.querySelector('.accordion-header h3')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-  const m = t.match(/^(?:Том\s+(\d+(?:[.,]\d+)?)\s*·\s*)?Розділи?\s+(\d+(?:[.,]\d+)?)(?:\s*[–—-]\s*(\d+(?:[.,]\d+)?))?/i);
+  const m = t.match(
+    /^(?:Том\s+(\d+(?:[.,]\d+)?)\s*·\s*)?Розділи?\s+(\d+(?:[.,]\d+)?)(?:\s*[–—-]\s*(\d+(?:[.,]\d+)?))?/i,
+  );
   return m ? { vol: m[1] ? num(m[1]) : null, from: num(m[2]!), to: num(m[3] ?? m[2]!) } : null;
 }
 

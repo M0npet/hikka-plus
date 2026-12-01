@@ -22,7 +22,16 @@ import type { ContentScriptContext } from '#imports';
 import { CARDS_EVENT, CARDS_REQ, type CardRow } from '../core/bridge';
 import { onBodyMutations } from '../core/dom-watch';
 import { RATE_LIMIT_TEXT } from '../core/net';
-import { coverChoices, coverSourceName, coversItem, dropBadCovers, setCoverSource, wantAnimeCovers, type CoverKind, type CoverMap } from './covers';
+import {
+  coverChoices,
+  coverSourceName,
+  coversItem,
+  dropBadCovers,
+  setCoverSource,
+  wantAnimeCovers,
+  type CoverKind,
+  type CoverMap,
+} from './covers';
 import { cardsItem, DEFAULT_CARDS, type CardsPrefs } from './prefs';
 import { refreshReleased, releasedItem, type ReleasedMap } from './released';
 import { createBookWatcher, forgetTried } from './prefetch';
@@ -81,7 +90,11 @@ img.on ~ .ua, .ua.off { opacity: 1; }
 @container (max-width: 89px) { .ua, .menu { display: none; } }
 `;
 /** Іконка «картинка» (як IconImage у src/ui/icons.tsx) — без Preact і без innerHTML. */
-const IMAGE_PATHS = ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'm21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21'];
+const IMAGE_PATHS = [
+  'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
+  'M9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  'm21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21',
+];
 const imageIcon = () => {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
@@ -163,7 +176,12 @@ export function inText(sec: number): string {
   return `через ${Math.max(1, Math.round(sec / 60))} хв`;
 }
 
-function badgesFor(info: Info | undefined, next: [number, number] | undefined, prefs: CardsPrefs, now = Date.now() / 1000): { cls: string; text: string }[] {
+function badgesFor(
+  info: Info | undefined,
+  next: [number, number] | undefined,
+  prefs: CardsPrefs,
+  now = Date.now() / 1000,
+): { cls: string; text: string }[] {
   const out: { cls: string; text: string }[] = [];
   if (info && info.ws === 'watching' && info.watched >= 0 && info.released > info.watched)
     out.push({ cls: 'new', text: `▶ ${newText(info.released - info.watched)}` });
@@ -191,7 +209,14 @@ const keyOf = (a: HTMLAnchorElement): { key: string; book: boolean } | null => {
  * закривається вибором, кліком повз, Esc. Вибір перемальовує всі картки тайтлу (coversItem.watch).
  */
 let closeOpenMenu: (() => void) | null = null;
-function toggleCoverMenu(root: ShadowRoot, btn: HTMLButtonElement, kind: CoverKind, slug: string, current: string, big: boolean) {
+function toggleCoverMenu(
+  root: ShadowRoot,
+  btn: HTMLButtonElement,
+  kind: CoverKind,
+  slug: string,
+  current: string,
+  big: boolean,
+) {
   const had = root.querySelector('.menu');
   closeOpenMenu?.();
   if (had) return;
@@ -240,7 +265,8 @@ function toggleCoverMenu(root: ShadowRoot, btn: HTMLButtonElement, kind: CoverKi
         b.disabled = ok === false; // 429 — можна натиснути ще раз за хвилину
         let note = menu.querySelector('.note');
         if (!note) menu.append((note = Object.assign(document.createElement('div'), { className: 'note' })));
-        note.textContent = ok === 'limit' ? `«${name}»: ${RATE_LIMIT_TEXT.toLowerCase()}.` : `На «${name}» немає обкладинки.`;
+        note.textContent =
+          ok === 'limit' ? `«${name}»: ${RATE_LIMIT_TEXT.toLowerCase()}.` : `На «${name}» немає обкладинки.`;
       });
     });
     return b;
@@ -283,7 +309,9 @@ export function initCards(ctx: ContentScriptContext) {
       for (const box of document.querySelectorAll<HTMLElement>('[data-slot="aspect-ratio"]')) {
         let key: string | null = null;
         let big = false;
-        const a = box.querySelector<HTMLAnchorElement>(':scope > a[href^="/anime/"], :scope > a[href^="/manga/"], :scope > a[href^="/novel/"]');
+        const a = box.querySelector<HTMLAnchorElement>(
+          ':scope > a[href^="/anime/"], :scope > a[href^="/manga/"], :scope > a[href^="/novel/"]',
+        );
         if (a) key = coverKeyOf(a);
         else if (pageKey && box.closest('#content-left-side')) {
           key = pageKey;
@@ -378,7 +406,9 @@ export function initCards(ctx: ContentScriptContext) {
     const jobs: Job[] = [];
     const pageKey = pageCoverKey();
     if (prefs.on || prefs.read) {
-      for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href^="/anime/"], a[href^="/manga/"], a[href^="/novel/"]')) {
+      for (const a of document.querySelectorAll<HTMLAnchorElement>(
+        'a[href^="/anime/"], a[href^="/manga/"], a[href^="/novel/"]',
+      )) {
         const k = keyOf(a);
         if (!k || (k.book ? !prefs.read : !prefs.on)) continue;
         const parent = a.parentElement;
@@ -397,10 +427,13 @@ export function initCards(ctx: ContentScriptContext) {
         if (k.book && inf?.ws === 'reading') {
           reading.push(k.key);
           // «Читаю», а скільки вийшло — ще не знаємо: передзавантажити (постер — разом, якщо його теж немає).
-          if (!released[k.key] && k.key !== pageKey) books.watch(a, { key: k.key, count: true, cover: prefs.ua && !covers[k.key] });
+          if (!released[k.key] && k.key !== pageKey)
+            books.watch(a, { key: k.key, count: true, cover: prefs.ua && !covers[k.key] });
         }
         // «через X дн.» — лише в рядку таблиці; на постері — у віконці картки (popup.ts).
-        const list = k.book ? bookBadgesFor(inf, released[k.key] ? released[k.key]!.n + (released[k.key]!.p ?? 0) : undefined) : badgesFor(inf, kind === 'inline' ? schedule[k.key] : undefined, prefs);
+        const list = k.book
+          ? bookBadgesFor(inf, released[k.key] ? released[k.key]!.n + (released[k.key]!.p ?? 0) : undefined)
+          : badgesFor(inf, kind === 'inline' ? schedule[k.key] : undefined, prefs);
         if (list.length) jobs.push({ a, box, kind, list }); // зайвий host приберемо нижче
       }
     }
@@ -444,7 +477,15 @@ export function initCards(ctx: ContentScriptContext) {
   // (0.6.0, було на кожному кадрі зі змінами). Плашки вимкнені й на сторінці їх немає — нічого не робимо.
   const schedule_ = () => {
     if (scheduled) return;
-    if (!prefs.on && !prefs.read && !prefs.ua && !prefs.pop && !prefs.trk && !document.querySelector(`${TAG}, ${COVER_TAG}, ${POP_TAG}, ${TRACKER_TAG}`)) return;
+    if (
+      !prefs.on &&
+      !prefs.read &&
+      !prefs.ua &&
+      !prefs.pop &&
+      !prefs.trk &&
+      !document.querySelector(`${TAG}, ${COVER_TAG}, ${POP_TAG}, ${TRACKER_TAG}`)
+    )
+      return;
     scheduled = true;
     window.setTimeout(render, 250);
   };

@@ -40,7 +40,13 @@ export function ReadButton() {
         size="lg"
         className="hp-read"
         disabled={!target}
-        title={allRead && first ? `Перечитати з розділу ${chapterNo(first)}` : pct > 0 ? `Прочитано ${read} з ${total}` : undefined}
+        title={
+          allRead && first
+            ? `Перечитати з розділу ${chapterNo(first)}`
+            : pct > 0
+              ? `Прочитано ${read} з ${total}`
+              : undefined
+        }
         onClick={() => {
           const c = first ?? target;
           if (c && s.activeId) openReader({ sourceId: s.activeId, chapterId: c.id });
@@ -51,7 +57,14 @@ export function ReadButton() {
         {sub && <span className="hp-read__sub">· {sub}</span>}
         {/* Прогрес тайтлу — тонка смужка по нижньому краю кнопки (як «переглянуто» на картках). */}
         {pct > 0 && (
-          <span className="hp-read__bar" role="progressbar" aria-label="Прочитано" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+          <span
+            className="hp-read__bar"
+            role="progressbar"
+            aria-label="Прочитано"
+            aria-valuenow={Math.round(pct)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
             <span style={{ width: `${pct}%` }} />
           </span>
         )}

@@ -17,10 +17,18 @@ export const LONG_EPS = 26;
 export const USER = 'tester';
 export const UP_NEXT = { slug: 'next-test', title: 'Наступне аніме', ep: 4 } as const;
 /** Типи серій на AFL для LONG (решта — канон манґи, без позначки). */
-export const LONG_KINDS = { 4: 'anime_canon', 5: 'anime_canon', 6: 'mixed_canon/filler', 7: 'filler', 8: 'filler' } as const;
+export const LONG_KINDS = {
+  4: 'anime_canon',
+  5: 'anime_canon',
+  6: 'mixed_canon/filler',
+  7: 'filler',
+  8: 'filler',
+} as const;
 
 /** Розмітка, якою Hikka підписує сторінку тайтлу (якоря наших блоків — як на справжній). */
-const hikkaPage = (path: string) => `<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><title>Hikka (мок)</title></head>
+const hikkaPage = (
+  path: string,
+) => `<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><title>Hikka (мок)</title></head>
 <body><script>
   // Роутер TanStack, як у Hikka (window.__TSR_ROUTER__): міст розширення переходить ним без перезавантаження.
   window.__nav = [];
@@ -73,7 +81,9 @@ const episodes = {
 };
 
 const franchise = {
-  relations: [{ slug: SLUG, related_slug: SEQUEL, relation_type: 'sequel', content_type: 'anime', related_content_type: 'anime' }],
+  relations: [
+    { slug: SLUG, related_slug: SEQUEL, relation_type: 'sequel', content_type: 'anime', related_content_type: 'anime' },
+  ],
   anime: [
     { ...anime, status: 'finished' },
     { slug: SEQUEL, title_ua: 'Фрірен 2', title_en: 'Frieren 2', title_ja: 'Sousou no Frieren 2', status: 'ongoing' },
@@ -93,7 +103,10 @@ const mikaiPlayer = {
         id: 't_5:voice',
         kind: 'voice',
         teams: [{ id: 5, name: TEAM, avatar: null }],
-        episodes: [1, 2].map((n) => ({ number: n, sources: [{ provider: 'fenix', embedUrl: `https://fenixplay.xyz/vod/test-${n}` }] })),
+        episodes: [1, 2].map((n) => ({
+          number: n,
+          sources: [{ provider: 'fenix', embedUrl: `https://fenixplay.xyz/vod/test-${n}` }],
+        })),
       },
     ],
   },
@@ -122,7 +135,10 @@ const longPlayer = {
         id: 't_5:voice',
         kind: 'voice',
         teams: [{ id: 5, name: TEAM, avatar: null }],
-        episodes: Array.from({ length: LONG_EPS }, (_, i) => ({ number: i + 1, sources: [{ provider: 'fenix', embedUrl: `https://fenixplay.xyz/vod/op-${i + 1}` }] })),
+        episodes: Array.from({ length: LONG_EPS }, (_, i) => ({
+          number: i + 1,
+          sources: [{ provider: 'fenix', embedUrl: `https://fenixplay.xyz/vod/op-${i + 1}` }],
+        })),
       },
     ],
   },
@@ -148,9 +164,21 @@ ${Array.from({ length: LONG_EPS }, (_, i) => {
 const watching = {
   pagination: { page: 1, pages: 1, total: 3 },
   list: [
-    { episodes: 10, status: 'watching', anime: { slug: LONG, title_ua: 'Ван Піс', episodes_released: LONG_EPS, episodes_total: LONG_EPS } },
-    { episodes: 12, status: 'watching', anime: { slug: 'done-test', title_ua: 'Усе переглянуто', episodes_released: 12, episodes_total: 12 } },
-    { episodes: UP_NEXT.ep - 1, status: 'watching', anime: { slug: UP_NEXT.slug, title_ua: UP_NEXT.title, episodes_released: 7, episodes_total: 12 } },
+    {
+      episodes: 10,
+      status: 'watching',
+      anime: { slug: LONG, title_ua: 'Ван Піс', episodes_released: LONG_EPS, episodes_total: LONG_EPS },
+    },
+    {
+      episodes: 12,
+      status: 'watching',
+      anime: { slug: 'done-test', title_ua: 'Усе переглянуто', episodes_released: 12, episodes_total: 12 },
+    },
+    {
+      episodes: UP_NEXT.ep - 1,
+      status: 'watching',
+      anime: { slug: UP_NEXT.slug, title_ua: UP_NEXT.title, episodes_released: 7, episodes_total: 12 },
+    },
   ],
 };
 
@@ -193,11 +221,21 @@ export const mockState = {
 
 const uaChapters = () => ({
   pages: 1,
-  items: Array.from({ length: mockState.mangaChapters }, (_, i) => ({ id: 100 + i, number: i + 1, name: `Том 1 Розділ ${i + 1}`, created_at: '2026-11-01T00:00:00Z' })),
+  items: Array.from({ length: mockState.mangaChapters }, (_, i) => ({
+    id: 100 + i,
+    number: i + 1,
+    name: `Том 1 Розділ ${i + 1}`,
+    created_at: '2026-11-01T00:00:00Z',
+  })),
 });
 
 const uaPages = (ch: string) => ({
-  pages: Array.from({ length: MANGA_PAGES }, (_, i) => ({ index: i, url: `https://uamanga.com/img/${ch}-${i + 1}.svg`, width: 800, height: 1200 })),
+  pages: Array.from({ length: MANGA_PAGES }, (_, i) => ({
+    index: i,
+    url: `https://uamanga.com/img/${ch}-${i + 1}.svg`,
+    width: 800,
+    height: 1200,
+  })),
 });
 
 /** Сторінка манґи: SVG 800×1200 з номером розділу й сторінки. */
@@ -209,17 +247,28 @@ const pageSvg = (name: string) =>
 /** Аніме без серій на Mikai/AnimeON — для «+ Свій плеєр». */
 export const NODUB = 'nodub-test';
 export const NODUB_EPS = 3;
-const nodub = { slug: NODUB, title_ua: 'Аніме без озвучки', title_en: 'No Dub', title_ja: 'No Dub', mal_id: 999, episodes_total: NODUB_EPS, episodes_released: NODUB_EPS, external: [] };
+const nodub = {
+  slug: NODUB,
+  title_ua: 'Аніме без озвучки',
+  title_en: 'No Dub',
+  title_ja: 'No Dub',
+  mal_id: 999,
+  episodes_total: NODUB_EPS,
+  episodes_released: NODUB_EPS,
+  external: [],
+};
 
 /** Свій сайт манґи (звичайний HTML): пошук, сторінка тайтлу, розділи з картинками в data-src. */
 export const CUSTOM_SITE = 'https://manga.example.com';
 export const CUSTOM_CHAPTERS = 2;
 const customHtml = (path: string, q: string | null): string | null => {
-  if (path === '/search') return `<html><body>${q ? '<div class="res"><a class="t" href="/title/test">Тестова манґа</a><img src="/cover.svg"></div>' : ''}</body></html>`;
+  if (path === '/search')
+    return `<html><body>${q ? '<div class="res"><a class="t" href="/title/test">Тестова манґа</a><img src="/cover.svg"></div>' : ''}</body></html>`;
   if (path === '/title/test')
     return `<html><head><meta property="og:title" content="Тестова манґа"></head><body><h1>Тестова манґа</h1><ul class="chs">${Array.from({ length: CUSTOM_CHAPTERS }, (_, i) => `<li><a href="/ch/${CUSTOM_CHAPTERS - i}">Розділ ${CUSTOM_CHAPTERS - i}</a></li>`).join('')}</ul></body></html>`;
   const ch = /^\/ch\/(\d+)$/.exec(path);
-  if (ch) return `<html><body><div class="reader"><img data-src="/img/${ch[1]}-1.svg"><img data-src="/img/${ch[1]}-2.svg"></div></body></html>`;
+  if (ch)
+    return `<html><body><div class="reader"><img data-src="/img/${ch[1]}-1.svg"><img data-src="/img/${ch[1]}-2.svg"></div></body></html>`;
   return null;
 };
 
@@ -227,7 +276,12 @@ const customHtml = (path: string, q: string | null): string | null => {
 export const hits = new Map<string, number>();
 
 const json = (route: Route, body: unknown, status = 200) =>
-  route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+  route.fulfill({
+    status,
+    contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify(body),
+  });
 
 export async function installMock(context: BrowserContext) {
   await context.route('**/*', async (route) => {
@@ -237,8 +291,10 @@ export async function installMock(context: BrowserContext) {
     hits.set(key, (hits.get(key) ?? 0) + 1);
 
     if (u.protocol === 'chrome-extension:' || u.protocol === 'data:') return route.continue();
-    if (u.host === 'hikka.io') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: hikkaPage(u.pathname) });
-    if (u.host === 'fenixplay.xyz') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fenixPage });
+    if (u.host === 'hikka.io')
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: hikkaPage(u.pathname) });
+    if (u.host === 'fenixplay.xyz')
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fenixPage });
     if (u.host === 'api.hikka.io') {
       if (u.pathname === `/anime/${SLUG}`) return json(route, anime);
       if (u.pathname === `/anime/${SLUG}/episodes`) return json(route, episodes);
@@ -246,7 +302,8 @@ export async function installMock(context: BrowserContext) {
       if (u.pathname === `/manga/${MANGA}`) return json(route, manga);
       if (u.pathname === `/anime/${LONG}`) return json(route, long);
       if (u.pathname === `/anime/${NODUB}`) return json(route, nodub);
-      if (u.pathname === `/anime/${LONG}/episodes`) return json(route, { pagination: { page: 1, pages: 1, total: 0 }, list: [] });
+      if (u.pathname === `/anime/${LONG}/episodes`)
+        return json(route, { pagination: { page: 1, pages: 1, total: 0 }, list: [] });
       if (u.pathname === `/related/anime/${LONG}/franchise`) return json(route, { code: 'related:no-franchise' }, 400);
       if (u.pathname === `/watch/${USER}/list` && req.method() === 'POST') return json(route, watching);
       if (u.pathname === `/watch/${SLUG}`) {
@@ -256,9 +313,12 @@ export async function installMock(context: BrowserContext) {
           mockState.hikkaWatch = body;
           return json(route, body);
         }
-        return mockState.hikkaWatch ? json(route, mockState.hikkaWatch) : json(route, { code: 'watch:not_found', message: 'Not found' }, 404);
+        return mockState.hikkaWatch
+          ? json(route, mockState.hikkaWatch)
+          : json(route, { code: 'watch:not_found', message: 'Not found' }, 404);
       }
-      if (u.pathname === '/schedule/anime') return json(route, { pagination: { page: 1, pages: 1, total: 0 }, list: [] });
+      if (u.pathname === '/schedule/anime')
+        return json(route, { pagination: { page: 1, pages: 1, total: 0 }, list: [] });
       return json(route, { code: 'mock:not-found' }, 404);
     }
     if (u.host === 'api.mikai.me') {
@@ -267,23 +327,40 @@ export async function installMock(context: BrowserContext) {
       return json(route, { ok: false }, 404);
     }
     if (u.host === 'uamanga.com') {
-      if (u.pathname === `/api/titles/source/hikka/${MANGA}` || u.pathname === `/api/titles/${UA_SLUG}`) return json(route, uaTitle);
+      if (u.pathname === `/api/titles/source/hikka/${MANGA}` || u.pathname === `/api/titles/${UA_SLUG}`)
+        return json(route, uaTitle);
       if (u.pathname === `/api/titles/${UA_SLUG}/chapters`) return json(route, uaChapters());
       const ch = new RegExp(`^/api/titles/${UA_SLUG}/chapters/(\\d+)$`).exec(u.pathname);
       if (ch) return json(route, uaPages(ch[1]!));
       const img = /^\/img\/(\d+-\d+)\.svg$/.exec(u.pathname);
-      if (img) return route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: pageSvg(img[1]!) });
+      if (img)
+        return route.fulfill({
+          status: 200,
+          contentType: 'image/svg+xml',
+          headers: { 'access-control-allow-origin': '*' },
+          body: pageSvg(img[1]!),
+        });
       return json(route, { error: 'not found' }, 404);
     }
     // Свій плеєр (custom.spec.ts): будь-яка сторінка — «плеєр».
-    if (u.host === 'player.example.com') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<html><body>Плеєр ${u.pathname}</body></html>` });
+    if (u.host === 'player.example.com')
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: `<html><body>Плеєр ${u.pathname}</body></html>`,
+      });
     if (`${u.protocol}//${u.host}` === CUSTOM_SITE) {
       const img = /^\/img\/(\d+-\d+)\.svg$/.exec(u.pathname);
       if (img) return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: pageSvg(img[1]!) });
       const html = customHtml(u.pathname, u.searchParams.get('q'));
       return html == null
         ? route.fulfill({ status: 404, body: '' })
-        : route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', headers: { 'access-control-allow-origin': '*' }, body: html });
+        : route.fulfill({
+            status: 200,
+            contentType: 'text/html; charset=utf-8',
+            headers: { 'access-control-allow-origin': '*' },
+            body: html,
+          });
     }
     if (u.host === 'www.animefillerlist.com' || u.host === 'animefillerlist.com') {
       const html = (body: string) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body });

@@ -34,7 +34,19 @@ function hashKey(html: string, endpoint: string): string {
 }
 
 /** Назви команд у JSON сайту приходять з HTML-сутностями («Mulningsvél &amp; ЗУШ»). Без DOMParser — працює й у фоні. */
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', laquo: '«', raquo: '»', ndash: '–', mdash: '—', hellip: '…' };
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+  laquo: '«',
+  raquo: '»',
+  ndash: '–',
+  mdash: '—',
+  hellip: '…',
+};
 export const unescape = (s: string) =>
   s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
     if (e[0] !== '#') return ENTITIES[e.toLowerCase()] ?? m;
@@ -47,14 +59,25 @@ const sortCh = (list: Chapter[]) => list.sort((a, b) => num(a.volume) - num(b.vo
 /** news_id з адреси тайтлу (`…/125515-nazva.html`). */
 const newsIdOf = (id: string) => /\/(\d+)-[^/]*$/.exec(abs(id))?.[1] ?? '';
 
-type JsonChapter = { alt?: boolean; date?: number; id?: number | string; link?: string; name?: string; num?: string | number; team?: string; tom?: string | number };
+type JsonChapter = {
+  alt?: boolean;
+  date?: number;
+  id?: number | string;
+  link?: string;
+  name?: string;
+  num?: string | number;
+  team?: string;
+  tom?: string | number;
+};
 
 /** Новий шаблон: POST mod=mgchapters {news_id} → {chapters: [...]}. null — не вдалося (тоді старий спосіб). */
 async function chaptersJson(newsId: string): Promise<Chapter[] | null> {
   if (!newsId) return null;
   let res: { chapters?: JsonChapter[] };
   try {
-    res = JSON.parse(await getText(`${SITE}/${EP_JSON}`, { form: new URLSearchParams({ news_id: newsId }) })) as { chapters?: JsonChapter[] };
+    res = JSON.parse(await getText(`${SITE}/${EP_JSON}`, { form: new URLSearchParams({ news_id: newsId }) })) as {
+      chapters?: JsonChapter[];
+    };
   } catch (e) {
     rethrowRateLimit(e); // 429 — не добиваємо сайт ще й запитом сторінки
     return null;
@@ -134,7 +157,14 @@ export const mangaInUa: ReadSource = {
     const img = doc.querySelector('.mt-cover img');
     const og = doc.querySelector('meta[property="og:image"]')?.getAttribute('content');
     const src = img?.getAttribute('data-src') || img?.getAttribute('src') || (og && !OG_CARD.test(abs(og)) ? og : null);
-    return { id: abs(id), title: h1 ?? id, altTitles: [], cover: src ? abs(src) : undefined, format: 'manga', url: abs(id) };
+    return {
+      id: abs(id),
+      title: h1 ?? id,
+      altTitles: [],
+      cover: src ? abs(src) : undefined,
+      format: 'manga',
+      url: abs(id),
+    };
   },
 
   async getChapters(id) {

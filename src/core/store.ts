@@ -260,7 +260,10 @@ export function patchBinding(
   kind: ReadKind,
   slug: string,
   fn: (b: Binding) => Binding,
-  opts?: { fromSync?: boolean; /** Почекати перед записом (мс), щоб приклеїти правки інших джерел (автопідбір). */ delay?: number },
+  opts?: {
+    fromSync?: boolean;
+    /** Почекати перед записом (мс), щоб приклеїти правки інших джерел (автопідбір). */ delay?: number;
+  },
 ) {
   const key = bindKey(kind, slug);
   const fromSync = !!opts?.fromSync;

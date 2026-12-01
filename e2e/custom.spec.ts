@@ -30,7 +30,9 @@ test.beforeAll(async () => {
       // Дозвіл на сайт користувач дає кліком у налаштуваннях; тут — підміна (headless не показує діалог дозволу).
       const orig = chrome.permissions.contains.bind(chrome.permissions);
       chrome.permissions.contains = ((p: chrome.permissions.Permissions) =>
-        p.origins?.every((o) => o.startsWith(site)) ? Promise.resolve(true) : orig(p)) as typeof chrome.permissions.contains;
+        p.origins?.every((o) => o.startsWith(site))
+          ? Promise.resolve(true)
+          : orig(p)) as typeof chrome.permissions.contains;
       return chrome.storage.local.set({
         'hp:custom': {
           u: 1,
@@ -88,7 +90,9 @@ test('Telegram: одне посилання на канал — усі сері�
   const sw = context.serviceWorkers()[0]!;
   await sw.evaluate(
     (slug) =>
-      chrome.storage.local.set({ 'hp:titlePlayers': { [slug]: [{ id: 'ttg', name: 'Канал', lines: 'https://t.me/test_channel' }] } }),
+      chrome.storage.local.set({
+        'hp:titlePlayers': { [slug]: [{ id: 'ttg', name: 'Канал', lines: 'https://t.me/test_channel' }] },
+      }),
     NODUB,
   );
   await page.reload();

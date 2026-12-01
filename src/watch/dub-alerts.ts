@@ -50,7 +50,10 @@ export const dubPrefsItem = storage.defineItem<DubPrefs>('local:hp:dubPrefs', { 
 /** Час останньої перевірки (мс) — щоб не питати Mikai частіше, ніж треба, і показати в налаштуваннях. */
 export const dubCheckItem = storage.defineItem<number>('local:hp:dubCheck', { fallback: 0 });
 
-export const getDubPrefs = async (): Promise<DubPrefs> => ({ ...DEFAULT_DUB_PREFS, ...(await dubPrefsItem.getValue()) });
+export const getDubPrefs = async (): Promise<DubPrefs> => ({
+  ...DEFAULT_DUB_PREFS,
+  ...(await dubPrefsItem.getValue()),
+});
 
 /** Нових (непобачених) серій у тайтлі. */
 export const dubNew = (t: DubTrack) => Math.max(0, t.n - t.seen);
@@ -59,7 +62,11 @@ export const dubNewTotal = (m: DubMap) => Object.values(m).reduce((s, t) => s + 
 /** Відповідь /player публічного API Mikai — лише те, що треба для підрахунку. */
 type MikaiPlayerLite = {
   licensed?: boolean;
-  releases?: { kind?: string; teams?: { name?: string }[]; episodes?: { number: number; sources?: { provider: string }[] }[] }[];
+  releases?: {
+    kind?: string;
+    teams?: { name?: string }[];
+    episodes?: { number: number; sources?: { provider: string }[] }[];
+  }[];
 };
 
 const PROVIDERS = new Set(['moon', 'ashdi', 'fenix']);
@@ -72,7 +79,8 @@ export function mikaiTeamMax(r: MikaiPlayerLite | undefined, team: string): numb
     const names = (rel.teams ?? []).map((t) => t?.name?.trim()).filter(Boolean) as string[];
     if (!names.length || teamKey(names.join(' & '), rel.kind === 'sub') !== team) continue;
     for (const ep of rel.episodes ?? [])
-      if (Number.isFinite(ep.number) && ep.number > max && (ep.sources ?? []).some((s) => PROVIDERS.has(s.provider))) max = ep.number;
+      if (Number.isFinite(ep.number) && ep.number > max && (ep.sources ?? []).some((s) => PROVIDERS.has(s.provider)))
+        max = ep.number;
   }
   return max;
 }

@@ -78,7 +78,10 @@ export const wattpad: ReadSource = {
   async getChapters(titleId) {
     const parts = ((await loadStory(titleId)).parts ?? []).filter((p) => !p.draft && !p.deleted);
     // Номер із назви частини («Том 1 Глава 3 - …»), якщо він є в усіх частинах; інакше — порядковий.
-    const parsed = parts.map((p) => ({ n: p.title.match(numRe)?.[1]?.replace(',', '.'), v: p.title.match(volRe)?.[1] }));
+    const parsed = parts.map((p) => ({
+      n: p.title.match(numRe)?.[1]?.replace(',', '.'),
+      v: p.title.match(volRe)?.[1],
+    }));
     const byTitle = parsed.every((x) => x.n);
     return parts.map((p, i): Chapter => ({
       id: String(p.id),
@@ -86,7 +89,11 @@ export const wattpad: ReadSource = {
       number: byTitle ? parsed[i]!.n! : String(i + 1),
       // Том і номер уже показані — у назві лишаємо тільки решту («День, коли я став злим»).
       name: byTitle
-        ? p.title.replace(volRe, '').replace(numRe, '').replace(/^[\s\-–—:.]+/, '').trim() || undefined
+        ? p.title
+            .replace(volRe, '')
+            .replace(numRe, '')
+            .replace(/^[\s\-–—:.]+/, '')
+            .trim() || undefined
         : p.title.trim(),
       date: p.createDate ? Date.parse(p.createDate) : undefined,
       url: `${SITE}/${p.id}`,

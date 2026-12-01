@@ -12,7 +12,15 @@ export type HikkaWatchState =
   | { status: 'ok'; episodes: number; listed: boolean }
   | { status: 'error'; message: string };
 
-const EMPTY: HikkaWatch = { status: 'watching', episodes: 0, rewatches: 0, score: 0, note: null, start_date: null, end_date: null };
+const EMPTY: HikkaWatch = {
+  status: 'watching',
+  episodes: 0,
+  rewatches: 0,
+  score: 0,
+  note: null,
+  start_date: null,
+  end_date: null,
+};
 
 export async function loadHikkaWatch(slug: string): Promise<HikkaWatchState> {
   if (!(await tokenItem.getValue())) return { status: 'off' };
@@ -34,11 +42,16 @@ export async function markHikkaEpisodes(slug: string, n: number, total: number |
   const cur = await getWatch(slug);
   if (!cur.ok && cur.error !== 'not-found') {
     if (cur.error === 'scope') await watchScopeItem.setValue(false);
-    return cur.error === 'scope' ? { status: 'scope' } : cur.error === 'auth' ? { status: 'off' } : { status: 'error', message: cur.message ?? '' };
+    return cur.error === 'scope'
+      ? { status: 'scope' }
+      : cur.error === 'auth'
+        ? { status: 'off' }
+        : { status: 'error', message: cur.message ?? '' };
   }
   const base = cur.ok ? (cur.data as HikkaWatch) : EMPTY;
   const done = !!total && n >= total;
-  if (base.episodes >= n && (!done || base.status === 'completed')) return { status: 'ok', episodes: base.episodes, listed: cur.ok };
+  if (base.episodes >= n && (!done || base.status === 'completed'))
+    return { status: 'ok', episodes: base.episodes, listed: cur.ok };
   const now = Math.floor(Date.now() / 1000);
   const next: HikkaWatch = {
     ...base,
@@ -48,7 +61,8 @@ export async function markHikkaEpisodes(slug: string, n: number, total: number |
     end_date: done ? (base.end_date ?? now) : base.end_date,
   };
   const r = await putWatch(slug, next);
-  if (!r.ok) return r.error === 'scope' ? { status: 'scope' } : { status: 'error', message: r.message ?? r.error ?? '' };
+  if (!r.ok)
+    return r.error === 'scope' ? { status: 'scope' } : { status: 'error', message: r.message ?? r.error ?? '' };
   notifyHikkaWatchChanged(slug);
   return { status: 'ok', episodes: (r.data as HikkaWatch).episodes, listed: true };
 }
@@ -63,7 +77,11 @@ export async function lowerHikkaEpisodes(slug: string, n: number): Promise<Hikka
   if (!cur.ok) {
     if (cur.error === 'not-found') return { status: 'ok', episodes: 0, listed: false };
     if (cur.error === 'scope') await watchScopeItem.setValue(false);
-    return cur.error === 'scope' ? { status: 'scope' } : cur.error === 'auth' ? { status: 'off' } : { status: 'error', message: cur.message ?? '' };
+    return cur.error === 'scope'
+      ? { status: 'scope' }
+      : cur.error === 'auth'
+        ? { status: 'off' }
+        : { status: 'error', message: cur.message ?? '' };
   }
   const base = cur.data as HikkaWatch;
   if (base.episodes <= n) return { status: 'ok', episodes: base.episodes, listed: true };
@@ -75,7 +93,8 @@ export async function lowerHikkaEpisodes(slug: string, n: number): Promise<Hikka
     end_date: wasDone ? null : base.end_date,
   };
   const r = await putWatch(slug, next);
-  if (!r.ok) return r.error === 'scope' ? { status: 'scope' } : { status: 'error', message: r.message ?? r.error ?? '' };
+  if (!r.ok)
+    return r.error === 'scope' ? { status: 'scope' } : { status: 'error', message: r.message ?? r.error ?? '' };
   notifyHikkaWatchChanged(slug);
   return { status: 'ok', episodes: (r.data as HikkaWatch).episodes, listed: true };
 }

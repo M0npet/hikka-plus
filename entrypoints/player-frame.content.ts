@@ -35,7 +35,12 @@ const W = 32;
 const H = 18;
 
 export default defineContentScript({
-  matches: ['https://ashdi.vip/vod/*', 'https://moonanime.art/iframe/*', 'https://moonanime.net/iframe/*', 'https://fenixplay.xyz/*'],
+  matches: [
+    'https://ashdi.vip/vod/*',
+    'https://moonanime.art/iframe/*',
+    'https://moonanime.net/iframe/*',
+    'https://fenixplay.xyz/*',
+  ],
   allFrames: true,
   runAt: 'document_idle',
   main() {
@@ -103,7 +108,8 @@ function ambient() {
   const changed = (px: Uint8ClampedArray) => {
     if (ref && ref.length === px.length) {
       let s = 0;
-      for (let i = 0; i < px.length; i += 4) s += Math.abs(px[i]! - ref[i]!) + Math.abs(px[i + 1]! - ref[i + 1]!) + Math.abs(px[i + 2]! - ref[i + 2]!);
+      for (let i = 0; i < px.length; i += 4)
+        s += Math.abs(px[i]! - ref[i]!) + Math.abs(px[i + 1]! - ref[i + 1]!) + Math.abs(px[i + 2]! - ref[i + 2]!);
       if (s / ((px.length / 4) * 3) < SAME_DIFF) return ++same <= SAME_SEND;
     }
     ref = px;
@@ -177,7 +183,11 @@ function ambient() {
     lastBar = bar;
     send({ bar: bar ?? '' });
   };
-  if (moon) new MutationObserver(() => reportBar()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ma-bar'] });
+  if (moon)
+    new MutationObserver(() => reportBar()).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-ma-bar'],
+    });
 
   window.addEventListener('message', (e) => {
     if (e.source !== window.parent || e.origin !== PARENT) return;
@@ -196,7 +206,6 @@ function ambient() {
   // hikka.io міг надіслати запит раніше, ніж ми запустилися, — просимо повторити.
   send({ ready: true });
   reportBar(true);
-
 }
 
 /** Мітки OP/ED зі смужки прокрутки Fenix → hikka.io (сек). */
@@ -205,19 +214,23 @@ function fenixMarks() {
   // Тривалість основного відео: найдовше з усіх <video> (реклама VAST коротка).
   const duration = () => {
     let d = 0;
-    for (const v of document.querySelectorAll('video')) if (Number.isFinite(v.duration) && v.duration > d) d = v.duration;
+    for (const v of document.querySelectorAll('video'))
+      if (Number.isFinite(v.duration) && v.duration > d) d = v.duration;
     return d;
   };
   const read = () => {
     const d = duration();
     if (!(d > 0)) return;
     const marks: Record<string, { s: number; e: number }> = {};
-    for (const [k, cls] of [['op', 'intro'], ['ed', 'ending']] as const) {
+    for (const [k, cls] of [
+      ['op', 'intro'],
+      ['ed', 'ending'],
+    ] as const) {
       const el = document.querySelector<HTMLElement>(`.fenix-marker-${cls}`);
       const l = parseFloat(el?.style.left ?? '');
       const w = parseFloat(el?.style.width ?? '');
       if (!(l >= 0 && w > 0)) continue;
-      marks[k] = { s: Math.round(((l / 100) * d) * 10) / 10, e: Math.round((((l + w) / 100) * d) * 10) / 10 };
+      marks[k] = { s: Math.round((l / 100) * d * 10) / 10, e: Math.round(((l + w) / 100) * d * 10) / 10 };
     }
     const key = JSON.stringify(marks);
     if (key === last || key === '{}') return;
@@ -301,7 +314,8 @@ function idleCursor() {
     show();
     arm();
   };
-  for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const) document.addEventListener(ev, wake, { passive: true, capture: true });
+  for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const)
+    document.addEventListener(ev, wake, { passive: true, capture: true });
   document.documentElement.addEventListener('mouseleave', () => {
     inside = false;
     clearTimeout(timer);
@@ -315,7 +329,9 @@ function idleCursor() {
  */
 function ashdiBar(): HTMLElement | null {
   for (const e of document.querySelectorAll<HTMLElement>('pjsdiv')) {
-    const kids = [...e.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !c.classList.contains('hp-count'));
+    const kids = [...e.children].filter(
+      (c): c is HTMLElement => c instanceof HTMLElement && !c.classList.contains('hp-count'),
+    );
     if (kids.length < 2) continue;
     const a = kids[0]!;
     if (a.style.bottom !== '0px' || !(parseFloat(a.style.height) <= 8)) continue;
@@ -362,7 +378,8 @@ function activity() {
     last = now;
     window.parent.postMessage({ type: AMBIENT_MSG, active: 1 }, PARENT);
   };
-  for (const ev of ['pointermove', 'pointerdown', 'wheel'] as const) document.addEventListener(ev, ping, { passive: true, capture: true });
+  for (const ev of ['pointermove', 'pointerdown', 'wheel'] as const)
+    document.addEventListener(ev, ping, { passive: true, capture: true });
   document.documentElement.addEventListener('mouseleave', () => {
     last = 0;
     window.parent.postMessage({ type: AMBIENT_MSG, active: 0 }, PARENT);
@@ -391,7 +408,8 @@ function holdControls() {
   // перевірено 2026-11-26) — коли миша йде з кадру на наш шар, наш {hold} повертав його вже після цього → мигало
   // затемнення (MK 16:31–16:48). Тому вихід з кадру Fenix не відпускаємо одразу: чекаємо 300 мс — прийшов {hold}
   // (миша на нашій панелі) → Fenix про вихід так і не дізнається; ні → передаємо йому pointerleave самі (ховає як завжди).
-  const fenixRoot = () => (location.hostname === 'fenixplay.xyz' ? document.querySelector<HTMLElement>('.fenix-root') : null);
+  const fenixRoot = () =>
+    location.hostname === 'fenixplay.xyz' ? document.querySelector<HTMLElement>('.fenix-root') : null;
   let leaveT = 0;
   const release = () => {
     leaveT = 0;
@@ -401,7 +419,8 @@ function holdControls() {
     'pointerleave',
     (e) => {
       // Лише справжній вихід миші за межі кадру (relatedTarget у сусідньому документі = null), не наш власний release.
-      if (!e.isTrusted || e.relatedTarget || (e.pointerType && e.pointerType !== 'mouse') || e.target !== fenixRoot()) return;
+      if (!e.isTrusted || e.relatedTarget || (e.pointerType && e.pointerType !== 'mouse') || e.target !== fenixRoot())
+        return;
       e.stopImmediatePropagation();
       clearTimeout(leaveT);
       leaveT = window.setTimeout(release, 300);
@@ -417,7 +436,10 @@ function holdControls() {
     fire();
   });
   // Миша повернулася в плеєр — відкладений вихід більше не потрібен.
-  document.addEventListener('pointermove', (e) => e.isTrusted && leaveT && (clearTimeout(leaveT), (leaveT = 0)), { passive: true, capture: true });
+  document.addEventListener('pointermove', (e) => e.isTrusted && leaveT && (clearTimeout(leaveT), (leaveT = 0)), {
+    passive: true,
+    capture: true,
+  });
 }
 
 /**
@@ -435,7 +457,8 @@ function countMark() {
   let bar: HTMLElement | null = null;
   const duration = () => {
     let d = 0;
-    for (const v of document.querySelectorAll('video')) if (Number.isFinite(v.duration) && v.duration > d) d = v.duration;
+    for (const v of document.querySelectorAll('video'))
+      if (Number.isFinite(v.duration) && v.duration > d) d = v.duration;
     return d;
   };
   const remove = () => {
@@ -444,7 +467,11 @@ function countMark() {
   };
   // Висота й положення доріжки: Ashdi — 4 px НАД низом блоку нульової висоти (його доріжка bottom:0, перевірено 2026-11-26
   // 17:35 — було -4px, відрізки висіли під смужкою, MK: «на ашди криво»); Moon — 5 px по центру; Fenix — уся смужка.
-  const track = ashdi ? 'bottom:0;height:4px' : moon ? 'top:50%;height:5px;transform:translateY(-50%)' : 'top:0;bottom:0';
+  const track = ashdi
+    ? 'bottom:0;height:4px'
+    : moon
+      ? 'top:50%;height:5px;transform:translateY(-50%)'
+      : 'top:0;bottom:0';
   const make = (css: string, title: string) => {
     const e = document.createElement('span');
     e.className = 'hp-count';
@@ -463,7 +490,8 @@ function countMark() {
     ];
     if (!items.length) return remove();
     if (!(d > 0)) return ((need = 'dur'), remove());
-    if (!bar?.isConnected) bar = ashdi ? ashdiBar() : document.querySelector<HTMLElement>(moon ? '.plyr__progress' : '.fenix-progress-bar');
+    if (!bar?.isConnected)
+      bar = ashdi ? ashdiBar() : document.querySelector<HTMLElement>(moon ? '.plyr__progress' : '.fenix-progress-bar');
     // Некуди прив'язати — не чіпаємо розкладку плеєра, чекаємо, поки плеєр домалює смужку.
     if (!bar || getComputedStyle(bar).position === 'static') return ((need = 'bar'), remove());
     if (els.length !== items.length || els.some((e, i) => e.dataset.k !== items[i]!.k)) {
@@ -473,10 +501,15 @@ function countMark() {
           k === 'count'
             ? make(
                 'width:3px;background:#ff86c4;box-shadow:0 0 0 1px rgba(0,0,0,.45);z-index:3;' +
-                  (ashdi ? 'bottom:-4px;height:12px;transform:translateX(-50%)' : `top:50%;transform:translate(-50%,-50%);height:${moon ? '12px' : 'calc(100% + 6px)'};min-height:8px`),
+                  (ashdi
+                    ? 'bottom:-4px;height:12px;transform:translateX(-50%)'
+                    : `top:50%;transform:translate(-50%,-50%);height:${moon ? '12px' : 'calc(100% + 6px)'};min-height:8px`),
                 'Тут серія зарахується',
               )
-            : make(`${track};background:rgba(255,134,196,.55);z-index:2`, k === 'op' ? 'Опенінг (AniSkip)' : 'Ендинг (AniSkip)');
+            : make(
+                `${track};background:rgba(255,134,196,.55);z-index:2`,
+                k === 'op' ? 'Опенінг (AniSkip)' : 'Ендинг (AniSkip)',
+              );
         e.dataset.k = k;
         return e;
       });
@@ -503,7 +536,8 @@ function countMark() {
     if (!raf) raf = requestAnimationFrame(() => ((raf = 0), place()));
   };
   const onMedia = () => active && soon();
-  for (const ev of ['durationchange', 'loadedmetadata', 'emptied'] as const) document.addEventListener(ev, onMedia, true);
+  for (const ev of ['durationchange', 'loadedmetadata', 'emptied'] as const)
+    document.addEventListener(ev, onMedia, true);
   const mo = new MutationObserver(() => {
     if (need === 'dur') return;
     if (need === '' && bar?.isConnected && els.every((e) => e.parentElement === bar)) return;
@@ -515,7 +549,13 @@ function countMark() {
     if (!d || d.type !== AMBIENT_REQ || !('count' in d)) return;
     at = typeof d.count === 'number' && d.count > 0 ? d.count : null;
     segs = Array.isArray(d.segs)
-      ? d.segs.filter((x): x is [string, number, number] => Array.isArray(x) && (x[0] === 'op' || x[0] === 'ed') && typeof x[1] === 'number' && typeof x[2] === 'number')
+      ? d.segs.filter(
+          (x): x is [string, number, number] =>
+            Array.isArray(x) &&
+            (x[0] === 'op' || x[0] === 'ed') &&
+            typeof x[1] === 'number' &&
+            typeof x[2] === 'number',
+        )
       : [];
     place();
     const want = at != null || segs.length > 0;
@@ -614,13 +654,20 @@ function uiEdge() {
     if (want === on) return;
     on = want;
     if (on) {
-      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'], attributeOldValue: true, subtree: true });
-      for (const ev of ['transitionend', 'transitioncancel', 'animationend'] as const) document.addEventListener(ev, onEnd, true);
+      mo.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style'],
+        attributeOldValue: true,
+        subtree: true,
+      });
+      for (const ev of ['transitionend', 'transitioncancel', 'animationend'] as const)
+        document.addEventListener(ev, onEnd, true);
       document.addEventListener('transitionrun', onRun, true);
       window.addEventListener('resize', soon);
     } else {
       mo.disconnect();
-      for (const ev of ['transitionend', 'transitioncancel', 'animationend'] as const) document.removeEventListener(ev, onEnd, true);
+      for (const ev of ['transitionend', 'transitioncancel', 'animationend'] as const)
+        document.removeEventListener(ev, onEnd, true);
       document.removeEventListener('transitionrun', onRun, true);
       clearTimeout(runT);
       runT = 0;
@@ -686,9 +733,12 @@ function controlsSync() {
     if (moon) return send(!el.classList.contains('plyr--hide-controls'));
     if (fenix) {
       const c = el.classList;
-      return send(!c.contains('inactive') && (c.contains('show-controls') || c.contains('menu-open') || el.matches(':hover')));
+      return send(
+        !c.contains('inactive') && (c.contains('show-controls') || c.contains('menu-open') || el.matches(':hover')),
+      );
     }
-    const op = el.style.visibility === 'hidden' || el.style.display === 'none' ? 0 : parseFloat(el.style.opacity || '1');
+    const op =
+      el.style.visibility === 'hidden' || el.style.display === 'none' ? 0 : parseFloat(el.style.opacity || '1');
     if (!Number.isFinite(op)) return;
     if (prevOp < 0) send(op > 0.5);
     else if (op > prevOp) send(true);
@@ -710,7 +760,11 @@ function controlsSync() {
     if (ashdi && now - lookedAt < 300) return; // ashdiBar() перебирає всі pjsdiv із замірами
     lookedAt = now;
     attach(
-      moon ? document.querySelector<HTMLElement>('.plyr') : fenix ? document.querySelector<HTMLElement>('.fenix-root') : (ashdiBar()?.parentElement ?? null),
+      moon
+        ? document.querySelector<HTMLElement>('.plyr')
+        : fenix
+          ? document.querySelector<HTMLElement>('.fenix-root')
+          : (ashdiBar()?.parentElement ?? null),
     );
   };
   find();

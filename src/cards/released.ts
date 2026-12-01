@@ -54,24 +54,34 @@ export function summarize(list: Chapter[], team: string): { n: number; d?: numbe
 }
 
 /** Найновіші розділи одним запитом, якщо джерело вміє (getLatest), інакше — весь список. */
-export const latestChapters = async (src: ReadSource, id: string) => (src.getLatest ? await src.getLatest(id) : renumberByVolume(await src.getChapters(id)));
+export const latestChapters = async (src: ReadSource, id: string) =>
+  src.getLatest ? await src.getLatest(id) : renumberByVolume(await src.getChapters(id));
 
 let queue: Promise<unknown> = Promise.resolve();
 /** fn повертає null — нічого не змінилось, не пишемо. */
 function patch(fn: (m: ReleasedMap) => ReleasedMap | null) {
-  queue = queue.then(async () => {
-    const m = fn({ ...(await releasedItem.getValue()) });
-    if (!m) return;
-    const keys = Object.keys(m);
-    // Найдавніше перевірені — геть.
-    const keep = keys.length > MAX ? keys.sort((a, b) => m[b]!.at - m[a]!.at).slice(0, MAX) : null;
-    await releasedItem.setValue(keep ? Object.fromEntries(keep.map((k) => [k, m[k]!])) : m);
-  }).catch(() => {});
+  queue = queue
+    .then(async () => {
+      const m = fn({ ...(await releasedItem.getValue()) });
+      if (!m) return;
+      const keys = Object.keys(m);
+      // Найдавніше перевірені — геть.
+      const keep = keys.length > MAX ? keys.sort((a, b) => m[b]!.at - m[a]!.at).slice(0, MAX) : null;
+      await releasedItem.setValue(keep ? Object.fromEntries(keep.map((k) => [k, m[k]!])) : m);
+    })
+    .catch(() => {});
   return queue;
 }
 
 /** Тайтл відкрито й розділи активного джерела завантажено. */
-export function noteReleased(kind: ReadKind, slug: string, source: string, remoteId: string, team: string, chapters: Chapter[]) {
+export function noteReleased(
+  kind: ReadKind,
+  slug: string,
+  source: string,
+  remoteId: string,
+  team: string,
+  chapters: Chapter[],
+) {
   if (!chapters.length) return;
   const sum = summarize(chapters, team);
   if (!sum.n) return;
@@ -79,7 +89,17 @@ export function noteReleased(kind: ReadKind, slug: string, source: string, remot
   const key = bookKey(kind, slug);
   return patch((m) => {
     const p = m[key];
-    if (p && p.s === source && p.id === remoteId && p.t === team && p.n === sum.n && p.d === sum.d && (p.p ?? 0) === pro && Date.now() - p.at < 60_000) return null;
+    if (
+      p &&
+      p.s === source &&
+      p.id === remoteId &&
+      p.t === team &&
+      p.n === sum.n &&
+      p.d === sum.d &&
+      (p.p ?? 0) === pro &&
+      Date.now() - p.at < 60_000
+    )
+      return null;
     m[key] = { s: source, id: remoteId, t: team, ...sum, ...(pro ? { p: pro } : {}), at: Date.now() };
     return m;
   });

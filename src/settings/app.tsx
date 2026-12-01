@@ -4,8 +4,23 @@
  */
 import { browser } from '#imports';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { authErrorItem, hikkaConfigured, hikkaDataOk, oauthUrl, requestHikkaData, returnItem, tokenItem, watchLoginItem } from '../core/hikka-auth';
-import { applySourcePrefs, initSourcePrefs, setSourcePrefs, watchSourcePrefs, type SourcePrefs } from '../core/source-prefs';
+import {
+  authErrorItem,
+  hikkaConfigured,
+  hikkaDataOk,
+  oauthUrl,
+  requestHikkaData,
+  returnItem,
+  tokenItem,
+  watchLoginItem,
+} from '../core/hikka-auth';
+import {
+  applySourcePrefs,
+  initSourcePrefs,
+  setSourcePrefs,
+  watchSourcePrefs,
+  type SourcePrefs,
+} from '../core/source-prefs';
 import { DEFAULT_SETTINGS, updateSettings, useSettings } from '../core/store';
 import { syncOnItem } from '../core/sync-flag';
 import { MangaFields, NovelFields } from '../features/reader/settings-panel';
@@ -69,8 +84,7 @@ export function SettingsApp({ mode }: { mode: SettingsMode }) {
               window.close();
             }}
           >
-            <IconExternal />
-            У вкладці
+            <IconExternal />У вкладці
           </Button>
         )}
       </div>
@@ -121,7 +135,11 @@ function SourcesSection({ mode }: { mode: SettingsMode }) {
   if (!p) return null;
   // Свої джерела (src/core/custom.ts) — у тому ж списку: вмикати й переставляти так само.
   const mine = (custom?.sources ?? []).map((d) => ({ id: d.id, name: d.name, kinds: [d.kind], mine: true }));
-  const list = applySourcePrefs([...SOURCES.map((s) => ({ id: s.id, name: s.name, kinds: s.kinds, mine: false })), ...mine], p, true);
+  const list = applySourcePrefs(
+    [...SOURCES.map((s) => ({ id: s.id, name: s.name, kinds: s.kinds, mine: false })), ...mine],
+    p,
+    true,
+  );
   const toggle = (id: string, on: boolean) =>
     setSourcePrefs((x) => ({ ...x, off: on ? x.off.filter((o) => o !== id) : [...new Set([...x.off, id])] }));
   const move = (i: number, d: -1 | 1) => {
@@ -154,18 +172,42 @@ function SourcesSection({ mode }: { mode: SettingsMode }) {
           return (
             <li key={s.id} className="hp-set__item" data-off={!on || undefined}>
               <span className="hp-set__move">
-                <Button variant="ghost" size="xs" icon title="Вище" aria-label={`${s.name} вище`} disabled={i === 0} onClick={() => move(i, -1)}>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  icon
+                  title="Вище"
+                  aria-label={`${s.name} вище`}
+                  disabled={i === 0}
+                  onClick={() => move(i, -1)}
+                >
                   <IconLeft className="hp-icon hp-set__up" />
                 </Button>
-                <Button variant="ghost" size="xs" icon title="Нижче" aria-label={`${s.name} нижче`} disabled={i === list.length - 1} onClick={() => move(i, 1)}>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  icon
+                  title="Нижче"
+                  aria-label={`${s.name} нижче`}
+                  disabled={i === list.length - 1}
+                  onClick={() => move(i, 1)}
+                >
                   <IconRight className="hp-icon hp-set__up" />
                 </Button>
               </span>
               <span className="hp-grow">
                 <span className="hp-set__name">{s.name}</span>
-                <span className="hp-xs hp-muted"> {s.kinds.map((k) => KIND[k]).join(' · ')}{s.mine ? ' · своє' : ''}</span>
+                <span className="hp-xs hp-muted">
+                  {' '}
+                  {s.kinds.map((k) => KIND[k]).join(' · ')}
+                  {s.mine ? ' · своє' : ''}
+                </span>
               </span>
-              <Switch label={`${s.name}: ${on ? 'увімкнено' : 'вимкнено'}`} checked={on} onChange={(v) => void toggle(s.id, v)} />
+              <Switch
+                label={`${s.name}: ${on ? 'увімкнено' : 'вимкнено'}`}
+                checked={on}
+                onChange={(v) => void toggle(s.id, v)}
+              />
             </li>
           );
         })}
@@ -184,7 +226,11 @@ function SourcesSection({ mode }: { mode: SettingsMode }) {
                 <span className="hp-set__name">{s.name}</span>
                 <span className="hp-xs hp-muted"> {s.kinds.map((k) => KIND[k]).join(' · ')}</span>
               </span>
-              <Switch label={`${s.name}: ${on ? 'увімкнено' : 'вимкнено'}`} checked={on} onChange={(v) => void toggle(s.id, v)} />
+              <Switch
+                label={`${s.name}: ${on ? 'увімкнено' : 'вимкнено'}`}
+                checked={on}
+                onChange={(v) => void toggle(s.id, v)}
+              />
             </li>
           );
         })}
@@ -258,7 +304,9 @@ function HikkaSection({ mode }: { mode: SettingsMode }) {
         <div className="hp-set__item">
           <span className="hp-grow hp-small hp-muted">
             Підключи свій список Hikka, щоб прочитане записувалося туди
-            {import.meta.env.FIREFOX && !dataOk && '. Firefox спитає дозволу передавати в Hikka токен входу й прочитане/переглянуте'}
+            {import.meta.env.FIREFOX &&
+              !dataOk &&
+              '. Firefox спитає дозволу передавати в Hikka токен входу й прочитане/переглянуте'}
           </span>
           <Button variant="default" size="sm" onClick={() => void login()}>
             Увійти
@@ -351,13 +399,15 @@ function ReaderSection({ mode }: { mode: SettingsMode }) {
         ) : (
           // Режим і ширина — свої для манґи й манхви; решта полів (зони, якість, яскравість…) спільні.
           <>
-          <p className="hp-small hp-muted">Режим і ширина — окремо для манґи й манхви, решта налаштувань спільна.</p>
-          <MangaFields
-            key={tab}
-            m={s.manga}
-            modes={[tab === 'manga' ? ['modeManga', 'Режим читання'] : ['modeWebtoon', 'Режим читання (манхва й маньхуа)']]}
-            widths={[tab === 'manga' ? 'width' : 'widthWebtoon']}
-          />
+            <p className="hp-small hp-muted">Режим і ширина — окремо для манґи й манхви, решта налаштувань спільна.</p>
+            <MangaFields
+              key={tab}
+              m={s.manga}
+              modes={[
+                tab === 'manga' ? ['modeManga', 'Режим читання'] : ['modeWebtoon', 'Режим читання (манхва й маньхуа)'],
+              ]}
+              widths={[tab === 'manga' ? 'width' : 'widthWebtoon']}
+            />
           </>
         )}
         <SwitchRow
@@ -394,7 +444,12 @@ function CardsFields() {
         checked={c.trk}
         onChange={(trk) => setC({ trk })}
       />
-      <SwitchRow label="Коли наступна серія" hint="«Серія N · через X дн.» за розкладом Hikka — у віконці картки, у трекері на головній і в таблиці списків" checked={c.next} onChange={(next) => setC({ next })} />
+      <SwitchRow
+        label="Коли наступна серія"
+        hint="«Серія N · через X дн.» за розкладом Hikka — у віконці картки, у трекері на головній і в таблиці списків"
+        checked={c.next}
+        onChange={(next) => setC({ next })}
+      />
     </>
   );
 }
@@ -429,10 +484,30 @@ function PlayerFields({ mode }: { mode: SettingsMode }) {
           format={(v) => (v ? `${v} мс` : 'вимк.')}
           onChange={(wideAnim) => setW({ wideAnim })}
         />
-        <SwitchRow label="Автоперехід" hint="Наступна серія після кінця поточної; вручну — клавіша N у плеєрі" checked={w.autoNext} onChange={(autoNext) => setW({ autoNext })} />
-        <SwitchRow label="Відлік на ендингу" hint={`Кнопка «Наступна серія» — і через ${NEXT_COUNTDOWN} с перехід сам`} checked={!!w.nextCountdown} onChange={(nextCountdown) => setW({ nextCountdown })} />
-        <SwitchRow label="Типи серій" hint="Філер, змішаний, канон аніме — позначка в сітці серій, як на Mikai (довгі тайтли)" checked={w.fillers !== false} onChange={(fillers) => setW({ fillers })} />
-        <SwitchRow label="Далі з «Дивлюсь»" hint="На останній серії без наступного сезону — інший тайтл з вашого списку на Hikka (потрібен вхід на hikka.io)" checked={w.upNext !== false} onChange={(upNext) => setW({ upNext })} />
+        <SwitchRow
+          label="Автоперехід"
+          hint="Наступна серія після кінця поточної; вручну — клавіша N у плеєрі"
+          checked={w.autoNext}
+          onChange={(autoNext) => setW({ autoNext })}
+        />
+        <SwitchRow
+          label="Відлік на ендингу"
+          hint={`Кнопка «Наступна серія» — і через ${NEXT_COUNTDOWN} с перехід сам`}
+          checked={!!w.nextCountdown}
+          onChange={(nextCountdown) => setW({ nextCountdown })}
+        />
+        <SwitchRow
+          label="Типи серій"
+          hint="Філер, змішаний, канон аніме — позначка в сітці серій, як на Mikai (довгі тайтли)"
+          checked={w.fillers !== false}
+          onChange={(fillers) => setW({ fillers })}
+        />
+        <SwitchRow
+          label="Далі з «Дивлюсь»"
+          hint="На останній серії без наступного сезону — інший тайтл з вашого списку на Hikka (потрібен вхід на hikka.io)"
+          checked={w.upNext !== false}
+          onChange={(upNext) => setW({ upNext })}
+        />
         <SwitchRow
           label="Мітки опенінгу й ендингу"
           hint="Смужка під плеєром і кнопка «Пропустити» — мітки з плеєра, інакше приблизні з AniSkip"
@@ -441,8 +516,18 @@ function PlayerFields({ mode }: { mode: SettingsMode }) {
         />
         {w.marks !== false && (
           <>
-            <SwitchRow label="Пропускати опенінг сам" hint="Вручну — кнопка над плеєром або клавіша S у плеєрі" checked={!!w.skipOp} onChange={(skipOp) => setW({ skipOp })} />
-            <SwitchRow label="Пропускати ендинг сам" hint="Серія все одно зараховується" checked={!!w.skipEd} onChange={(skipEd) => setW({ skipEd })} />
+            <SwitchRow
+              label="Пропускати опенінг сам"
+              hint="Вручну — кнопка над плеєром або клавіша S у плеєрі"
+              checked={!!w.skipOp}
+              onChange={(skipOp) => setW({ skipOp })}
+            />
+            <SwitchRow
+              label="Пропускати ендинг сам"
+              hint="Серія все одно зараховується"
+              checked={!!w.skipEd}
+              onChange={(skipEd) => setW({ skipEd })}
+            />
           </>
         )}
         <MenuOpacityField prefs={w} onPrefs={setW} />
@@ -452,9 +537,7 @@ function PlayerFields({ mode }: { mode: SettingsMode }) {
           checked={w.ambient !== false}
           onChange={(ambient) => setW({ ambient })}
         />
-        {w.ambient !== false && (
-          <AmbientFields prefs={w} onPrefs={setW} />
-        )}
+        {w.ambient !== false && <AmbientFields prefs={w} onPrefs={setW} />}
         <SwitchRow
           label="Підсвітка пристроїв (експериментально)"
           hint="Кольори з відео на Philips TV Ambilight, WLED, Philips Hue, Razer Chroma у вашій мережі. Перевірено лише за документацією"
@@ -540,7 +623,9 @@ function DataSection({ mode }: { mode: SettingsMode }) {
       </p>
 
       <Header title="Резервна копія" />
-      <p className="hp-xs hp-muted hp-set__hint">Прогрес, вибір джерел і налаштування у файлі JSON. Вхід у Hikka в копію не йде.</p>
+      <p className="hp-xs hp-muted hp-set__hint">
+        Прогрес, вибір джерел і налаштування у файлі JSON. Вхід у Hikka в копію не йде.
+      </p>
       <div className="hp-set__actions">
         <Button variant="secondary" size="sm" onClick={() => void doExport()}>
           Зберегти копію
@@ -580,12 +665,19 @@ function DataSection({ mode }: { mode: SettingsMode }) {
 
       <Header title="Скинути" />
       <p className="hp-xs hp-muted hp-set__hint">
-        Видаляє з цього пристрою і зі синхронізації. Якщо на іншому пристрої дані лишилися, вони можуть повернутися звідти.
+        Видаляє з цього пристрою і зі синхронізації. Якщо на іншому пристрої дані лишилися, вони можуть повернутися
+        звідти.
       </p>
       <div className="hp-set__actions">
-        <ConfirmButton onConfirm={() => resetProgress().then(() => done('Прогрес скинуто'))}>Прогрес читання</ConfirmButton>
-        <ConfirmButton onConfirm={() => resetBindings().then(() => done('Вибір джерел скинуто'))}>Вибір джерел</ConfirmButton>
-        <ConfirmButton onConfirm={() => resetAll().then(() => done('Усе скинуто (крім входу в Hikka)'))}>Усе</ConfirmButton>
+        <ConfirmButton onConfirm={() => resetProgress().then(() => done('Прогрес скинуто'))}>
+          Прогрес читання
+        </ConfirmButton>
+        <ConfirmButton onConfirm={() => resetBindings().then(() => done('Вибір джерел скинуто'))}>
+          Вибір джерел
+        </ConfirmButton>
+        <ConfirmButton onConfirm={() => resetAll().then(() => done('Усе скинуто (крім входу в Hikka)'))}>
+          Усе
+        </ConfirmButton>
       </div>
       {msg && <p className="hp-small hp-set__msg">{msg}</p>}
       <WhatsNewSection />

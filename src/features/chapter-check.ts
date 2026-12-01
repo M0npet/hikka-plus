@@ -13,7 +13,15 @@ import { honeyManga } from '../sources/honeymanga';
 import { mangaInUa } from '../sources/mangainua';
 import { uaManga } from '../sources/uamanga';
 import { zenko } from '../sources/zenko';
-import { CHAP_CHECK_MIN, chapCheckItem, chapsItem, getChapPrefs, pruneChaps, updateChaps, type ChapCheckResult } from './chapter-alerts';
+import {
+  CHAP_CHECK_MIN,
+  chapCheckItem,
+  chapsItem,
+  getChapPrefs,
+  pruneChaps,
+  updateChaps,
+  type ChapCheckResult,
+} from './chapter-alerts';
 
 /** Лише ті, що content script записує (getLatest або ONE_REQUEST у chapter-alerts.ts), — не весь registry: фон менший. */
 const SOURCES = new Map([zenko, uaManga, honeyManga, baka, dgManga, mangaInUa].map((x) => [x.id, x]));
@@ -31,7 +39,10 @@ function onNoteClick(id: string) {
   if (!id.startsWith(NOTE_PREFIX)) return;
   const key = id.slice(NOTE_PREFIX.length);
   const i = key.indexOf(':');
-  const url = i > 0 ? `https://hikka.io/${key.slice(0, i)}/${encodeURIComponent(key.slice(i + 1))}` : browser.runtime.getURL('/options.html#reader');
+  const url =
+    i > 0
+      ? `https://hikka.io/${key.slice(0, i)}/${encodeURIComponent(key.slice(i + 1))}`
+      : browser.runtime.getURL('/options.html#reader');
   void browser.tabs.create({ url });
 }
 

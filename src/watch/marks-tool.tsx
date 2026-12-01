@@ -12,7 +12,15 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 
 /** Кнопка «Мітки» на правій панелі поверх плеєра (MK 2026-11-26 17:18, замість смужки під плеєром): наведення або дотик —
  *  з якого по який час опенінг і ендинг і звідки мітки; клік по рядку — перейти на початок. */
-export function MarksTool({ info, onSeek, onOpen }: { info: MarksInfo; onSeek: (sec: number) => void; onOpen: (on: boolean) => void }) {
+export function MarksTool({
+  info,
+  onSeek,
+  onOpen,
+}: {
+  info: MarksInfo;
+  onSeek: (sec: number) => void;
+  onOpen: (on: boolean) => void;
+}) {
   const [open, setOpen] = useState(false);
   const timer = useRef(0);
   const entered = useRef(0);
@@ -53,7 +61,13 @@ export function MarksTool({ info, onSeek, onOpen }: { info: MarksInfo; onSeek: (
       {open && (
         <div className="hp-popover hp-popover--end hp-watch__markpop" role="dialog" aria-label="Мітки">
           {kinds.map((k) => (
-            <button key={k} type="button" className="hp-watch__mark" onClick={() => onSeek(m[k]!.s)} title={`Перейти на початок: ${KIND_NAMES[k].toLowerCase()}`}>
+            <button
+              key={k}
+              type="button"
+              className="hp-watch__mark"
+              onClick={() => onSeek(m[k]!.s)}
+              title={`Перейти на початок: ${KIND_NAMES[k].toLowerCase()}`}
+            >
               <span className={`hp-watch__dot hp-watch__dot--${k}`} />
               <span className="hp-watch__markname">{KIND_NAMES[k]}</span>
               <span className="hp-watch__marktime">

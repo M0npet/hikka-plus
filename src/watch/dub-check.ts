@@ -24,7 +24,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function onNoteClick(id: string) {
   if (!id.startsWith(NOTE_PREFIX)) return;
   const slug = id.slice(NOTE_PREFIX.length);
-  const url = slug ? `https://hikka.io/anime/${encodeURIComponent(slug)}` : browser.runtime.getURL('/options.html#player');
+  const url = slug
+    ? `https://hikka.io/anime/${encodeURIComponent(slug)}`
+    : browser.runtime.getURL('/options.html#player');
   void browser.tabs.create({ url });
 }
 

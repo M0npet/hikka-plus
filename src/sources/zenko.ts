@@ -3,14 +3,7 @@ import { titleNames } from '../core/hikka';
 import { getJson, rethrowRateLimit } from '../core/net';
 import type { ReadKind } from '../core/page';
 import { bestSimilarity, exactly, settleMatch } from './match';
-import type {
-  Chapter,
-  ChapterContent,
-  ContentFormat,
-  ImageQualityHint,
-  ReadSource,
-  RemoteTitle,
-} from './types';
+import type { Chapter, ChapterContent, ContentFormat, ImageQualityHint, ReadSource, RemoteTitle } from './types';
 
 const API = 'https://api.zenko.online';
 const SITE = 'https://zenko.online';

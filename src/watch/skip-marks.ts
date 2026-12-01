@@ -13,11 +13,16 @@ export type Marks = { op?: Seg & { src: MarkSrc }; ed?: Seg & { src: MarkSrc } }
 
 /* ---------- Мітки плеєра й AniSkip ---------- */
 
-const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() && Number.isFinite(+v) ? +v : NaN);
+const num = (v: unknown) =>
+  typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() && Number.isFinite(+v) ? +v : NaN;
 
 /** Мітки з даних плеєра. Moon (перевірено 2026-11-23): [{t:'opening'|'ending', s, e, n}]; інші формати — на всяк випадок. */
 export function segsFromPlayer(data: unknown): { op?: Seg; ed?: Seg } {
-  const list: unknown[] = Array.isArray(data) ? data : data && typeof data === 'object' ? Object.values(data as object).flat() : [];
+  const list: unknown[] = Array.isArray(data)
+    ? data
+    : data && typeof data === 'object'
+      ? Object.values(data as object).flat()
+      : [];
   const out: { op?: Seg; ed?: Seg } = {};
   for (const x of list) {
     if (!x || typeof x !== 'object') continue;
@@ -51,7 +56,13 @@ export function segsFromAniskip(a: AniSkip | null, duration: number): { op?: Seg
     const diff = Math.abs(len - duration);
     // Допуск ширший, ніж був (±30 с; MK 2026-11-26 17:34 «не все тайтлы находит»): наші релізи часто довші/коротші за
     // японський TV-реліз (заставка команди, анонс). OP рахуємо від початку — ±90 с; ED від кінця — ±60 с.
-    if ((r.skipType === 'op' || r.skipType === 'mixed-op') && !out.op && diff <= 90 && e < Math.min(len, duration) * 0.5) out.op = { s, e };
+    if (
+      (r.skipType === 'op' || r.skipType === 'mixed-op') &&
+      !out.op &&
+      diff <= 90 &&
+      e < Math.min(len, duration) * 0.5
+    )
+      out.op = { s, e };
     if ((r.skipType === 'ed' || r.skipType === 'mixed-ed') && !out.ed && diff <= 60 && len - s <= len * 0.2)
       out.ed = { s: Math.max(0, duration - (len - s)), e: Math.min(duration, duration - (len - e)) };
   }
@@ -61,7 +72,10 @@ export function segsFromAniskip(a: AniSkip | null, duration: number): { op?: Seg
 /** Злити мітки за пріоритетом player → aniskip; кінець, якого бракує, — +90 с. */
 export function mergeMarks(d: number, player: { op?: Seg; ed?: Seg }, aniskip: { op?: Seg; ed?: Seg }): Marks {
   const pick = (k: 'op' | 'ed') => {
-    for (const [src, m] of [['player', player], ['aniskip', aniskip]] as const) {
+    for (const [src, m] of [
+      ['player', player],
+      ['aniskip', aniskip],
+    ] as const) {
       const seg = m[k];
       if (!seg || !(seg.s >= 0) || (d > 0 && seg.s >= d)) continue;
       const e = seg.e > seg.s ? seg.e : seg.s + 90;

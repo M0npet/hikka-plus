@@ -63,7 +63,14 @@ export function philipsDriver(c: PhilipsConf): Driver {
 
 /** Тип пристрою, яким ми представляємося телевізору при pairing. */
 function philipsDevice(id: string) {
-  return { device_name: 'Hikka Plus', device_os: 'Android', app_id: 'app.id', app_name: 'Hikka Plus', type: 'native', id };
+  return {
+    device_name: 'Hikka Plus',
+    device_os: 'Android',
+    app_id: 'app.id',
+    app_name: 'Hikka Plus',
+    type: 'native',
+    id,
+  };
 }
 
 export type PhilipsPairing = { host: string; id: string; authKey: string; timestamp: number };
@@ -79,7 +86,8 @@ export async function philipsPairRequest(host: string): Promise<{ pairing: Phili
       philipsBase({ host }) + 'pair/request',
       jsonBody('POST', { access: { scope: ['read', 'write', 'control'] }, device: philipsDevice(id) }),
     );
-    if (r.error_id !== 'SUCCESS' || !r.auth_key || r.timestamp === undefined) throw new Error(r.error_id ?? 'pair/request');
+    if (r.error_id !== 'SUCCESS' || !r.auth_key || r.timestamp === undefined)
+      throw new Error(r.error_id ?? 'pair/request');
     return { pairing: { host, id, authKey: r.auth_key, timestamp: r.timestamp } };
   } catch (e) {
     // Старі ТВ без Android: без pairing.
@@ -100,7 +108,12 @@ async function philipsSignature(timestamp: number, pin: string): Promise<string>
 /** Крок 2: PIN з екрана ТВ → логін/пароль для digest. */
 export async function philipsPairGrant(p: PhilipsPairing, pin: string): Promise<PhilipsConf> {
   const body = {
-    auth: { auth_appId: '1', pin, auth_timestamp: p.timestamp, auth_signature: await philipsSignature(p.timestamp, pin) },
+    auth: {
+      auth_appId: '1',
+      pin,
+      auth_timestamp: p.timestamp,
+      auth_signature: await philipsSignature(p.timestamp, pin),
+    },
     device: philipsDevice(p.id),
   };
   const res = await digestFetch(philipsBase({ host: p.host }) + 'pair/grant', jsonBody('POST', body), p.id, p.authKey);
@@ -156,7 +169,7 @@ function rgbToXy([r, g, b]: RGB): { xy: [number, number]; bri: number } {
   const Z = R * 0.000088 + G * 0.07231 + B * 0.986039;
   const sum = X + Y + Z;
   const xy: [number, number] = sum > 0 ? [+(X / sum).toFixed(4), +(Y / sum).toFixed(4)] : [0.3227, 0.329];
-  return { xy, bri: Math.max(1, Math.round(Math.max(r, g, b) / 255 * 254)) };
+  return { xy, bri: Math.max(1, Math.round((Math.max(r, g, b) / 255) * 254)) };
 }
 
 export function hueDriver(c: HueConf): Driver {
@@ -244,7 +257,10 @@ export function razerDriver(): Driver {
       }
       if (!uri) throw err ?? new Error('Chroma SDK');
       // Без heartbeat частіше ніж раз на 15 с SDK закриває сесію.
-      beat = setInterval(() => void lfetch(`${uri}/heartbeat`, { method: 'PUT' }).catch(() => null), 5000) as unknown as number;
+      beat = setInterval(
+        () => void lfetch(`${uri}/heartbeat`, { method: 'PUT' }).catch(() => null),
+        5000,
+      ) as unknown as number;
       // SDK потрібна мить після реєстрації, інакше перші ефекти губляться.
       await new Promise((r) => setTimeout(r, 500));
       last = null;

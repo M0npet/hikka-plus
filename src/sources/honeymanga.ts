@@ -57,7 +57,8 @@ function inline(list: BInline[] | string | undefined): string {
   if (typeof list === 'string') return esc(list);
   return (list ?? [])
     .map((n) => {
-      if (n.type === 'link') return `<a href="${esc(n.href ?? '')}" target="_blank" rel="noreferrer">${inline(n.content)}</a>`;
+      if (n.type === 'link')
+        return `<a href="${esc(n.href ?? '')}" target="_blank" rel="noreferrer">${inline(n.content)}</a>`;
       let s = esc(n.text ?? '').replace(/\n/g, '<br>');
       const st = n.styles ?? {};
       if (st.bold) s = `<b>${s}</b>`;
@@ -130,7 +131,10 @@ function toRemote(t: HTitle): RemoteTitle {
   return {
     id: t.id,
     title: t.title.trim(),
-    altTitles: (t.alternativeTitle ?? '').split('/').map((s) => s.trim()).filter(Boolean),
+    altTitles: (t.alternativeTitle ?? '')
+      .split('/')
+      .map((s) => s.trim())
+      .filter(Boolean),
     cover: t.posterId ? `${IMG}/${t.posterId}` : undefined,
     format: formatOf(t.type),
     url: `${SITE}/book/${t.id}`,
@@ -174,7 +178,9 @@ export const honeyManga: ReadSource = {
       }
       if (!res.data.length || page * 200 >= res.total) break;
     }
-    return out.sort((a, b) => chapterNum(a.volume) - chapterNum(b.volume) || chapterNum(a.number) - chapterNum(b.number));
+    return out.sort(
+      (a, b) => chapterNum(a.volume) - chapterNum(b.volume) || chapterNum(a.number) - chapterNum(b.number),
+    );
   },
 
   async getLatest(titleId) {

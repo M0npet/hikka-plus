@@ -131,8 +131,10 @@ export const hikkaConsent = (open = false) => call<boolean>({ type: 'hp-hikka', 
 export const exchangeReference = (reference: string) =>
   call<HikkaToken>({ type: 'hp-hikka', op: 'exchange', reference });
 export const logoutHikka = () => call({ type: 'hp-hikka', op: 'logout' });
-export const getRead = (kind: ReadKind, slug: string) => call<HikkaRead>({ type: 'hp-hikka', op: 'getRead', kind, slug });
+export const getRead = (kind: ReadKind, slug: string) =>
+  call<HikkaRead>({ type: 'hp-hikka', op: 'getRead', kind, slug });
 export const putRead = (kind: ReadKind, slug: string, read: HikkaRead) =>
   call<HikkaRead>({ type: 'hp-hikka', op: 'putRead', kind, slug, read });
 export const getWatch = (slug: string) => call<HikkaWatch>({ type: 'hp-hikka', op: 'getWatch', slug });
-export const putWatch = (slug: string, watch: HikkaWatch) => call<HikkaWatch>({ type: 'hp-hikka', op: 'putWatch', slug, watch });
+export const putWatch = (slug: string, watch: HikkaWatch) =>
+  call<HikkaWatch>({ type: 'hp-hikka', op: 'putWatch', slug, watch });

@@ -37,7 +37,7 @@ export function encodeRead(keys: string[]): string {
   }
   ints.sort((a, b) => a - b);
   const parts: string[] = [];
-  for (let i = 0; i < ints.length; ) {
+  for (let i = 0; i < ints.length;) {
     let j = i;
     while (j + 1 < ints.length && ints[j + 1]! - ints[j]! <= 1) j++;
     parts.push(j > i ? `${ints[i]}-${ints[j]}` : `${ints[i]}`);
@@ -86,7 +86,11 @@ function applyRecord(local: Progress, rec: SyncRecord): Progress {
   const chapters: Progress['chapters'] = {};
   for (const [k, c] of Object.entries(local.chapters)) {
     // Розділ став непрочитаним на іншому пристрої — позицію (і сторінку) скидаємо.
-    chapters[k] = readSet.has(k) ? { ...c, read: true, pos: 1 } : c.read ? { pos: 0, read: false, at: c.at } : { ...c, read: false };
+    chapters[k] = readSet.has(k)
+      ? { ...c, read: true, pos: 1 }
+      : c.read
+        ? { pos: 0, read: false, at: c.at }
+        : { ...c, read: false };
   }
   for (const k of readSet) if (!chapters[k]) chapters[k] = { pos: 1, read: true, at: rec.u };
   let last = local.last;

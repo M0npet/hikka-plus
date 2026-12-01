@@ -3,14 +3,59 @@
  * Команда → плеєр → iframe самого плеєра; озвучка, серія і плеєр — на панелі поверх відео (Dawn прибрано, MK 15:28).
  * «Ширше» — увесь блок на ширину сітки сторінки (wide-layout.ts); блок не переїжджає в DOM, iframe не перезавантажується.
  */
-import { cloneElement, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import {
+  cloneElement,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { Button, Check, ChipTabs, Header, SwitchRow, btn } from '../ui/kit';
-import { IconExpand, IconExternal, IconEye, IconEyeOff, IconHeart, IconLeft, IconRight, IconSettings, IconShrink, IconTv, IconBulb, IconClose, IconFwd, IconSkipFwd, IconMoveH, IconMoveV, IconMoveBack, IconScan } from '../ui/icons';
+import {
+  IconExpand,
+  IconExternal,
+  IconEye,
+  IconEyeOff,
+  IconHeart,
+  IconLeft,
+  IconRight,
+  IconSettings,
+  IconShrink,
+  IconTv,
+  IconBulb,
+  IconClose,
+  IconFwd,
+  IconSkipFwd,
+  IconMoveH,
+  IconMoveV,
+  IconMoveBack,
+  IconScan,
+} from '../ui/icons';
 import { useLightsOff } from './lights-off';
 import { useWideLayout } from './wide-layout';
 import { EP_KIND_INFO, type EpKinds } from './fillers';
-import { AMBIENT_REQ, PLAYER_NAMES, SITE_NAMES, teamEpisodes, type EdInfo, type EpisodeState, type WatchPlayer, type WatchTeam } from './types';
-import { DEFAULT_AMBIENT_BRIGHT, DEFAULT_AMBIENT_LEVEL, DEFAULT_MENU_LEVEL, DEFAULT_WIDE_ANIM, NEXT_COUNTDOWN, type WatchPrefs, type WatchSize } from './watch-store';
+import {
+  AMBIENT_REQ,
+  PLAYER_NAMES,
+  SITE_NAMES,
+  teamEpisodes,
+  type EdInfo,
+  type EpisodeState,
+  type WatchPlayer,
+  type WatchTeam,
+} from './types';
+import {
+  DEFAULT_AMBIENT_BRIGHT,
+  DEFAULT_AMBIENT_LEVEL,
+  DEFAULT_MENU_LEVEL,
+  DEFAULT_WIDE_ANIM,
+  NEXT_COUNTDOWN,
+  type WatchPrefs,
+  type WatchSize,
+} from './watch-store';
 import { AmbientFields, MenuOpacityField } from './ambient-fields';
 import type { Seg } from './skip-marks';
 import type { UaLicense } from './providers';
@@ -24,7 +69,8 @@ const RANGE = 50;
 /** Через скільки мс без руху миші ховається панель кнопок поверх плеєра (як курсор, player-frame idleCursor). */
 const TOOLS_IDLE = 2500;
 
-export type HikkaLine = { kind: 'count'; n: number } | { kind: 'connect'; onClick: () => void } | { kind: 'error'; message: string } | null;
+export type HikkaLine =
+  { kind: 'count'; n: number } | { kind: 'connect'; onClick: () => void } | { kind: 'error'; message: string } | null;
 
 type WatchBlockProps = {
   status: 'loading' | 'ready' | 'not-found';
@@ -133,7 +179,16 @@ function Picker<T>({
         onClick={() => setOpen((o) => !o)}
       >
         {triggerClass ? trigger : <span className="hp-grow hp-watch__trig">{trigger}</span>}
-        <svg className="hp-icon hp-select__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg
+          className="hp-icon hp-select__chev"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
           <path d="m7 15 5 5 5-5" />
           <path d="m7 9 5-5 5 5" />
         </svg>
@@ -167,10 +222,20 @@ function Picker<T>({
 const Avatar = ({ t }: { t: WatchTeam }) => {
   const [bad, setBad] = useState(false);
   return t.avatar && !bad ? (
-    <img className="hp-watch__ava" src={t.avatar} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setBad(true)} />
+    <img
+      className="hp-watch__ava"
+      src={t.avatar}
+      alt=""
+      referrerPolicy="no-referrer"
+      loading="lazy"
+      onError={() => setBad(true)}
+    />
   ) : (
     <span className="hp-watch__ava" aria-hidden="true">
-      {t.name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase()}
+      {t.name
+        .replace(/[^\p{L}\p{N}]/gu, '')
+        .slice(0, 2)
+        .toUpperCase()}
     </span>
   );
 };
@@ -187,7 +252,17 @@ const teamPlayers = (t: WatchTeam) => {
   return [...seen].map(([name, x]) => ({ name, x }));
 };
 
-const TeamLine = ({ t, full, cur, onPlayer }: { t: WatchTeam; full?: boolean; cur?: WatchPlayer; onPlayer?: (x: WatchPlayer) => void }) => {
+const TeamLine = ({
+  t,
+  full,
+  cur,
+  onPlayer,
+}: {
+  t: WatchTeam;
+  full?: boolean;
+  cur?: WatchPlayer;
+  onPlayer?: (x: WatchPlayer) => void;
+}) => {
   const pls = full ? teamPlayers(t) : [];
   return (
     <>
@@ -482,7 +557,11 @@ export function WatchBlock(p: WatchBlockProps) {
   }, [p.prefs.size]);
   const effSize: WatchSize = effWide ? size : 'grid';
   const nextSize: WatchSize = size === 'grid' ? 'window' : size === 'window' ? 'screen' : 'grid';
-  const SIZE_LABEL: Record<WatchSize, string> = { grid: 'За шириною сторінки', window: 'На всю ширину вікна', screen: 'На всю висоту вікна' };
+  const SIZE_LABEL: Record<WatchSize, string> = {
+    grid: 'За шириною сторінки',
+    window: 'На всю ширину вікна',
+    screen: 'На всю висоту вікна',
+  };
   const fitScreen = () => {
     const v = viewRef.current;
     if (v) window.scrollTo({ top: Math.round(v.getBoundingClientRect().top + window.scrollY), behavior: 'smooth' });
@@ -567,7 +646,8 @@ export function WatchBlock(p: WatchBlockProps) {
     const auto = skipNow.kind === 'op' ? p.prefs.skipOp : p.prefs.skipEd;
     // Сам — лише раз за серію і лише на початку шматка: якщо повернулися назад, щоб подивитися, — не заважаємо.
     const now = posStore.get();
-    if (!auto || skipped.current.has(`${ep}:${skipNow.kind}`) || !now || now.ep !== ep || now.t > skipNow.seg.s + 3) return;
+    if (!auto || skipped.current.has(`${ep}:${skipNow.kind}`) || !now || now.ep !== ep || now.t > skipNow.seg.s + 3)
+      return;
     doSkip(skipNow.kind, skipNow.seg.e);
   }, [skipNow?.kind, skipNow?.seg.s, ep]);
 
@@ -584,7 +664,9 @@ export function WatchBlock(p: WatchBlockProps) {
 
   // Ліцензія (блок license з Mikai): кнопка «Легально: Netflix» у шапці; підказка — чи є українська озвучка/субтитри.
   const lic = p.license;
-  const licWhat = lic ? [lic.dub && 'українська озвучка', lic.subs && 'українські субтитри'].filter(Boolean).join(', ') : '';
+  const licWhat = lic
+    ? [lic.dub && 'українська озвучка', lic.subs && 'українські субтитри'].filter(Boolean).join(', ')
+    : '';
   const license = lic && (
     <a
       className={btn('ghost', 'sm')}
@@ -648,70 +730,97 @@ export function WatchBlock(p: WatchBlockProps) {
   };
   // Кнопки поверх плеєра з анімацією появи й зникання: поки ховаються — малюємо останній вигляд (useLeave).
   const overDiv: ReactElement<{ className: string }> | null = overOn ? (
-      // Кнопки поверх плеєра — у стилі самого плеєра (MK 2026-11-26 13:03): Moon / Fenix / Ashdi, інакше — Hikka (style.css, .hp-ob).
-      // «Наступний сезон» Fenix сам не показує — малюємо й поверх його міток.
-      <div
-        className={`hp-watch__over hp-watch__over--${player.kind}`}
-        style={uiB != null && player.kind !== 'fenix' ? ({ '--hp-over-b': `${uiB}px` } as CSSProperties) : undefined}
-      >
-        {skipNow && skipShow && (
-          <button type="button" className="hp-ob" title="Клавіша S у плеєрі" onClick={() => doSkip(skipNow.kind, skipNow.seg.e)}>
-            <IconFwd />
-            <span>{skipNow.kind === 'op' ? 'Пропустити опенінг' : afterEd(skipNow.seg.e) ? 'Сцена після титрів' : 'Пропустити ендинг'}</span>
-            <kbd className="hp-ob__key">S</kbd>
-          </button>
-        )}
-        {seasonNow && (
+    // Кнопки поверх плеєра — у стилі самого плеєра (MK 2026-11-26 13:03): Moon / Fenix / Ashdi, інакше — Hikka (style.css, .hp-ob).
+    // «Наступний сезон» Fenix сам не показує — малюємо й поверх його міток.
+    <div
+      className={`hp-watch__over hp-watch__over--${player.kind}`}
+      style={uiB != null && player.kind !== 'fenix' ? ({ '--hp-over-b': `${uiB}px` } as CSSProperties) : undefined}
+    >
+      {skipNow && skipShow && (
+        <button
+          type="button"
+          className="hp-ob"
+          title="Клавіша S у плеєрі"
+          onClick={() => doSkip(skipNow.kind, skipNow.seg.e)}
+        >
+          <IconFwd />
+          <span>
+            {skipNow.kind === 'op'
+              ? 'Пропустити опенінг'
+              : afterEd(skipNow.seg.e)
+                ? 'Сцена після титрів'
+                : 'Пропустити ендинг'}
+          </span>
+          <kbd className="hp-ob__key">S</kbd>
+        </button>
+      )}
+      {seasonNow && (
+        <button
+          type="button"
+          className="hp-ob hp-ob--primary"
+          title={`${seasonNow.list ? 'Далі з «Дивлюсь»' : seasonNow.soon ? 'Анонс' : 'Наступний сезон'}: ${seasonNow.title} (клавіша N у плеєрі)`}
+          onClick={() => goSeason(seasonNow.slug)}
+        >
+          <IconSkipFwd />
+          <span className="hp-ob__text">
+            {seasonNow.list ? 'Далі з «Дивлюсь»' : 'Наступний сезон'}
+            <span className="hp-ob__sub">
+              {seasonNow.list
+                ? `${seasonNow.title} · Серія ${seasonNow.list}`
+                : seasonNow.soon
+                  ? `Анонс · ${seasonNow.title}`
+                  : seasonNow.title}
+            </span>
+          </span>
+          <kbd className="hp-ob__key">N</kbd>
+        </button>
+      )}
+      {nextNow && !fenixOwn && (
+        <span className="hp-ob__group">
           <button
             type="button"
             className="hp-ob hp-ob--primary"
-            title={`${seasonNow.list ? 'Далі з «Дивлюсь»' : seasonNow.soon ? 'Анонс' : 'Наступний сезон'}: ${seasonNow.title} (клавіша N у плеєрі)`}
-            onClick={() => goSeason(seasonNow.slug)}
+            title={
+              p.epTitles?.[ep + 1]
+                ? `Серія ${ep + 1}: ${p.epTitles[ep + 1]} (клавіша N у плеєрі)`
+                : 'Клавіша N у плеєрі'
+            }
+            style={
+              nextNow.left !== null
+                ? ({ '--hp-ob-p': `${(1 - nextNow.left / NEXT_COUNTDOWN) * 100}%` } as CSSProperties)
+                : undefined
+            }
+            onClick={() => goEp(ep + 1)}
           >
             <IconSkipFwd />
             <span className="hp-ob__text">
-              {seasonNow.list ? 'Далі з «Дивлюсь»' : 'Наступний сезон'}
-              <span className="hp-ob__sub">
-                {seasonNow.list ? `${seasonNow.title} · Серія ${seasonNow.list}` : seasonNow.soon ? `Анонс · ${seasonNow.title}` : seasonNow.title}
-              </span>
+              Наступна серія
+              {p.epTitles?.[ep + 1] ? <span className="hp-ob__sub">{p.epTitles[ep + 1]}</span> : null}
             </span>
-            <kbd className="hp-ob__key">N</kbd>
+            {nextNow.left !== null ? (
+              <span className="hp-ob__count">{Math.ceil(nextNow.left)}</span>
+            ) : (
+              <kbd className="hp-ob__key">N</kbd>
+            )}
+            {nextNow.left !== null && <span className="hp-ob__bar" aria-hidden="true" />}
           </button>
-        )}
-        {nextNow && !fenixOwn && (
-          <span className="hp-ob__group">
+          {nextNow.left !== null && (
             <button
               type="button"
-              className="hp-ob hp-ob--primary"
-              title={p.epTitles?.[ep + 1] ? `Серія ${ep + 1}: ${p.epTitles[ep + 1]} (клавіша N у плеєрі)` : 'Клавіша N у плеєрі'}
-              style={nextNow.left !== null ? ({ '--hp-ob-p': `${(1 - nextNow.left / NEXT_COUNTDOWN) * 100}%` } as CSSProperties) : undefined}
-              onClick={() => goEp(ep + 1)}
+              className="hp-ob hp-ob--icon"
+              aria-label="Не перемикати"
+              title="Не перемикати — дивитися до кінця"
+              onClick={() => {
+                nextOff.current.add(ep);
+                setNext(null);
+              }}
             >
-              <IconSkipFwd />
-              <span className="hp-ob__text">
-                Наступна серія
-                {p.epTitles?.[ep + 1] ? <span className="hp-ob__sub">{p.epTitles[ep + 1]}</span> : null}
-              </span>
-              {nextNow.left !== null ? <span className="hp-ob__count">{Math.ceil(nextNow.left)}</span> : <kbd className="hp-ob__key">N</kbd>}
-              {nextNow.left !== null && <span className="hp-ob__bar" aria-hidden="true" />}
+              <IconClose />
             </button>
-            {nextNow.left !== null && (
-              <button
-                type="button"
-                className="hp-ob hp-ob--icon"
-                aria-label="Не перемикати"
-                title="Не перемикати — дивитися до кінця"
-                onClick={() => {
-                  nextOff.current.add(ep);
-                  setNext(null);
-                }}
-              >
-                <IconClose />
-              </button>
-            )}
-          </span>
-        )}
-      </div>
+          )}
+        </span>
+      )}
+    </div>
   ) : null;
   const ctlStyle = ctl ? ({ '--hp-ctl-ms': `${ctl.ms}ms`, '--hp-ctl-ease': ctl.ease } as CSSProperties) : undefined;
 
@@ -724,241 +833,326 @@ export function WatchBlock(p: WatchBlockProps) {
       onPointerLeave={holdOff}
       style={{ '--hp-menu-a': String((p.prefs.menuLevel ?? DEFAULT_MENU_LEVEL) / 100) } as CSSProperties}
     >
-    {ambient && !p.renderFrame && (
-      <canvas
-        ref={setGlowEl}
-        className="hp-watch__glow"
-        aria-hidden="true"
-        style={
-          {
-            '--hp-glow': String((p.prefs.ambientLevel ?? DEFAULT_AMBIENT_LEVEL) / 100),
-            '--hp-glow-b': String((p.prefs.ambientBright ?? DEFAULT_AMBIENT_BRIGHT) / 100),
-          } as CSSProperties
-        }
-      />
-    )}
-    <div ref={frameRef} className={`hp-watch__frame hp-watch__frame--${player.kind}`}>
-      {p.renderFrame ? (
-        p.renderFrame(player, ep)
-      ) : (
-        <PlayerFrame
-          key={`${player.id}:${frameEp}`}
-          player={player}
-          ep={frameEp}
-          startAt={startAt}
-          onTime={(t, d) => {
-            // Почали дивитися — більше не перескакуємо самі на «першу непереглянуту» (інакше при заліку серії
-            // на початку ендингу блок перемикав на наступну посеред ендингу).
-            if (t > 3) picked.current = true;
-            moved(t);
-            p.onTime?.(ep, t, d);
-            const tt = Math.floor(t);
-            posStore.set({ ep, t: tt, d });
-            const next = skipAt(mkRef.current, tt);
-            setSkip((x) =>
-              x?.ep === ep && x.kind === next?.kind && x.seg.s === next.seg.s && x.seg.e === next.seg.e ? x : next ? { ...next, ep } : null,
-            );
-            // «Наступна серія»: від порогу зарахування; перемотали назад нижче порогу — відлік спочатку.
-            const thr = edRef.current;
-            let nx: { ep: number; left: number | null } | null = null;
-            if (thr && thr.ep === ep && tt >= thr.next && canNextRef.current(ep) && !nextOff.current.has(ep)) {
-              let left: number | null = null;
-              if (p.prefs.nextCountdown && thr.auto) {
-                const t0 = nextT0.current.get(ep) ?? tt;
-                nextT0.current.set(ep, t0);
-                left = Math.max(0, NEXT_COUNTDOWN - (tt - t0));
-                if (left === 0 && !nextFired.current.has(ep)) {
-                  nextFired.current.add(ep);
-                  setTimeout(() => goEpRef.current(ep + 1));
-                }
-              }
-              nx = { ep, left };
-            } else if (thr && thr.ep === ep && tt < thr.next) {
-              nextT0.current.delete(ep);
-              nextFired.current.delete(ep);
-            }
-            setNext((x) => (x?.ep === nx?.ep && x?.left === nx?.left ? x : nx));
-            setSeason(thr && thr.ep === ep && tt >= thr.next && seasonRef.current(ep) ? ep : 0);
-          }}
-          onSegs={(m) => p.onSegs?.(ep, m)}
-          seekRef={seekRef}
-          onHotkey={(key) => hotkeyRef.current(key)}
-          onActive={(on) => {
-            if (on) holdOff(); // справжній рух у самому плеєрі — він уже сам бачить мишу
-            else holdIfOurs();
-            wakeTools(on);
-          }}
-          onCtl={(on, ms, ease) => setCtl((x) => (x && x.on === on && x.ms === ms && x.ease === ease ? x : { on, ms, ease }))}
-          watchUi={overOn && player.kind !== 'fenix'}
-          onUi={(px) => {
-            // Кадр може бути нижче/вище за низ блоку (Moon «Під кадром») — рахуємо від низу блоку.
-            const f = frameRef.current?.querySelector('iframe');
-            const v = viewRef.current;
-            const off = f && v ? Math.round(v.getBoundingClientRect().bottom - f.getBoundingClientRect().bottom) : 0;
-            const b = px > 0 ? px + off + 12 : Math.max(off, 0) + 16;
-            setUiB((x) => (x === b ? x : b));
-          }}
-          countAt={frameEp === ep && ed && !ed.own ? ed.at : null}
-          barSegs={frameEp === ep && mk ? (['op', 'ed'] as const).flatMap((k) => (mk.m[k] && mk.m[k]!.src !== 'player' ? [[k, Math.round(mk.m[k]!.s), Math.round(mk.m[k]!.e)] as BarSeg] : [])) : []}
-          onEnded={() => {
-            const cur = ep;
-            p.onEnded?.(cur);
-            if (!p.prefs.autoNext || cur >= count || !teamHas(cur + 1)) return;
-            if (player.kind !== 'fenix' || !has(cur + 1)) return goEp(cur + 1);
-            // Fenix може й сам перейти на наступну (episode_change) — тоді не перезавантажуємо.
-            const at = Date.now();
-            setTimeout(() => {
-              if (selfSwitch.current < at) goEpRef.current(cur + 1);
-            }, 3000);
-          }}
-          onEpisode={playerEp}
-          glow={ambient ? glowEl : null}
-          devices={!!p.prefs.devices}
+      {ambient && !p.renderFrame && (
+        <canvas
+          ref={setGlowEl}
+          className="hp-watch__glow"
+          aria-hidden="true"
+          style={
+            {
+              '--hp-glow': String((p.prefs.ambientLevel ?? DEFAULT_AMBIENT_LEVEL) / 100),
+              '--hp-glow-b': String((p.prefs.ambientBright ?? DEFAULT_AMBIENT_BRIGHT) / 100),
+            } as CSSProperties
+          }
         />
       )}
-    </div>
-    <Leaving ms={220}>{overDiv}</Leaving>
-    {/*
+      <div ref={frameRef} className={`hp-watch__frame hp-watch__frame--${player.kind}`}>
+        {p.renderFrame ? (
+          p.renderFrame(player, ep)
+        ) : (
+          <PlayerFrame
+            key={`${player.id}:${frameEp}`}
+            player={player}
+            ep={frameEp}
+            startAt={startAt}
+            onTime={(t, d) => {
+              // Почали дивитися — більше не перескакуємо самі на «першу непереглянуту» (інакше при заліку серії
+              // на початку ендингу блок перемикав на наступну посеред ендингу).
+              if (t > 3) picked.current = true;
+              moved(t);
+              p.onTime?.(ep, t, d);
+              const tt = Math.floor(t);
+              posStore.set({ ep, t: tt, d });
+              const next = skipAt(mkRef.current, tt);
+              setSkip((x) =>
+                x?.ep === ep && x.kind === next?.kind && x.seg.s === next.seg.s && x.seg.e === next.seg.e
+                  ? x
+                  : next
+                    ? { ...next, ep }
+                    : null,
+              );
+              // «Наступна серія»: від порогу зарахування; перемотали назад нижче порогу — відлік спочатку.
+              const thr = edRef.current;
+              let nx: { ep: number; left: number | null } | null = null;
+              if (thr && thr.ep === ep && tt >= thr.next && canNextRef.current(ep) && !nextOff.current.has(ep)) {
+                let left: number | null = null;
+                if (p.prefs.nextCountdown && thr.auto) {
+                  const t0 = nextT0.current.get(ep) ?? tt;
+                  nextT0.current.set(ep, t0);
+                  left = Math.max(0, NEXT_COUNTDOWN - (tt - t0));
+                  if (left === 0 && !nextFired.current.has(ep)) {
+                    nextFired.current.add(ep);
+                    setTimeout(() => goEpRef.current(ep + 1));
+                  }
+                }
+                nx = { ep, left };
+              } else if (thr && thr.ep === ep && tt < thr.next) {
+                nextT0.current.delete(ep);
+                nextFired.current.delete(ep);
+              }
+              setNext((x) => (x?.ep === nx?.ep && x?.left === nx?.left ? x : nx));
+              setSeason(thr && thr.ep === ep && tt >= thr.next && seasonRef.current(ep) ? ep : 0);
+            }}
+            onSegs={(m) => p.onSegs?.(ep, m)}
+            seekRef={seekRef}
+            onHotkey={(key) => hotkeyRef.current(key)}
+            onActive={(on) => {
+              if (on)
+                holdOff(); // справжній рух у самому плеєрі — він уже сам бачить мишу
+              else holdIfOurs();
+              wakeTools(on);
+            }}
+            onCtl={(on, ms, ease) =>
+              setCtl((x) => (x && x.on === on && x.ms === ms && x.ease === ease ? x : { on, ms, ease }))
+            }
+            watchUi={overOn && player.kind !== 'fenix'}
+            onUi={(px) => {
+              // Кадр може бути нижче/вище за низ блоку (Moon «Під кадром») — рахуємо від низу блоку.
+              const f = frameRef.current?.querySelector('iframe');
+              const v = viewRef.current;
+              const off = f && v ? Math.round(v.getBoundingClientRect().bottom - f.getBoundingClientRect().bottom) : 0;
+              const b = px > 0 ? px + off + 12 : Math.max(off, 0) + 16;
+              setUiB((x) => (x === b ? x : b));
+            }}
+            countAt={frameEp === ep && ed && !ed.own ? ed.at : null}
+            barSegs={
+              frameEp === ep && mk
+                ? (['op', 'ed'] as const).flatMap((k) =>
+                    mk.m[k] && mk.m[k]!.src !== 'player'
+                      ? [[k, Math.round(mk.m[k]!.s), Math.round(mk.m[k]!.e)] as BarSeg]
+                      : [],
+                  )
+                : []
+            }
+            onEnded={() => {
+              const cur = ep;
+              p.onEnded?.(cur);
+              if (!p.prefs.autoNext || cur >= count || !teamHas(cur + 1)) return;
+              if (player.kind !== 'fenix' || !has(cur + 1)) return goEp(cur + 1);
+              // Fenix може й сам перейти на наступну (episode_change) — тоді не перезавантажуємо.
+              const at = Date.now();
+              setTimeout(() => {
+                if (selfSwitch.current < at) goEpRef.current(cur + 1);
+              }, 3000);
+            }}
+            onEpisode={playerEp}
+            glow={ambient ? glowEl : null}
+            devices={!!p.prefs.devices}
+          />
+        )}
+      </div>
+      <Leaving ms={220}>{overDiv}</Leaving>
+      {/*
       Ліворуч угорі поверх плеєра (MK 2026-11-26 13:33): «◀ Серія N ▶» і озвучка зі списком команд — щоб у повному екрані
       можна було гортати серії й міняти озвучку, і плеєр (MK 2026-11-26 15:41); рядка над плеєром і Dawn більше немає.
     */}
-    <div
-      className={cx('hp-watch__tools', 'hp-watch__tools--left', `hp-watch__tools--${player.kind}`, ((ctl ? ctl.on || hov : tools || still) || teamOpen || epOpen || playerOpen) && 'hp-watch__tools--on', ctl && 'hp-watch__tools--sync')}
-      style={ctlStyle}
-      onPointerEnter={() => {
-        toolsHover.current = true;
-        setHov(true);
-        wakeTools(true);
-      }}
-      onPointerLeave={() => {
-        toolsHover.current = false;
-        setHov(false);
-        wakeTools(true);
-      }}
-    >
-      <Button variant="ghost" size="sm" icon className="hp-watch__tool hp-watch__tool--arrow" aria-label="Попередня серія" title="Попередня серія" disabled={ep <= 1} onClick={() => goEp(ep - 1)}>
-        <IconLeft />
-      </Button>
-      <EpisodeMenu
-        ep={ep}
-        count={count}
-        episodes={p.episodes}
-        titles={p.epTitles}
-        kinds={p.epKinds}
-        teamHas={teamHas}
-        onPick={goEp}
-        onOpen={setEpOpen}
-        canUnwatch={p.canUnwatch}
-        onMark={p.onMark}
-        onUnwatch={p.onUnwatch}
-      />
-      <Button
-        variant="ghost"
-        size="sm"
-        icon
-        className="hp-watch__tool hp-watch__tool--arrow"
-        aria-label="Наступна серія"
-        title="Наступна серія (клавіша N у плеєрі)"
-        disabled={ep >= count || !teamHas(ep + 1)}
-        onClick={() => goEp(ep + 1)}
+      <div
+        className={cx(
+          'hp-watch__tools',
+          'hp-watch__tools--left',
+          `hp-watch__tools--${player.kind}`,
+          ((ctl ? ctl.on || hov : tools || still) || teamOpen || epOpen || playerOpen) && 'hp-watch__tools--on',
+          ctl && 'hp-watch__tools--sync',
+        )}
+        style={ctlStyle}
+        onPointerEnter={() => {
+          toolsHover.current = true;
+          setHov(true);
+          wakeTools(true);
+        }}
+        onPointerLeave={() => {
+          toolsHover.current = false;
+          setHov(false);
+          wakeTools(true);
+        }}
       >
-        <IconRight />
-      </Button>
-      {p.teams.length > 0 && (
-        <>
-          <span className="hp-watch__toolsep" aria-hidden="true" />
-          <Picker
-            className="hp-watch__toolteam"
-            triggerClass="hp-watch__tool hp-watch__tool--team"
-            label="Озвучка"
-            items={p.teams}
-            value={team}
-            keyOf={(t) => t.id}
-            trigger={
-              <>
-                <Avatar t={team} />
-                <span className="hp-ellipsis">{team.name}</span>
-              </>
-            }
-            item={(t, close) => (
-              <TeamLine
-                t={t}
-                full
-                cur={t.id === team.id ? player : undefined}
-                onPlayer={(x) => {
-                  close();
-                  if (t.id === team.id) {
-                    if (x.id !== player.id) pickPlayer(x);
-                    return;
-                  }
-                  startAt.current = 0;
-                  setTeamId(t.id);
-                  setPlayerId(x.id);
-                }}
-              />
-            )}
-            onOpen={setTeamOpen}
-            onPick={(t) => {
-              startAt.current = 0;
-              setTeamId(t.id);
-              setPlayerId(undefined);
-            }}
-          />
-        </>
-      )}
-      {/* Плеєр — на панелі, видно завжди (MK 2026-11-26 15:41: «я говорил плеер не прятать»; у ⚙ його більше немає). */}
-      <span className="hp-watch__toolsep" aria-hidden="true" />
-      <Picker
-        className="hp-watch__toolteam hp-watch__toolplayer"
-        triggerClass="hp-watch__tool hp-watch__tool--team"
-        label="Плеєр"
-        items={players}
-        value={player}
-        keyOf={(x) => x.id}
-        trigger={<span className="hp-ellipsis">{player.kind === 'custom' ? player.label : PLAYER_NAMES[player.kind]}</span>}
-        item={playerItem}
-        onOpen={setPlayerOpen}
-        onPick={(x) => x.id !== player.id && pickPlayer(x)}
-      />
-    </div>
-    {/* Кнопки блоку — панеллю поверх плеєра, справа вгорі (MK 2026-11-26 13:22); стиль — як у кнопок «Пропустити» (.hp-ob). */}
-    <div
-      className={cx('hp-watch__tools', `hp-watch__tools--${player.kind}`, ((ctl ? ctl.on || hov : tools || still) || menu || marksOpen) && 'hp-watch__tools--on', ctl && 'hp-watch__tools--sync')}
-      style={ctlStyle}
-      onPointerEnter={() => {
-        toolsHover.current = true;
-        setHov(true);
-        wakeTools(true);
-      }}
-      onPointerLeave={() => {
-        toolsHover.current = false;
-        setHov(false);
-        wakeTools(true);
-      }}
-    >
-        {mk && (mk.m.op || mk.m.ed) && <MarksTool key={ep} info={mk} onSeek={(sec) => seekRef.current?.(sec)} onOpen={setMarksOpen} />}
+        <Button
+          variant="ghost"
+          size="sm"
+          icon
+          className="hp-watch__tool hp-watch__tool--arrow"
+          aria-label="Попередня серія"
+          title="Попередня серія"
+          disabled={ep <= 1}
+          onClick={() => goEp(ep - 1)}
+        >
+          <IconLeft />
+        </Button>
+        <EpisodeMenu
+          ep={ep}
+          count={count}
+          episodes={p.episodes}
+          titles={p.epTitles}
+          kinds={p.epKinds}
+          teamHas={teamHas}
+          onPick={goEp}
+          onOpen={setEpOpen}
+          canUnwatch={p.canUnwatch}
+          onMark={p.onMark}
+          onUnwatch={p.onUnwatch}
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          icon
+          className="hp-watch__tool hp-watch__tool--arrow"
+          aria-label="Наступна серія"
+          title="Наступна серія (клавіша N у плеєрі)"
+          disabled={ep >= count || !teamHas(ep + 1)}
+          onClick={() => goEp(ep + 1)}
+        >
+          <IconRight />
+        </Button>
+        {p.teams.length > 0 && (
+          <>
+            <span className="hp-watch__toolsep" aria-hidden="true" />
+            <Picker
+              className="hp-watch__toolteam"
+              triggerClass="hp-watch__tool hp-watch__tool--team"
+              label="Озвучка"
+              items={p.teams}
+              value={team}
+              keyOf={(t) => t.id}
+              trigger={
+                <>
+                  <Avatar t={team} />
+                  <span className="hp-ellipsis">{team.name}</span>
+                </>
+              }
+              item={(t, close) => (
+                <TeamLine
+                  t={t}
+                  full
+                  cur={t.id === team.id ? player : undefined}
+                  onPlayer={(x) => {
+                    close();
+                    if (t.id === team.id) {
+                      if (x.id !== player.id) pickPlayer(x);
+                      return;
+                    }
+                    startAt.current = 0;
+                    setTeamId(t.id);
+                    setPlayerId(x.id);
+                  }}
+                />
+              )}
+              onOpen={setTeamOpen}
+              onPick={(t) => {
+                startAt.current = 0;
+                setTeamId(t.id);
+                setPlayerId(undefined);
+              }}
+            />
+          </>
+        )}
+        {/* Плеєр — на панелі, видно завжди (MK 2026-11-26 15:41: «я говорил плеер не прятать»; у ⚙ його більше немає). */}
+        <span className="hp-watch__toolsep" aria-hidden="true" />
+        <Picker
+          className="hp-watch__toolteam hp-watch__toolplayer"
+          triggerClass="hp-watch__tool hp-watch__tool--team"
+          label="Плеєр"
+          items={players}
+          value={player}
+          keyOf={(x) => x.id}
+          trigger={
+            <span className="hp-ellipsis">{player.kind === 'custom' ? player.label : PLAYER_NAMES[player.kind]}</span>
+          }
+          item={playerItem}
+          onOpen={setPlayerOpen}
+          onPick={(x) => x.id !== player.id && pickPlayer(x)}
+        />
+      </div>
+      {/* Кнопки блоку — панеллю поверх плеєра, справа вгорі (MK 2026-11-26 13:22); стиль — як у кнопок «Пропустити» (.hp-ob). */}
+      <div
+        className={cx(
+          'hp-watch__tools',
+          `hp-watch__tools--${player.kind}`,
+          ((ctl ? ctl.on || hov : tools || still) || menu || marksOpen) && 'hp-watch__tools--on',
+          ctl && 'hp-watch__tools--sync',
+        )}
+        style={ctlStyle}
+        onPointerEnter={() => {
+          toolsHover.current = true;
+          setHov(true);
+          wakeTools(true);
+        }}
+        onPointerLeave={() => {
+          toolsHover.current = false;
+          setHov(false);
+          wakeTools(true);
+        }}
+      >
+        {mk && (mk.m.op || mk.m.ed) && (
+          <MarksTool key={ep} info={mk} onSeek={(sec) => seekRef.current?.(sec)} onOpen={setMarksOpen} />
+        )}
         <div className="hp-select" ref={menuWrap}>
-          <Button variant="ghost" size="sm" icon className="hp-watch__tool" aria-label="Налаштування плеєра" title="Налаштування плеєра" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon
+            className="hp-watch__tool"
+            aria-label="Налаштування плеєра"
+            title="Налаштування плеєра"
+            aria-expanded={menu}
+            onClick={() => setMenu((m) => !m)}
+          >
             <IconSettings />
           </Button>
           {menu && (
             <div className="hp-popover hp-popover--end hp-watch__menu">
-              <SwitchRow label="Автоперехід" hint="Наступна серія після кінця поточної; вручну — клавіша N у плеєрі" checked={p.prefs.autoNext} onChange={(v) => p.onPrefs({ autoNext: v })} />
-              <SwitchRow label="Відлік на ендингу" hint={`Кнопка «Наступна серія» — і через ${NEXT_COUNTDOWN} с перехід сам`} checked={!!p.prefs.nextCountdown} onChange={(v) => p.onPrefs({ nextCountdown: v })} />
-              <SwitchRow label="Далі з «Дивлюсь»" hint="На останній серії без наступного сезону — інший тайтл з вашого списку на Hikka" checked={p.prefs.upNext !== false} onChange={(v) => p.onPrefs({ upNext: v })} />
-              <SwitchRow label="Відмічати в Hikka" hint="Серія зараховується, коли дійшли до ендингу" checked={p.prefs.hikkaSync} onChange={(v) => p.onPrefs({ hikkaSync: v })} />
-              <SwitchRow label="Мітки опенінгу й ендингу" hint="З плеєра, інакше приблизні з AniSkip" checked={marksOn} onChange={(v) => p.onPrefs({ marks: v })} />
+              <SwitchRow
+                label="Автоперехід"
+                hint="Наступна серія після кінця поточної; вручну — клавіша N у плеєрі"
+                checked={p.prefs.autoNext}
+                onChange={(v) => p.onPrefs({ autoNext: v })}
+              />
+              <SwitchRow
+                label="Відлік на ендингу"
+                hint={`Кнопка «Наступна серія» — і через ${NEXT_COUNTDOWN} с перехід сам`}
+                checked={!!p.prefs.nextCountdown}
+                onChange={(v) => p.onPrefs({ nextCountdown: v })}
+              />
+              <SwitchRow
+                label="Далі з «Дивлюсь»"
+                hint="На останній серії без наступного сезону — інший тайтл з вашого списку на Hikka"
+                checked={p.prefs.upNext !== false}
+                onChange={(v) => p.onPrefs({ upNext: v })}
+              />
+              <SwitchRow
+                label="Відмічати в Hikka"
+                hint="Серія зараховується, коли дійшли до ендингу"
+                checked={p.prefs.hikkaSync}
+                onChange={(v) => p.onPrefs({ hikkaSync: v })}
+              />
+              <SwitchRow
+                label="Мітки опенінгу й ендингу"
+                hint="З плеєра, інакше приблизні з AniSkip"
+                checked={marksOn}
+                onChange={(v) => p.onPrefs({ marks: v })}
+              />
               {marksOn && (
                 <>
-                  <SwitchRow label="Пропускати опенінг сам" hint="Вручну — кнопка над плеєром або клавіша S у плеєрі" checked={!!p.prefs.skipOp} onChange={(v) => p.onPrefs({ skipOp: v })} />
-                  <SwitchRow label="Пропускати ендинг сам" checked={!!p.prefs.skipEd} onChange={(v) => p.onPrefs({ skipEd: v })} />
+                  <SwitchRow
+                    label="Пропускати опенінг сам"
+                    hint="Вручну — кнопка над плеєром або клавіша S у плеєрі"
+                    checked={!!p.prefs.skipOp}
+                    onChange={(v) => p.onPrefs({ skipOp: v })}
+                  />
+                  <SwitchRow
+                    label="Пропускати ендинг сам"
+                    checked={!!p.prefs.skipEd}
+                    onChange={(v) => p.onPrefs({ skipEd: v })}
+                  />
                 </>
               )}
               <MenuOpacityField prefs={p.prefs} onPrefs={p.onPrefs} />
-              <SwitchRow label="Підсвітка" hint="Кольори з відео навколо плеєра" checked={ambient} onChange={(v) => p.onPrefs({ ambient: v })} />
-              {ambient && (
-                <AmbientFields prefs={p.prefs} onPrefs={p.onPrefs} />
-              )}
+              <SwitchRow
+                label="Підсвітка"
+                hint="Кольори з відео навколо плеєра"
+                checked={ambient}
+                onChange={(v) => p.onPrefs({ ambient: v })}
+              />
+              {ambient && <AmbientFields prefs={p.prefs} onPrefs={p.onPrefs} />}
             </div>
           )}
         </div>
@@ -981,14 +1175,24 @@ export function WatchBlock(p: WatchBlockProps) {
           className="hp-watch__tool hp-watch__wide"
           aria-pressed={effWide}
           aria-label={wide ? 'Звичайний розмір' : 'Ширше'}
-          title={moonWide ? 'Moon завжди ширше: у вузькому блоці його панель блимає' : wide ? 'Звичайний розмір' : 'Ширше'}
+          title={
+            moonWide ? 'Moon завжди ширше: у вузькому блоці його панель блимає' : wide ? 'Звичайний розмір' : 'Ширше'
+          }
           disabled={player.kind === 'moon' && !noWide}
           onClick={() => toggleWide(!wide)}
         >
           <IconTv />
         </Button>
         {effWide && effSize === 'screen' && (
-          <Button variant="ghost" size="sm" icon className="hp-watch__tool" aria-label="Вирівняти плеєр по екрану" title="Вирівняти плеєр по екрану" onClick={fitScreen}>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon
+            className="hp-watch__tool"
+            aria-label="Вирівняти плеєр по екрану"
+            title="Вирівняти плеєр по екрану"
+            onClick={fitScreen}
+          >
             <IconScan />
           </Button>
         )}
@@ -1021,7 +1225,7 @@ export function WatchBlock(p: WatchBlockProps) {
             {full ? <IconShrink /> : <IconExpand />}
           </Button>
         )}
-    </div>
+      </div>
     </div>
   );
   const stageCb = (el: HTMLElement | null) => {
@@ -1036,9 +1240,15 @@ export function WatchBlock(p: WatchBlockProps) {
 
   const rest = (
     <>
-
       <div className="hp-watch__nav">
-        <Button variant="secondary" size="md" icon aria-label="Попередня серія" disabled={ep <= 1} onClick={() => goEp(ep - 1)}>
+        <Button
+          variant="secondary"
+          size="md"
+          icon
+          aria-label="Попередня серія"
+          disabled={ep <= 1}
+          onClick={() => goEp(ep - 1)}
+        >
           <IconLeft />
         </Button>
         <div className="hp-watch__epname">
@@ -1056,17 +1266,32 @@ export function WatchBlock(p: WatchBlockProps) {
               <>
                 <IconEye /> Переглянуто
                 {p.canUnwatch?.(ep) ? (
-                  <Button variant="ghost" size="xs" className="hp-watch__undo" title={`Зняти відмітку з серії ${ep}`} onClick={() => p.onUnwatch?.(ep)}>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="hp-watch__undo"
+                    title={`Зняти відмітку з серії ${ep}`}
+                    onClick={() => p.onUnwatch?.(ep)}
+                  >
                     Скасувати
                   </Button>
                 ) : (
-                  <span title="Зарахована в списку Hikka. Щоб зняти — «−» у віджеті Hikka або «Відмічати в Hikka».">· у Hikka</span>
+                  <span title="Зарахована в списку Hikka. Щоб зняти — «−» у віджеті Hikka або «Відмічати в Hikka».">
+                    · у Hikka
+                  </span>
                 )}
               </>
             ) : null}
           </span>
         </div>
-        <Button variant="secondary" size="md" icon aria-label="Наступна серія" disabled={ep >= count || !teamHas(ep + 1)} onClick={() => goEp(ep + 1)}>
+        <Button
+          variant="secondary"
+          size="md"
+          icon
+          aria-label="Наступна серія"
+          disabled={ep >= count || !teamHas(ep + 1)}
+          onClick={() => goEp(ep + 1)}
+        >
           <IconRight />
         </Button>
         {h?.kind === 'count' && (
@@ -1075,7 +1300,13 @@ export function WatchBlock(p: WatchBlockProps) {
           </span>
         )}
         {h?.kind === 'connect' && (
-          <Button variant="ghost" size="sm" className="hp-watch__hikka" title="Увійти в Hikka з дозволом на список перегляду" onClick={h.onClick}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="hp-watch__hikka"
+            title="Увійти в Hikka з дозволом на список перегляду"
+            onClick={h.onClick}
+          >
             Відмічати в Hikka
           </Button>
         )}
@@ -1114,10 +1345,27 @@ export function WatchBlock(p: WatchBlockProps) {
               <div key={n} role="listitem" className={cx('hp-watch__cell', seen && 'hp-watch__cell--seen')}>
                 <button
                   type="button"
-                  className={cx(btn(on ? 'default' : 'secondary', 'md'), 'hp-watch__ep', seen && !on && 'hp-watch__ep--seen')}
+                  className={cx(
+                    btn(on ? 'default' : 'secondary', 'md'),
+                    'hp-watch__ep',
+                    seen && !on && 'hp-watch__ep--seen',
+                  )}
                   disabled={!teamHas(n)}
                   aria-current={on || undefined}
-                  title={epHint(n, p.epTitles?.[n], !teamHas(n) ? 'ще немає в цієї команди' : !has(n) ? `у плеєрі ${PLAYER_NAMES[playerFor(n)!.kind]}` : seen ? 'переглянуто' : s?.pos ? `${Math.round(s.pos * 100)}%` : '', p.epKinds?.[n])}
+                  title={epHint(
+                    n,
+                    p.epTitles?.[n],
+                    !teamHas(n)
+                      ? 'ще немає в цієї команди'
+                      : !has(n)
+                        ? `у плеєрі ${PLAYER_NAMES[playerFor(n)!.kind]}`
+                        : seen
+                          ? 'переглянуто'
+                          : s?.pos
+                            ? `${Math.round(s.pos * 100)}%`
+                            : '',
+                    p.epKinds?.[n],
+                  )}
                   onClick={() => goEp(n)}
                 >
                   {n}
@@ -1183,7 +1431,11 @@ export function WatchBlock(p: WatchBlockProps) {
   return (
     <section
       ref={stageCb}
-      className={cx('hp-section hp-watch hp-watch__stage', effWide && 'hp-watch__stage--wide', effSize !== 'grid' && `hp-watch__stage--${effSize}`)}
+      className={cx(
+        'hp-section hp-watch hp-watch__stage',
+        effWide && 'hp-watch__stage--wide',
+        effSize !== 'grid' && `hp-watch__stage--${effSize}`,
+      )}
     >
       {body}
     </section>
@@ -1237,4 +1489,3 @@ function skipAt(mk: MarksInfo | null, t: number): SkipState | null {
   }
   return null;
 }
-

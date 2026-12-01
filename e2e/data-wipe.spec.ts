@@ -36,7 +36,9 @@ test('перший захід — мітка ставиться, поперед�
   const page = await context.newPage();
   await page.goto(`https://hikka.io/anime/${SLUG}`);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('hikka-plus:alive'))).not.toBeNull();
-  await expect.poll(() => sw.evaluate(() => chrome.storage.local.get('hp:siteSeen').then((r) => r['hp:siteSeen']))).toBe(true);
+  await expect
+    .poll(() => sw.evaluate(() => chrome.storage.local.get('hp:siteSeen').then((r) => r['hp:siteSeen'])))
+    .toBe(true);
   await page.waitForTimeout(800);
   await expect(page.locator('hikka-plus-news .hp-wipe')).toHaveCount(0);
   expect(await wipe()).toBeNull();
@@ -74,9 +76,7 @@ test('вікно по іконці: та сама картка', async () => {
 });
 
 test('мітка пережила перезапуск (виняток додали) — попередження знімається', async () => {
-  await sw.evaluate(() =>
-    chrome.storage.local.set({ 'hp:wipe': { site: 1, at: Date.now() }, 'hp:alive': { s: 222 } }),
-  );
+  await sw.evaluate(() => chrome.storage.local.set({ 'hp:wipe': { site: 1, at: Date.now() }, 'hp:alive': { s: 222 } }));
   const page = await context.newPage();
   await page.goto(`https://hikka.io/anime/${SLUG}`);
   await page.evaluate(() => localStorage.setItem('hikka-plus:alive', '111'));

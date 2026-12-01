@@ -52,9 +52,7 @@ export const novelHub: ReadSource = {
   async search(query) {
     const q = query.trim();
     if (!q) return [];
-    const res = await getJson<{ works: NWork[] }>(
-      `${SITE}/api/works?page=1&limit=20&search=${encodeURIComponent(q)}`,
-    );
+    const res = await getJson<{ works: NWork[] }>(`${SITE}/api/works?page=1&limit=20&search=${encodeURIComponent(q)}`);
     return res.works.filter((w) => w.type === 'book' && !isAdult(w)).map(toRemote);
   },
 

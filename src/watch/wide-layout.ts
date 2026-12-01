@@ -77,7 +77,8 @@ export function useWideLayout(
 
     const pageTop = (el: Element) => el.getBoundingClientRect().top + window.scrollY;
     const pageBottom = (el: Element) => el.getBoundingClientRect().bottom + window.scrollY;
-    const shown = (el: Element) => !(el instanceof HTMLElement) || (el.offsetParent !== null && el.getBoundingClientRect().height > 0);
+    const shown = (el: Element) =>
+      !(el instanceof HTMLElement) || (el.offsetParent !== null && el.getBoundingClientRect().height > 0);
     const gapFor = (col: Element) => {
       let gap = gaps.get(col);
       if (!gap) {
@@ -128,7 +129,8 @@ export function useWideLayout(
       const H = Math.round(stage.getBoundingClientRect().height);
 
       // Рідне місце блоку — одразу під описом.
-      const slotTop = desc && desc.parentElement === center ? pageBottom(desc) + cGap : center ? pageTop(center) : pageTop(grid);
+      const slotTop =
+        desc && desc.parentElement === center ? pageBottom(desc) + cGap : center ? pageTop(center) : pageTop(grid);
 
       // Для кожної бічної колонки: дитина, що перетинає верх плеєра, і де вставити відступ.
       const plans: { col: Element; before: Element | null; prevBottom: number }[] = [];
@@ -177,7 +179,8 @@ export function useWideLayout(
         }
         const gap = gapFor(center);
         const next = after ? after.nextSibling : center.firstChild;
-        if (gap.parentNode !== center || (gap !== next && gap.previousElementSibling !== after)) center.insertBefore(gap, next);
+        if (gap.parentNode !== center || (gap !== next && gap.previousElementSibling !== after))
+          center.insertBefore(gap, next);
         setH(gap, Math.max(0, Math.round(top + H - (y + cGap))));
       }
 
@@ -201,7 +204,12 @@ export function useWideLayout(
     ro.observe(stage);
     const mo = new MutationObserver((recs) => {
       // Свої зміни (відступи) не рахуємо — лише перебудову колонок самою Hikka.
-      if (recs.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => !OWN.has((n as Element).tagName?.toLowerCase() ?? '')))) schedule();
+      if (
+        recs.some((r) =>
+          [...r.addedNodes, ...r.removedNodes].some((n) => !OWN.has((n as Element).tagName?.toLowerCase() ?? '')),
+        )
+      )
+        schedule();
     });
     for (const sel of [...SIDES.map((x) => x.sel), '#content-center']) {
       const col = document.querySelector(sel);

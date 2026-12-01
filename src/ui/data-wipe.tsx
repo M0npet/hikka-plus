@@ -43,16 +43,17 @@ function WipeBody({ w }: { w: Wipe }) {
       {FIREFOX ? (
         <ol className="hp-news__list hp-wipe__steps">
           <li className="hp-small">
-            Найшвидше (LibreWolf): на hikka.io натисніть щит ліворуч від адреси й увімкніть «завжди зберігати куки й дані» для
-            цього сайту.
+            Найшвидше (LibreWolf): на hikka.io натисніть щит ліворуч від адреси й увімкніть «завжди зберігати куки й
+            дані» для цього сайту.
           </li>
           <li className="hp-small">
-            Або: Налаштування → Приватність і захист → Куки та дані сайтів → Керувати винятками → вставте {SITE} → Дозволити →
-            Зберегти зміни.
+            Або: Налаштування → Приватність і захист → Куки та дані сайтів → Керувати винятками → вставте {SITE} →
+            Дозволити → Зберегти зміни.
           </li>
           {w.ext ? (
             <li className="hp-small">
-              Якщо налаштування Hikka Plus скидаються й далі — вимкніть там само видалення куків і даних сайтів при закритті.
+              Якщо налаштування Hikka Plus скидаються й далі — вимкніть там само видалення куків і даних сайтів при
+              закритті.
             </li>
           ) : null}
         </ol>
@@ -84,7 +85,13 @@ export function WipeToast() {
     <div className="hp-news-toast hp-wipe" role="status">
       <div className="hp-news-toast__head">
         <span className="hp-grow">{wipeTitle(w)}</span>
-        <button type="button" className="hp-news-toast__x" aria-label="Закрити" title="Закрити" onClick={() => void hideWipe()}>
+        <button
+          type="button"
+          className="hp-news-toast__x"
+          aria-label="Закрити"
+          title="Закрити"
+          onClick={() => void hideWipe()}
+        >
           <IconClose />
         </button>
       </div>

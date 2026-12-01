@@ -39,7 +39,11 @@ export type LightsMsg = { type: 'hp-lights'; frame?: Frame; stop?: true };
 
 /** Хост із поля вводу: «192.168.1.50» або «http://wled.local/» → «192.168.1.50» / «wled.local». null — не схоже на хост. */
 export function cleanHost(raw: string): string | null {
-  const s = raw.trim().replace(/^[a-z]+:\/\//i, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '');
+  const s = raw
+    .trim()
+    .replace(/^[a-z]+:\/\//i, '')
+    .replace(/[/?#].*$/, '')
+    .replace(/:\d+$/, '');
   return /^[a-z0-9.-]+$/i.test(s) && s.length <= 253 ? s.toLowerCase() : null;
 }
 

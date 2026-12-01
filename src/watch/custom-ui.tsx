@@ -39,7 +39,13 @@ async function savePlayers(slug: string, fn: (l: TitlePlayer[]) => TitlePlayer[]
 
 export function AddPlayerButton(p: { open: boolean; onToggle: () => void }) {
   return (
-    <button type="button" className={btn('ghost', 'sm')} aria-expanded={p.open} onClick={p.onToggle} title="Додати свій плеєр для цього аніме">
+    <button
+      type="button"
+      className={btn('ghost', 'sm')}
+      aria-expanded={p.open}
+      onClick={p.onToggle}
+      title="Додати свій плеєр для цього аніме"
+    >
       {p.open ? 'Закрити' : '+ Свій плеєр'}
     </button>
   );
@@ -69,7 +75,13 @@ export function TitlePlayersPanel({ slug, onClose }: { slug: string; onClose: ()
   const save = async () => {
     if (!name.trim()) return setErr('Вкажіть назву (напр. команду озвучки).');
     if (!count) return setErr('Немає жодного посилання https://… на серію.');
-    const t: TitlePlayer = { id: edit?.id ?? newId('t'), name: name.trim().slice(0, 60), lines: lines.trim().slice(0, 20_000), sub: sub || undefined, open: open || undefined };
+    const t: TitlePlayer = {
+      id: edit?.id ?? newId('t'),
+      name: name.trim().slice(0, 60),
+      lines: lines.trim().slice(0, 20_000),
+      sub: sub || undefined,
+      open: open || undefined,
+    };
     await savePlayers(slug, (l) => (edit ? l.map((x) => (x.id === edit.id ? t : x)) : [...l, t]));
     reset(null);
   };
@@ -87,7 +99,11 @@ export function TitlePlayersPanel({ slug, onClose }: { slug: string; onClose: ()
               <Button variant="ghost" size="sm" onClick={() => reset(t)}>
                 Змінити
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => void savePlayers(slug, (l) => l.filter((x) => x.id !== t.id))}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void savePlayers(slug, (l) => l.filter((x) => x.id !== t.id))}
+              >
                 Видалити
               </Button>
             </li>
@@ -95,20 +111,36 @@ export function TitlePlayersPanel({ slug, onClose }: { slug: string; onClose: ()
         </ul>
       )}
       <div className="hp-custom__form">
-        <input className="hp-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Назва (команда озвучки)" maxLength={60} />
+        <input
+          className="hp-input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Назва (команда озвучки)"
+          maxLength={60}
+        />
         <textarea
           className="hp-input hp-textarea"
           value={lines}
           onChange={(e) => setLines(e.target.value)}
           spellCheck={false}
-          placeholder={'Посилання на серії — по одному в рядку:\nhttps://site/player/1\nhttps://site/player/2\n\nабо з номером: «12 https://…»\nабо один шаблон: https://site/embed/{ep}\nабо одне посилання на канал / чат / гілку Telegram,\nде серії йдуть підряд: https://t.me/канал'}
+          placeholder={
+            'Посилання на серії — по одному в рядку:\nhttps://site/player/1\nhttps://site/player/2\n\nабо з номером: «12 https://…»\nабо один шаблон: https://site/embed/{ep}\nабо одне посилання на канал / чат / гілку Telegram,\nде серії йдуть підряд: https://t.me/канал'
+          }
         />
         <p className="hp-xs hp-muted">
-          {count ? `Серій: ${parsed.whole ? 'усі — в Telegram' : parsed.template ? 'за шаблоном' : parsed.eps.size}. ` : ''}Посилання на Ashdi, Moon чи Fenix працюють як звичайні плеєри (позиція, мітки, підсвітка); інші сайти — як є,
+          {count
+            ? `Серій: ${parsed.whole ? 'усі — в Telegram' : parsed.template ? 'за шаблоном' : parsed.eps.size}. `
+            : ''}
+          Посилання на Ashdi, Moon чи Fenix працюють як звичайні плеєри (позиція, мітки, підсвітка); інші сайти — як є,
           серії відмічайте глазком у сітці. Пости Telegram відкриваються в Telegram.
         </p>
         <SwitchRow label="Субтитри" checked={sub} onChange={setSub} />
-        <SwitchRow label="Відкривати в новій вкладці" hint="Якщо сайт не показується всередині сторінки" checked={open} onChange={setOpen} />
+        <SwitchRow
+          label="Відкривати в новій вкладці"
+          hint="Якщо сайт не показується всередині сторінки"
+          checked={open}
+          onChange={setOpen}
+        />
         {err && <p className="hp-small hp-custom__err">{err}</p>}
         <div className="hp-custom__actions">
           <Button size="sm" onClick={() => void save()}>

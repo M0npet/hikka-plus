@@ -18,8 +18,20 @@ import {
 import { getSource, sourcesFor } from '../sources/registry';
 import { autoBind, knownMiss, MATCH_VERSION, withNear } from './auto-bind';
 import { trySiteRead, watchSiteRead } from './site-read';
-import { renumberByVolume, type Chapter, type ContentFormat, type ReadSource, type RemoteTitle } from '../sources/types';
-import { loadRemoteRead, lowerHikkaChapters, queueHikkaChapters, resetRemoteRead, retryHikkaChapters } from './hikka-sync';
+import {
+  renumberByVolume,
+  type Chapter,
+  type ContentFormat,
+  type ReadSource,
+  type RemoteTitle,
+} from '../sources/types';
+import {
+  loadRemoteRead,
+  lowerHikkaChapters,
+  queueHikkaChapters,
+  resetRemoteRead,
+  retryHikkaChapters,
+} from './hikka-sync';
 import { HIKKA_LIST_EVENT } from '../core/bridge';
 import { noteReleased, summarize } from '../cards/released';
 import { hikkaPos, keyAtPos, prologueOf } from '../core/hikka-scale';
@@ -123,16 +135,21 @@ titleStore.subscribe(() => {
   if (digest === chapsDigest) return;
   chapsDigest = digest;
   const name = s.hikka.title_ua || s.hikka.title_en || s.hikka.title_original || s.page.slug;
-  void noteChapSeen(s.page.kind, s.page.slug, { name, s: src.id, sn: src.name, id: st.remote.id, t: team, n: summarize(st.chapters, team).n });
+  void noteChapSeen(s.page.kind, s.page.slug, {
+    name,
+    s: src.id,
+    sn: src.name,
+    id: st.remote.id,
+    t: team,
+    n: summarize(st.chapters, team).n,
+  });
 });
 export const useReaderRequest = () => useSyncExternalStore(readerStore.subscribe, readerStore.get);
 
 // ---------- Похідні значення ----------
 
-export const activeSource = (s: TitleState): ReadSource | undefined =>
-  s.activeId ? getSource(s.activeId) : undefined;
-export const activeState = (s: TitleState): SourceState | undefined =>
-  s.activeId ? s.sources[s.activeId] : undefined;
+export const activeSource = (s: TitleState): ReadSource | undefined => (s.activeId ? getSource(s.activeId) : undefined);
+export const activeState = (s: TitleState): SourceState | undefined => (s.activeId ? s.sources[s.activeId] : undefined);
 export const activeTeam = (s: TitleState) => (s.activeId ? (s.teams[s.activeId] ?? '') : '');
 
 /** Розділи активного джерела з урахуванням обраної команди. */
@@ -161,7 +178,8 @@ export function teamCounts(list: Chapter[]): Map<string, number> {
 export function overallStatus(s: TitleState): 'loading' | 'ready' | 'not-found' | 'error' {
   if (s.hikkaError) return 'error';
   const act = activeState(s);
-  if (act && act.status !== 'not-found') return act.status === 'ready' ? 'ready' : act.status === 'error' ? 'error' : 'loading';
+  if (act && act.status !== 'not-found')
+    return act.status === 'ready' ? 'ready' : act.status === 'error' ? 'error' : 'loading';
   const all = Object.values(s.sources);
   if (!s.hikka || all.some((x) => x.status === 'searching' || x.status === 'loading')) return 'loading';
   return 'not-found';
@@ -201,8 +219,7 @@ export function continueTarget(s: TitleState): Chapter | null {
   if (!first) return null;
   const last = s.progress.last;
   if (last) {
-    const cur =
-      list.find((c) => c.id === last.chapterId) ?? list.find((c) => chapterKey(c.number) === last.key);
+    const cur = list.find((c) => c.id === last.chapterId) ?? list.find((c) => chapterKey(c.number) === last.key);
     if (cur) {
       if (!s.progress.chapters[last.key]?.read) return cur;
       return neighbor(list, cur, 1) ?? cur;
@@ -212,7 +229,6 @@ export function continueTarget(s: TitleState): Chapter | null {
 }
 
 // ---------- Завантаження ----------
-
 
 let loadToken = 0;
 let unwatch: (() => void) | null = null;
@@ -239,7 +255,15 @@ const setSource = (token: number, id: string, p: Partial<SourceState>) =>
   }));
 
 async function loadChapters(token: number, source: ReadSource, remote: RemoteTitle, manual: boolean) {
-  setSource(token, source.id, { status: 'loading', remote, manual, chapters: [], error: undefined, near: undefined, partial: undefined });
+  setSource(token, source.id, {
+    status: 'loading',
+    remote,
+    manual,
+    chapters: [],
+    error: undefined,
+    near: undefined,
+    partial: undefined,
+  });
   try {
     const chapters = renumberByVolume(await source.getChapters(remote.id));
     setSource(token, source.id, { status: 'ready', chapters });
@@ -253,7 +277,15 @@ const cheapLatest = (src: ReadSource) => !!src.getLatest && !src.latestIsFull;
 
 /** Неактивне джерело: лише найновіші розділи — число на плашці й «Продовжити на …» без повного списку. */
 async function loadLatest(token: number, source: ReadSource, remote: RemoteTitle, manual: boolean) {
-  setSource(token, source.id, { status: 'loading', remote, manual, chapters: [], error: undefined, near: undefined, partial: undefined });
+  setSource(token, source.id, {
+    status: 'loading',
+    remote,
+    manual,
+    chapters: [],
+    error: undefined,
+    near: undefined,
+    partial: undefined,
+  });
   try {
     const chapters = await source.getLatest!(remote.id);
     setSource(token, source.id, { status: 'ready', chapters, partial: true });
@@ -350,9 +382,10 @@ export async function loadTitle(page: TitlePage) {
     // Нові прочитані розділи → лічильник у списку Hikka.
     const newly = maxReadNumber(progress, prev.progress, scaleOf(prev));
     // Спершу — «+1» віджета Hikka на сторінці (як для аніме, без нашого входу); не вийшло — наш вхід (OAuth).
-    if (newly > 0) void trySiteRead(kind, slug, newly).then((ok) => {
-      if (!ok) void queueHikkaChapters(kind, slug, newly, prev.hikka?.chapters ?? null);
-    });
+    if (newly > 0)
+      void trySiteRead(kind, slug, newly).then((ok) => {
+        if (!ok) void queueHikkaChapters(kind, slug, newly, prev.hikka?.chapters ?? null);
+      });
     patch(token, (s) => ({ ...s, progress }));
   });
   watchSiteRead();
@@ -386,7 +419,11 @@ export async function loadTitle(page: TitlePage) {
       // «Не знайдено» записане старішим автопідбором (до «Схоже» / запасних запитів) — шукаємо знову.
       if (knownMiss(binding, source.id)) {
         const near = binding.near?.[source.id];
-        setSource(token, source.id, { status: 'not-found', chapters: [], near: near ? linkToRemote(near, kind) : undefined });
+        setSource(token, source.id, {
+          status: 'not-found',
+          chapters: [],
+          near: near ? linkToRemote(near, kind) : undefined,
+        });
         pickActive(token);
         return;
       }

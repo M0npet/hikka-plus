@@ -34,7 +34,16 @@
   display: block;
   color: var(--hp-fg);
   /* Шрифт сайту (Geist); @font-face сторінки діє і в Shadow DOM. */
-  font-family: var(--font-geist, 'Geist Variable', Geist, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);
+  font-family: var(
+    --font-geist,
+    'Geist Variable',
+    Geist,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif
+  );
   font-size: 16px;
   line-height: 1.5;
 }
@@ -157,7 +166,11 @@ select {
   text-decoration: none;
   cursor: pointer;
   outline: none;
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 .hp-btn:focus-visible {
   border-color: var(--hp-ring);
@@ -335,7 +348,10 @@ select {
   line-height: 20px;
   text-align: left;
   outline: none;
-  transition: color 0.15s, box-shadow 0.15s, background-color 0.15s;
+  transition:
+    color 0.15s,
+    box-shadow 0.15s,
+    background-color 0.15s;
 }
 .hp-input--lg {
   height: 48px;
@@ -395,7 +411,9 @@ select {
   border-radius: var(--hp-r-lg);
   background: var(--hp-popover);
   color: var(--hp-fg);
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 0.1),
+    0 2px 4px -2px rgb(0 0 0 / 0.1);
   scrollbar-width: thin;
   animation: hp-pop 0.15s ease-out;
 }
@@ -478,7 +496,9 @@ select {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s, background-color 0.15s;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
 }
 @media (hover: hover) {
   .hp-tabs__item:hover {
@@ -606,7 +626,9 @@ select {
   line-height: 20px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
 /* Запас під затухання — лише коли ряд прокручується, інакше «Ще N» стоїть одразу після плашок. */
 .hp-chips--over .hp-chip:last-child {
@@ -657,7 +679,9 @@ select {
   background: var(--hp-sw-off);
   cursor: pointer;
   outline: none;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
 }
 .hp-switch::after {
   /* Більша зона натискання, як у Hikka. */
@@ -679,7 +703,9 @@ select {
   height: 16px;
   border-radius: 999px;
   background: var(--hp-thumb-off);
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 0.1),
+    0 2px 4px -2px rgb(0 0 0 / 0.1);
   pointer-events: none;
   transition: transform 0.15s;
 }
@@ -1156,7 +1182,9 @@ select {
   transform: translateX(-50%);
   border: 1px solid var(--hp-border);
   border-radius: calc(var(--hp-r-lg) + 4px);
-  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2), 0 4px 6px -4px rgb(0 0 0 / 0.2);
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.2),
+    0 4px 6px -4px rgb(0 0 0 / 0.2);
 }
 .hp-bars-hidden .hp-bar--top {
   transform: translateY(-100%);
@@ -1205,7 +1233,9 @@ select {
   display: flex;
   flex-direction: column;
   background: var(--hp-bg);
-  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3), 0 4px 6px -4px rgb(0 0 0 / 0.3);
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.3),
+    0 4px 6px -4px rgb(0 0 0 / 0.3);
   animation: hp-slide-r 0.2s ease-out;
 }
 /* Панель лежить на фоні сторінки (чорному), а не на картці — рамка полів тут губиться, тож світліша. */
@@ -1437,9 +1467,16 @@ select {
   animation: hp-zones 2.2s ease forwards;
 }
 @keyframes hp-zones {
-  0% { opacity: 0; }
-  10%, 75% { opacity: 1; }
-  100% { opacity: 0; }
+  0% {
+    opacity: 0;
+  }
+  10%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 .hp-zones__c--prev {
   background: rgb(255 170 60 / 0.42);
@@ -1645,7 +1682,10 @@ select {
 button.hp-watch__pl {
   cursor: pointer;
   line-height: 20px;
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
 }
 .hp-watch__pl--on {
   border-color: var(--hp-primary);
@@ -1808,7 +1848,9 @@ button.hp-watch__pl {
 }
 /* «Ширше» на ширину сітки: збоку підсвітка не далі краю вікна (--hp-room з wide-layout.ts), інакше на вікні ~1280
    canvas (125 % ширини) виходить за вікно — горизонтальна прокрутка. Немає місця — світить лише згори/знизу. */
-.hp-watch__stage--wide:not(.hp-watch__stage--window):not(.hp-watch__stage--screen) .hp-watch__view:not(:fullscreen) > .hp-watch__glow {
+.hp-watch__stage--wide:not(.hp-watch__stage--window):not(.hp-watch__stage--screen)
+  .hp-watch__view:not(:fullscreen)
+  > .hp-watch__glow {
   left: calc(-1 * min(12.5%, var(--hp-room, 12.5%)));
   width: calc(100% + 2 * min(12.5%, var(--hp-room, 12.5%)));
 }

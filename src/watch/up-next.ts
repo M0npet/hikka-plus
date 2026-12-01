@@ -12,7 +12,14 @@ export type UpNext = { slug: string; title: [string, string, string]; ep: number
 
 type Row = {
   episodes?: unknown;
-  anime?: { slug?: unknown; title_ua?: unknown; title_en?: unknown; title_ja?: unknown; episodes_released?: unknown; episodes_total?: unknown };
+  anime?: {
+    slug?: unknown;
+    title_ua?: unknown;
+    title_en?: unknown;
+    title_ja?: unknown;
+    episodes_released?: unknown;
+    episodes_total?: unknown;
+  };
 };
 
 const TTL_MS = 10 * 60_000;

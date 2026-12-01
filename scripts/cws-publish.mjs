@@ -56,7 +56,10 @@ async function token() {
   const res = await fetch(aud, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${body}.${sig}` }),
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: `${head}.${body}.${sig}`,
+    }),
   });
   const j = await res.json().catch(() => ({}));
   if (!res.ok || !j.access_token) die(`Токен Google: ${res.status} ${JSON.stringify(j)}`);
@@ -82,10 +85,17 @@ const BUSY = /pending|in review|under review|review in progress|ITEM_NOT_UPDATAB
 const auth = await token();
 console.log(`Chrome Web Store: ${ITEM}, видавець ${PUB}`);
 
-const up = await call(UPLOAD, auth, { method: 'POST', body: readFileSync(ZIP), headers: { 'Content-Type': 'application/zip' } });
+const up = await call(UPLOAD, auth, {
+  method: 'POST',
+  body: readFileSync(ZIP),
+  headers: { 'Content-Type': 'application/zip' },
+});
 console.log(`upload: ${up.status} ${up.text}`);
 if (!up.ok) {
-  if (BUSY.test(up.text)) warn(`CWS не прийняв новий пакет — попередня версія ще на перевірці. Завантажте ${ZIP} пізніше вручну або перезапустіть цей крок.`);
+  if (BUSY.test(up.text))
+    warn(
+      `CWS не прийняв новий пакет — попередня версія ще на перевірці. Завантажте ${ZIP} пізніше вручну або перезапустіть цей крок.`,
+    );
   die('Завантаження в Chrome Web Store не вдалося');
 }
 let state = up.json.uploadState;
@@ -97,16 +107,25 @@ for (let i = 0; state === 'IN_PROGRESS' && i < 24; i++) {
 }
 if (state && state !== 'SUCCEEDED') die(`Пакет не прийнято: ${state}`);
 
-const pub = await call(`${API}:publish`, auth, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+const pub = await call(`${API}:publish`, auth, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: '{}',
+});
 console.log(`publish: ${pub.status} ${pub.text}`);
 if (!pub.ok) {
-  if (BUSY.test(pub.text)) warn('Пакет завантажено, але відправити на перевірку зараз не можна (попередня версія ще на перевірці) — натисніть «Submit for review» в Developer Dashboard пізніше.');
+  if (BUSY.test(pub.text))
+    warn(
+      'Пакет завантажено, але відправити на перевірку зараз не можна (попередня версія ще на перевірці) — натисніть «Submit for review» в Developer Dashboard пізніше.',
+    );
   // Що бачить сам магазин (стан чернетки й опублікованої версії) — для розбору причини.
   const st = await call(`${API}:fetchStatus`, auth).catch(() => null);
   if (st) console.log(`fetchStatus: ${st.status} ${st.text}`);
   if (/INVALID_ITEM_METADATA/.test(pub.text))
     // 0.7.4 (2026-12-01): API відмовив, а кнопка в Dashboard відправила без жодних зауважень — тож лише попередження.
-    warn(`Пакет ${process.env.GITHUB_REF_NAME || ''} завантажено в чернетку, але API не відправив на перевірку (INVALID_ITEM_METADATA) — натисніть «Submit for review» у Developer Dashboard.`);
+    warn(
+      `Пакет ${process.env.GITHUB_REF_NAME || ''} завантажено в чернетку, але API не відправив на перевірку (INVALID_ITEM_METADATA) — натисніть «Submit for review» у Developer Dashboard.`,
+    );
   die('Відправка на перевірку не вдалася');
 }
 console.log('Відправлено на перевірку Chrome Web Store — опублікується після схвалення.');

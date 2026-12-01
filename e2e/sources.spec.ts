@@ -30,9 +30,21 @@ test.beforeAll(async () => {
   await context.route(/api\.zenko\.online\//, (route) => {
     const u = new URL(route.request().url());
     const json = (body: unknown, status = 200) =>
-      route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+      route.fulfill({
+        status,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify(body),
+      });
     if (u.pathname === `/titles/${ZENKO_ID}/chapters`)
-      return json(Array.from({ length: ZENKO_CHAPTERS }, (_, i) => ({ id: 500 + i, name: `1${SEP}${i + 1}${SEP}`, titleId: Number(ZENKO_ID), isPublished: true })));
+      return json(
+        Array.from({ length: ZENKO_CHAPTERS }, (_, i) => ({
+          id: 500 + i,
+          name: `1${SEP}${i + 1}${SEP}`,
+          titleId: Number(ZENKO_ID),
+          isPublished: true,
+        })),
+      );
     return json({ error: 'not found' }, 404);
   });
   const sw = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
@@ -58,7 +70,8 @@ test.afterAll(async () => {
 });
 
 const listHits = () => hits.get(`GET uamanga.com/api/titles/${UA_SLUG}/chapters`) ?? 0;
-const chip = (name: string) => page.locator('hikka-plus-chapters [role=tab], hikka-plus-chapters button').filter({ hasText: name }).first();
+const chip = (name: string) =>
+  page.locator('hikka-plus-chapters [role=tab], hikka-plus-chapters button').filter({ hasText: name }).first();
 
 // hits — спільний для всіх спеків у процесі: рахуємо від значення на початку.
 let base = 0;

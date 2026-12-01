@@ -28,7 +28,9 @@ const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 async function fetchTitles(slug: string): Promise<EpTitles> {
   const t: EpTitles = {};
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const r = await getJson<Page>(`https://api.hikka.io/anime/${encodeURIComponent(slug)}/episodes?page=${page}&size=100`);
+    const r = await getJson<Page>(
+      `https://api.hikka.io/anime/${encodeURIComponent(slug)}/episodes?page=${page}&size=100`,
+    );
     for (const x of r.list ?? []) {
       const n = Number(x.index);
       const v: EpTitle = [str(x.title_ua), str(x.title_en), str(x.title_ja)];
@@ -53,7 +55,9 @@ export function getEpisodeTitles(slug: string): Promise<EpTitles> {
       const t = await fetchTitles(slug);
       const all = { ...(await item.getValue()), [slug]: { at: Date.now(), t } };
       // Найстаріші тайтли випадають.
-      const keep = Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, MAX_TITLES);
+      const keep = Object.entries(all)
+        .sort((a, b) => b[1].at - a[1].at)
+        .slice(0, MAX_TITLES);
       await item.setValue(Object.fromEntries(keep));
       return t;
     } catch {
@@ -65,4 +69,5 @@ export function getEpisodeTitles(slug: string): Promise<EpTitles> {
 }
 
 /** Назва одним рядком мовою користувача Hikka (src/core/title-lang.ts). */
-export const epTitleText = (v: EpTitle | undefined, lang: TitleLang) => (v ? pickTitle({ ua: v[0], en: v[1], ja: v[2] }, lang) : '');
+export const epTitleText = (v: EpTitle | undefined, lang: TitleLang) =>
+  v ? pickTitle({ ua: v[0], en: v[1], ja: v[2] }, lang) : '';

@@ -46,7 +46,11 @@ export const IconExpand = base([
 ]);
 export const IconSort = base(['m3 16 4 4 4-4', 'M7 20V4', 'm21 8-4-4-4 4', 'M17 4v16']);
 export const IconSearch = base(['m21 21-4.34-4.34', 'M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0']);
-export const IconExternal = base(['M15 3h6v6', 'M10 14 21 3', 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6']);
+export const IconExternal = base([
+  'M15 3h6v6',
+  'M10 14 21 3',
+  'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
+]);
 export const IconLink = base([
   'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71',
   'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
@@ -68,7 +72,12 @@ export const IconEyeOff = base([
 export const IconHeart = base([
   'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z',
 ]);
-export const IconShrink = base(['M8 3v3a2 2 0 0 1-2 2H3', 'M21 8h-3a2 2 0 0 1-2-2V3', 'M3 16h3a2 2 0 0 1 2 2v3', 'M16 21v-3a2 2 0 0 1 2-2h3']);
+export const IconShrink = base([
+  'M8 3v3a2 2 0 0 1-2 2H3',
+  'M21 8h-3a2 2 0 0 1-2-2V3',
+  'M3 16h3a2 2 0 0 1 2 2v3',
+  'M16 21v-3a2 2 0 0 1 2-2h3',
+]);
 export const IconBulb = base([
   'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5',
   'M9 18h6',
@@ -78,7 +87,13 @@ export const IconBulb = base([
 export const IconMoveH = base(['m18 8 4 4-4 4', 'M2 12h20', 'm6 8-4 4 4 4']);
 export const IconMoveV = base(['m8 18 4 4 4-4', 'M12 2v20', 'm8 6 4-4 4 4']);
 export const IconMoveBack = base(['M9 14 4 9l5-5', 'M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11']);
-export const IconScan = base(['M3 7V5a2 2 0 0 1 2-2h2', 'M17 3h2a2 2 0 0 1 2 2v2', 'M21 17v2a2 2 0 0 1-2 2h-2', 'M7 21H5a2 2 0 0 1-2-2v-2', 'M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0']);
+export const IconScan = base([
+  'M3 7V5a2 2 0 0 1 2-2h2',
+  'M17 3h2a2 2 0 0 1 2 2v2',
+  'M21 17v2a2 2 0 0 1-2 2h-2',
+  'M7 21H5a2 2 0 0 1-2-2v-2',
+  'M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+]);
 export const IconFlag = base(['M4 22V4', 'M4 4h13l-2.5 4L17 12H4']);
 export const IconTv = base(['M7 21h10', 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z']);
 export const IconImage = base([

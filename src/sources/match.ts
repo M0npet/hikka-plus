@@ -28,7 +28,7 @@ function similarity(a: string, b: string): number {
   for (const w of wa) if (wb.has(w)) common++;
   const jaccard = common / (wa.size + wb.size - common);
   const contains = na.includes(nb) || nb.includes(na) ? 0.85 : 0;
-  return Math.max(jaccard, contains * Math.min(na.length, nb.length) / Math.max(na.length, nb.length) + 0.1);
+  return Math.max(jaccard, (contains * Math.min(na.length, nb.length)) / Math.max(na.length, nb.length) + 0.1);
 }
 
 /** Найкращий збіг між будь-якою назвою з одного списку та будь-якою з іншого. */
@@ -121,7 +121,10 @@ export async function autoMatchBy(
   const partial = [
     ...new Set(
       cyr.slice(0, 3).flatMap((n) => {
-        const w = n.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ');
+        const w = n
+          .replace(/[^\p{L}\p{N}]+/gu, ' ')
+          .trim()
+          .split(' ');
         return w.length >= 3 ? [w.slice(-2).join(' '), w.slice(0, 2).join(' ')] : [];
       }),
     ),

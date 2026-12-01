@@ -31,7 +31,12 @@ export function hookNotes(onClick: (id: string) => void) {
 export async function updateBadge() {
   const api = actionApi();
   if (!api) return;
-  const [dp, cp, dubs, chaps] = await Promise.all([getDubPrefs(), getChapPrefs(), dubsItem.getValue(), chapsItem.getValue()]);
+  const [dp, cp, dubs, chaps] = await Promise.all([
+    getDubPrefs(),
+    getChapPrefs(),
+    dubsItem.getValue(),
+    chapsItem.getValue(),
+  ]);
   const n = (dp.on && dp.badge ? dubNewTotal(dubs) : 0) + (cp.on && cp.badge ? chapNewTotal(chaps) : 0);
   try {
     await api.setBadgeBackgroundColor({ color: '#d93b8c' });
@@ -42,6 +47,7 @@ export async function updateBadge() {
 }
 
 export function watchBadge() {
-  for (const item of [dubsItem, dubPrefsItem, chapsItem, chapPrefsItem] as const) (item.watch as (f: () => void) => void)(() => void updateBadge());
+  for (const item of [dubsItem, dubPrefsItem, chapsItem, chapPrefsItem] as const)
+    (item.watch as (f: () => void) => void)(() => void updateBadge());
   void updateBadge();
 }

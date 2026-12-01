@@ -9,7 +9,16 @@ import { startHikkaLogin } from '../features/hikka-sync';
 import { animeonTeams, mergeTeams, mikaiTeamsFor, parseWatchLinks, type UaLicense } from './providers';
 import { aniskipRaw, watchedAt, type AniSkip } from './threshold';
 import { mergeMarks, segsFromAniskip, type Marks, type Seg } from './skip-marks';
-import { clearNotSynced, flushWatchPush, getWatchSaved, pullWatchSaved, updateWatchSaved, useWatchPrefs, watchSyncedWatch, type WatchSaved } from './watch-store';
+import {
+  clearNotSynced,
+  flushWatchPush,
+  getWatchSaved,
+  pullWatchSaved,
+  updateWatchSaved,
+  useWatchPrefs,
+  watchSyncedWatch,
+  type WatchSaved,
+} from './watch-store';
 import { noteDubSeen } from './dub-alerts';
 import { epTitleText, getEpisodeTitles, type EpTitles } from './episode-titles';
 import { getSequel, sequelTitle, type Sequel } from './sequel';
@@ -134,7 +143,12 @@ function WatchRoot({ slug }: { slug: string }) {
       seqRaw
         ? { slug: seqRaw.slug, title: sequelTitle(seqRaw, lang), soon: seqRaw.soon }
         : upRaw
-          ? { slug: upRaw.slug, title: pickTitle({ ua: upRaw.title[0], en: upRaw.title[1], ja: upRaw.title[2] }, lang) || upRaw.slug, soon: false, list: upRaw.ep }
+          ? {
+              slug: upRaw.slug,
+              title: pickTitle({ ua: upRaw.title[0], en: upRaw.title[1], ja: upRaw.title[2] }, lang) || upRaw.slug,
+              soon: false,
+              list: upRaw.ep,
+            }
           : null,
     [seqRaw, upRaw, lang],
   );
@@ -296,7 +310,14 @@ function WatchRoot({ slug }: { slug: string }) {
 
   // Лічильник Hikka: найбільша серія, зарахована в цьому заході. Не вдалося (мережа, Hikka ще вантажилась, токен) —
   // пробуємо знову на наступному onTime/при зміні стану Hikka, а не губимо (MK 2026-11-26: «серии не отмечаются»).
-  const hikkaRef = useRef({ ok: false, sync: false, episodes: 0, total: null as number | null, busy: false, failAt: 0 });
+  const hikkaRef = useRef({
+    ok: false,
+    sync: false,
+    episodes: 0,
+    total: null as number | null,
+    busy: false,
+    failAt: 0,
+  });
   hikkaRef.current.ok = hikka.status === 'ok';
   hikkaRef.current.sync = !!prefs.hikkaSync;
   hikkaRef.current.episodes = hikka.status === 'ok' ? hikka.episodes : 0;
@@ -357,7 +378,10 @@ function WatchRoot({ slug }: { slug: string }) {
         if (site) S.n = ep;
         const H = hikkaRef.current;
         const ns = (H.ok && H.sync) || site ? {} : { ns: 1 as const };
-        void updateWatchSaved(slug, (s) => ({ ...s, eps: { ...s.eps, [ep]: { pos: 1, w: 1, at: Date.now(), ...ns } } })).then(() =>
+        void updateWatchSaved(slug, (s) => ({
+          ...s,
+          eps: { ...s.eps, [ep]: { pos: 1, w: 1, at: Date.now(), ...ns } },
+        })).then(() =>
           getWatchSaved(slug).then((s) => {
             setSaved(s);
             noteDub(s);
@@ -368,7 +392,6 @@ function WatchRoot({ slug }: { slug: string }) {
     },
     [slug, pushHikka, noteDub],
   );
-
 
   /** Злити мітки поточної серії й оновити блок і поріг зарахування. Повертає початок ED (або null). */
   const refreshMarks = useCallback((ep: number, d: number): Marks => {
@@ -479,7 +502,13 @@ function WatchRoot({ slug }: { slug: string }) {
     (sel: { team: string; player: string; ep: number }) => {
       const L = live.current;
       if (sel.ep !== L.ep) L.t = 0;
-      void updateWatchSaved(slug, (s) => ({ ...s, team: sel.team, player: sel.player, ep: sel.ep, t: sel.ep === s.ep ? s.t : 0 }))
+      void updateWatchSaved(slug, (s) => ({
+        ...s,
+        team: sel.team,
+        player: sel.player,
+        ep: sel.ep,
+        t: sel.ep === s.ep ? s.t : 0,
+      }))
         .then(() => getWatchSaved(slug))
         .then(noteDub);
     },
@@ -494,9 +523,15 @@ function WatchRoot({ slug }: { slug: string }) {
   const hikkaN = Math.max(hikka.status === 'ok' ? hikka.episodes : 0, pageN);
   for (let n = 1; n <= hikkaN; n++) if (!episodes[n]?.watched) episodes[n] = { pos: 1, watched: true };
   // Перша непереглянута після останньої переглянутої — на неї стаємо при заході.
-  const lastSeen = Math.max(0, ...Object.entries(episodes).filter(([, v]) => v.watched).map(([k]) => Number(k)));
+  const lastSeen = Math.max(
+    0,
+    ...Object.entries(episodes)
+      .filter(([, v]) => v.watched)
+      .map(([k]) => Number(k)),
+  );
   // Серію з лічильника Hikka можна зняти лише тоді, коли ми можемо записати в Hikka.
-  const canUnwatch = (n: number) => !!episodes[n]?.watched && (n > hikkaN || (prefs.hikkaSync && hikka.status === 'ok'));
+  const canUnwatch = (n: number) =>
+    !!episodes[n]?.watched && (n > hikkaN || (prefs.hikkaSync && hikka.status === 'ok'));
   const nextEp = lastSeen > 0 && (!total || lastSeen < total) ? lastSeen + 1 : undefined;
 
   const hikkaLine: HikkaLine =
@@ -513,10 +548,22 @@ function WatchRoot({ slug }: { slug: string }) {
   return (
     <WatchBlock
       key={`${slug}:${saved ? 1 : 0}`}
-      status={load.status === 'ready' ? (!teams.length ? 'not-found' : saved ? 'ready' : 'loading') : load.status === 'error' ? 'not-found' : load.status}
+      status={
+        load.status === 'ready'
+          ? !teams.length
+            ? 'not-found'
+            : saved
+              ? 'ready'
+              : 'loading'
+          : load.status === 'error'
+            ? 'not-found'
+            : load.status
+      }
       error={load.status === 'error' ? load.message : undefined}
       teams={teams}
-      headerExtra={load.status !== 'loading' && <AddPlayerButton open={addOpen} onToggle={() => setAddOpen((v) => !v)} />}
+      headerExtra={
+        load.status !== 'loading' && <AddPlayerButton open={addOpen} onToggle={() => setAddOpen((v) => !v)} />
+      }
       panel={addOpen && <TitlePlayersPanel slug={slug} onClose={() => setAddOpen(false)} />}
       episodes={episodes}
       epTitles={epTitles}

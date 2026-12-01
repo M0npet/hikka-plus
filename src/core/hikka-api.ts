@@ -45,7 +45,8 @@ async function request<T>(
     const body = (await res.json().catch(() => null)) as (T & { code?: string; message?: string }) | null;
     if (res.ok) return { ok: true, data: body as T };
     const code = body?.code ?? '';
-    if (code === 'read:not_found' || code === 'watch:not_found') return { ok: false, error: 'not-found', message: body?.message };
+    if (code === 'read:not_found' || code === 'watch:not_found')
+      return { ok: false, error: 'not-found', message: body?.message };
     // Запит, для якого в токена може не бути дозволу (список перегляду): вхід не скидаємо.
     if (init.scoped && (code === 'permission:denied' || code.startsWith('auth:scope') || res.status === 403)) {
       return { ok: false, error: 'scope', message: body?.message ?? `HTTP ${res.status}` };
@@ -66,7 +67,8 @@ async function request<T>(
 const WATCH_STATUS = new Set(['completed', 'watching', 'on_hold', 'dropped', 'planned']);
 
 function pickWatch(r: Partial<HikkaWatch> | undefined): HikkaWatch {
-  const n = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0);
+  const n = (v: unknown, max: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0;
   return {
     status: WATCH_STATUS.has(r?.status as string) ? (r!.status as HikkaWatch['status']) : 'watching',
     episodes: n(r?.episodes, 10000),

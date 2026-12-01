@@ -71,14 +71,25 @@ export interface CustomData {
   u: number;
 }
 
-export const TEMPLATE_VARS = ['{mal_id}', '{slug}', '{ep}', '{ep2}', '{ep3}', '{title_en}', '{title_ja}', '{title_ua}'] as const;
+export const TEMPLATE_VARS = [
+  '{mal_id}',
+  '{slug}',
+  '{ep}',
+  '{ep2}',
+  '{ep3}',
+  '{title_en}',
+  '{title_ja}',
+  '{title_ua}',
+] as const;
 
 const EMPTY: CustomData = { players: [], sources: [], u: 0 };
 const localItem = storage.defineItem<CustomData>('local:hp:custom', { fallback: EMPTY });
 const SYNC_KEY = 'sync:hp:custom' as const;
 /** storage.sync: ≤ 8192 байти на ключ (QUOTA_BYTES_PER_ITEM) — з запасом. */
 const SYNC_MAX = 7800;
-export const titlePlayersItem = storage.defineItem<Record<string, TitlePlayer[]>>('local:hp:titlePlayers', { fallback: {} });
+export const titlePlayersItem = storage.defineItem<Record<string, TitlePlayer[]>>('local:hp:titlePlayers', {
+  fallback: {},
+});
 
 const str = (v: unknown, max = 500) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const opt = (v: unknown, max = 500) => str(v, max) || undefined;
@@ -100,7 +111,13 @@ export function cleanTemplate(v: unknown): AnimeTemplate | null {
   const o = (v ?? {}) as Record<string, unknown>;
   const url = str(o.url, 1000);
   if (!str(o.name) || !httpsUrl(url.replace(/\{[a-z_0-9]+\}/g, '1'))) return null;
-  return { id: str(o.id, 40) || newId('p'), name: str(o.name, 60), url, sub: o.sub === true || undefined, open: o.open === true || undefined };
+  return {
+    id: str(o.id, 40) || newId('p'),
+    name: str(o.name, 60),
+    url,
+    sub: o.sub === true || undefined,
+    open: o.open === true || undefined,
+  };
 }
 
 /** Перевірити й почистити опис сайту. null — бракує обов'язкового. */
@@ -136,8 +153,14 @@ export function cleanSource(v: unknown): CustomSourceDef | null {
 }
 
 const norm = (v: Partial<CustomData> | null | undefined): CustomData => ({
-  players: (Array.isArray(v?.players) ? v.players : []).map(cleanTemplate).filter((x): x is AnimeTemplate => !!x).slice(0, 20),
-  sources: (Array.isArray(v?.sources) ? v.sources : []).map(cleanSource).filter((x): x is CustomSourceDef => !!x).slice(0, 20),
+  players: (Array.isArray(v?.players) ? v.players : [])
+    .map(cleanTemplate)
+    .filter((x): x is AnimeTemplate => !!x)
+    .slice(0, 20),
+  sources: (Array.isArray(v?.sources) ? v.sources : [])
+    .map(cleanSource)
+    .filter((x): x is CustomSourceDef => !!x)
+    .slice(0, 20),
   u: typeof v?.u === 'number' ? v.u : 0,
 });
 

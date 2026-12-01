@@ -54,7 +54,13 @@ function ChapList({ chaps, onlyNew }: { chaps: ChapMap; onlyNew?: boolean }) {
         const k = chapNew(t);
         return (
           <li key={key} className="hp-set__item hp-dub" data-new={k > 0 || undefined}>
-            <a className="hp-grow hp-dub__link" href={chapUrl(key)} target="_blank" rel="noreferrer noopener" title="Відкрити тайтл на Hikka">
+            <a
+              className="hp-grow hp-dub__link"
+              href={chapUrl(key)}
+              target="_blank"
+              rel="noreferrer noopener"
+              title="Відкрити тайтл на Hikka"
+            >
               <span className="hp-set__name hp-dub__name">{t.name}</span>
               <span className="hp-xs hp-muted hp-dub__meta">
                 {t.sn}
@@ -63,7 +69,14 @@ function ChapList({ chaps, onlyNew }: { chaps: ChapMap; onlyNew?: boolean }) {
             </a>
             {k > 0 && <span className="hp-dub__new">+{k}</span>}
             {!onlyNew && (
-              <Button variant="ghost" size="xs" icon title="Не стежити" aria-label={`Не стежити: ${t.name}`} onClick={() => void forgetChap(key)}>
+              <Button
+                variant="ghost"
+                size="xs"
+                icon
+                title="Не стежити"
+                aria-label={`Не стежити: ${t.name}`}
+                onClick={() => void forgetChap(key)}
+              >
                 <IconClose />
               </Button>
             )}
@@ -117,7 +130,10 @@ export function ChapFields({ mode }: { mode: 'popup' | 'page' }) {
     setBusy(true);
     setMsg(null);
     try {
-      const r = (await browser.runtime.sendMessage({ type: 'hp-chaps', op: 'check' } satisfies ChapCheckRequest)) as ChapCheckResult;
+      const r = (await browser.runtime.sendMessage({
+        type: 'hp-chaps',
+        op: 'check',
+      } satisfies ChapCheckRequest)) as ChapCheckResult;
       setMsg(r.error ?? (r.found ? `Нові розділи: ${r.found} тайтл.` : 'Нових розділів немає'));
     } catch {
       setMsg('Не вдалося перевірити');
@@ -136,10 +152,19 @@ export function ChapFields({ mode }: { mode: 'popup' | 'page' }) {
       />
       {p.on && (
         <>
-          <SwitchRow label="Число на іконці" hint="Скільки нових розділів ще не бачили (разом із серіями в озвучках)" checked={p.badge} onChange={(badge) => setP({ badge })} />
+          <SwitchRow
+            label="Число на іконці"
+            hint="Скільки нових розділів ще не бачили (разом із серіями в озвучках)"
+            checked={p.badge}
+            onChange={(badge) => setP({ badge })}
+          />
           <SwitchRow
             label="Сповіщення браузера"
-            hint={mode === 'popup' && !notesOk ? 'Дозвіл на сповіщення — у вкладці налаштувань' : 'Браузер спитає дозвіл на сповіщення'}
+            hint={
+              mode === 'popup' && !notesOk
+                ? 'Дозвіл на сповіщення — у вкладці налаштувань'
+                : 'Браузер спитає дозвіл на сповіщення'
+            }
             checked={p.notify && notesOk}
             onChange={(v) => void setNotify(v)}
           />
@@ -156,7 +181,9 @@ export function ChapFields({ mode }: { mode: 'popup' | 'page' }) {
             {count ? (
               <ChapList chaps={chaps} />
             ) : (
-              <p className="hp-xs hp-muted hp-set__msg">Прочитайте розділ у читалці на сторінці манґи чи ранобе — тайтл з'явиться тут.</p>
+              <p className="hp-xs hp-muted hp-set__msg">
+                Прочитайте розділ у читалці на сторінці манґи чи ранобе — тайтл з'явиться тут.
+              </p>
             )}
           </div>
         </>

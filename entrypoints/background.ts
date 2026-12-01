@@ -97,7 +97,8 @@ export default defineBackground(() => {
     }
     // Плашка «Що нового» на hikka.io → «Усі зміни»: сторінка налаштувань (content script сам її не відкриє).
     if ((raw as { type?: string })?.type === 'hp-whats-new') {
-      if (sender.id === browser.runtime.id) void browser.tabs.create({ url: browser.runtime.getURL('/options.html#data') });
+      if (sender.id === browser.runtime.id)
+        void browser.tabs.create({ url: browser.runtime.getURL('/options.html#data') });
       return;
     }
     const msg = raw as FetchRequest | HikkaRequest | LightsMsg;

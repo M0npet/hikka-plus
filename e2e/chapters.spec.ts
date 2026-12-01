@@ -34,9 +34,21 @@ test.afterAll(async () => {
 });
 
 type Track = { n: number; seen: number; s: string; sn: string; id: string; name: string };
-const track = () => sw.evaluate(async (k) => ((await chrome.storage.local.get('hp:chaps'))['hp:chaps'] as Record<string, Track> | undefined)?.[k] ?? null, KEY);
+const track = () =>
+  sw.evaluate(
+    async (k) =>
+      ((await chrome.storage.local.get('hp:chaps'))['hp:chaps'] as Record<string, Track> | undefined)?.[k] ?? null,
+    KEY,
+  );
 const released = () =>
-  sw.evaluate(async (k) => ((await chrome.storage.local.get('hp:released'))['hp:released'] as Record<string, { n: number; s: string; at: number }> | undefined)?.[k] ?? null, KEY);
+  sw.evaluate(
+    async (k) =>
+      (
+        (await chrome.storage.local.get('hp:released'))['hp:released'] as
+          Record<string, { n: number; s: string; at: number }> | undefined
+      )?.[k] ?? null,
+    KEY,
+  );
 const badge = () => sw.evaluate(() => chrome.action.getBadgeText({}));
 
 test('без читання — не стежимо; прочитали розділ — тайтл у списку', async () => {
@@ -48,9 +60,18 @@ test('без читання — не стежимо; прочитали розд
   expect(await track()).toBeNull();
 
   await btn.click();
-  await expect(page.locator('hikka-plus-reader .hp-page img')).toHaveAttribute('alt', 'Сторінка 1', { timeout: 15_000 });
+  await expect(page.locator('hikka-plus-reader .hp-page img')).toHaveAttribute('alt', 'Сторінка 1', {
+    timeout: 15_000,
+  });
   await page.keyboard.press('Escape');
-  await expect.poll(track, { timeout: 10_000 }).toMatchObject({ n: MANGA_CHAPTERS, seen: MANGA_CHAPTERS, s: 'uamanga', sn: 'UAManga', id: UA_SLUG, name: 'Тестова манґа' });
+  await expect.poll(track, { timeout: 10_000 }).toMatchObject({
+    n: MANGA_CHAPTERS,
+    seen: MANGA_CHAPTERS,
+    s: 'uamanga',
+    sn: 'UAManga',
+    id: UA_SLUG,
+    name: 'Тестова манґа',
+  });
   expect(await badge()).toBe('');
 });
 

@@ -29,5 +29,11 @@ function findTracker(root: ParentNode = document): Spot | null {
 }
 
 export function createTracker(getState: () => PopState) {
-  return createSpot(getState, { tag: TRACKER_TAG, find: () => findTracker(), on: (st) => st.prefs.trk, progress: false, dubs: true });
+  return createSpot(getState, {
+    tag: TRACKER_TAG,
+    find: () => findTracker(),
+    on: (st) => st.prefs.trk,
+    progress: false,
+    dubs: true,
+  });
 }

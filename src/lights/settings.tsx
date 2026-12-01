@@ -18,7 +18,17 @@ import {
   type PhilipsPairing,
 } from './devices';
 import { ljson } from './digest';
-import { cleanHost, hostOrigins, lightsItem, lightsPerms, lightsDataOk, RAZER_ORIGINS, type DeviceKind, type LightsConf, type RGB } from './types';
+import {
+  cleanHost,
+  hostOrigins,
+  lightsItem,
+  lightsPerms,
+  lightsDataOk,
+  RAZER_ORIGINS,
+  type DeviceKind,
+  type LightsConf,
+  type RGB,
+} from './types';
 
 function useLights(): [LightsConf, (p: Partial<LightsConf>) => Promise<void>] {
   const [v, setV] = useState<LightsConf>({});
@@ -60,7 +70,14 @@ async function askHost(host: string) {
 }
 
 /** Одна картка пристрою: назва, вимикач (коли підключено), вміст, статус. */
-function Card(p: { title: string; on?: boolean; onToggle?: (v: boolean) => void; children: ReactNode; msg?: string; err?: boolean }) {
+function Card(p: {
+  title: string;
+  on?: boolean;
+  onToggle?: (v: boolean) => void;
+  children: ReactNode;
+  msg?: string;
+  err?: boolean;
+}) {
   return (
     <div className="hp-lights__card">
       <div className="hp-lights__head">
@@ -101,15 +118,26 @@ function HostInput(p: { value: string; onChange: (v: string) => void; placeholde
 }
 
 /** Кнопки підключеного пристрою: «Перевірити» і «Забути». */
-function Connected(p: { label: string; test: () => Promise<void>; forget: () => void; st: ReturnType<typeof useStatus> }) {
+function Connected(p: {
+  label: string;
+  test: () => Promise<void>;
+  forget: () => void;
+  st: ReturnType<typeof useStatus>;
+}) {
   return (
     <>
       <p className="hp-small hp-muted hp-set__msg">Підключено: {p.label}</p>
       <div className="hp-set__actions">
-        <Button size="sm" disabled={p.st.busy} onClick={() => void p.st.run('Перевіряю: червоний → зелений → синій…', async () => {
-          await p.test();
-          return 'Перевірку завершено';
-        })}>
+        <Button
+          size="sm"
+          disabled={p.st.busy}
+          onClick={() =>
+            void p.st.run('Перевіряю: червоний → зелений → синій…', async () => {
+              await p.test();
+              return 'Перевірку завершено';
+            })
+          }
+        >
           Перевірити
         </Button>
         <Button size="sm" variant="ghost" disabled={p.st.busy} onClick={p.forget}>
@@ -167,7 +195,12 @@ function PhilipsCard({ conf, set }: { conf: LightsConf; set: (p: Partial<LightsC
       err={st.err}
     >
       {c ? (
-        <Connected label={c.host} st={st} test={() => testDriver(philipsDriver(c))} forget={() => void set({ philips: undefined })} />
+        <Connected
+          label={c.host}
+          st={st}
+          test={() => testDriver(philipsDriver(c))}
+          forget={() => void set({ philips: undefined })}
+        />
       ) : pairing ? (
         <div className="hp-lights__row">
           <HostInput value={pin} onChange={setPin} placeholder="PIN з екрана ТВ" />
@@ -215,9 +248,20 @@ function WledCard({ conf, set }: { conf: LightsConf; set: (p: Partial<LightsConf
     });
   };
   return (
-    <Card title="WLED (LED-стрічка)" on={c?.on} onToggle={c ? (on) => void set({ wled: { ...c, on } }) : undefined} msg={st.msg} err={st.err}>
+    <Card
+      title="WLED (LED-стрічка)"
+      on={c?.on}
+      onToggle={c ? (on) => void set({ wled: { ...c, on } }) : undefined}
+      msg={st.msg}
+      err={st.err}
+    >
       {c ? (
-        <Connected label={c.host} st={st} test={() => testDriver(wledDriver(c))} forget={() => void set({ wled: undefined })} />
+        <Connected
+          label={c.host}
+          st={st}
+          test={() => testDriver(wledDriver(c))}
+          forget={() => void set({ wled: undefined })}
+        />
       ) : (
         <div className="hp-lights__row">
           <HostInput value={host} onChange={setHost} placeholder="IP або wled.local" />
@@ -226,7 +270,9 @@ function WledCard({ conf, set }: { conf: LightsConf; set: (p: Partial<LightsConf
           </Button>
         </div>
       )}
-      <p className="hp-xs hp-muted hp-set__msg">Стрічка навколо екрана від лівого нижнього кута вгору, за годинниковою стрілкою.</p>
+      <p className="hp-xs hp-muted hp-set__msg">
+        Стрічка навколо екрана від лівого нижнього кута вгору, за годинниковою стрілкою.
+      </p>
     </Card>
   );
 }
@@ -244,15 +290,27 @@ function HueCard({ conf, set }: { conf: LightsConf; set: (p: Partial<LightsConf>
         await set({ hue: { host: h, user: await huePair(h), on: true } });
         return 'Підключено';
       } catch (e) {
-        if (errText(e) === 'link') throw new Error('Натисніть кнопку на мосту Hue і за 30 с ще раз «Підключити»', { cause: e });
+        if (errText(e) === 'link')
+          throw new Error('Натисніть кнопку на мосту Hue і за 30 с ще раз «Підключити»', { cause: e });
         throw e;
       }
     });
   };
   return (
-    <Card title="Philips Hue" on={c?.on} onToggle={c ? (on) => void set({ hue: { ...c, on } }) : undefined} msg={st.msg} err={st.err}>
+    <Card
+      title="Philips Hue"
+      on={c?.on}
+      onToggle={c ? (on) => void set({ hue: { ...c, on } }) : undefined}
+      msg={st.msg}
+      err={st.err}
+    >
       {c ? (
-        <Connected label={c.host} st={st} test={() => testDriver(hueDriver(c))} forget={() => void set({ hue: undefined })} />
+        <Connected
+          label={c.host}
+          st={st}
+          test={() => testDriver(hueDriver(c))}
+          forget={() => void set({ hue: undefined })}
+        />
       ) : (
         <div className="hp-lights__row">
           <HostInput value={host} onChange={setHost} placeholder="IP моста Hue" />
@@ -261,7 +319,9 @@ function HueCard({ conf, set }: { conf: LightsConf; set: (p: Partial<LightsConf>
           </Button>
         </div>
       )}
-      <p className="hp-xs hp-muted hp-set__msg">Усі кольорові лампи — середній колір кадру, кілька разів на секунду (міст повільний).</p>
+      <p className="hp-xs hp-muted hp-set__msg">
+        Усі кольорові лампи — середній колір кадру, кілька разів на секунду (міст повільний).
+      </p>
     </Card>
   );
 }
@@ -279,9 +339,20 @@ function RazerCard({ conf, set }: { conf: LightsConf; set: (p: Partial<LightsCon
     });
   };
   return (
-    <Card title="Razer Chroma" on={c?.on} onToggle={c ? (on) => void set({ razer: { on } }) : undefined} msg={st.msg} err={st.err}>
+    <Card
+      title="Razer Chroma"
+      on={c?.on}
+      onToggle={c ? (on) => void set({ razer: { on } }) : undefined}
+      msg={st.msg}
+      err={st.err}
+    >
       {c ? (
-        <Connected label="Razer Synapse на цьому ПК" st={st} test={() => testDriver(razerDriver())} forget={() => void set({ razer: undefined })} />
+        <Connected
+          label="Razer Synapse на цьому ПК"
+          st={st}
+          test={() => testDriver(razerDriver())}
+          forget={() => void set({ razer: undefined })}
+        />
       ) : (
         <div className="hp-set__actions">
           <Button size="sm" variant="default" disabled={st.busy} onClick={() => void connect()}>
@@ -289,7 +360,9 @@ function RazerCard({ conf, set }: { conf: LightsConf; set: (p: Partial<LightsCon
           </Button>
         </div>
       )}
-      <p className="hp-xs hp-muted hp-set__msg">Потрібен Razer Synapse з Chroma Connect. Усі пристрої — середній колір кадру.</p>
+      <p className="hp-xs hp-muted hp-set__msg">
+        Потрібен Razer Synapse з Chroma Connect. Усі пристрої — середній колір кадру.
+      </p>
     </Card>
   );
 }

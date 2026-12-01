@@ -61,7 +61,10 @@ export function TemplateFields() {
   const save = async () => {
     const t = cleanTemplate({ ...f, id: f.id });
     if (!t) return setErr('Потрібні назва й адреса https://… (змінні — у фігурних дужках).');
-    await setCustom((x) => ({ ...x, players: f.id ? x.players.map((p) => (p.id === f.id ? t : p)) : [...x.players, t] }));
+    await setCustom((x) => ({
+      ...x,
+      players: f.id ? x.players.map((p) => (p.id === f.id ? t : p)) : [...x.players, t],
+    }));
     setF(EMPTY_TPL);
     setErr('');
   };
@@ -71,8 +74,8 @@ export function TemplateFields() {
     <>
       <Header title="Свої плеєри" count={d.players.length} />
       <p className="hp-xs hp-muted hp-set__hint">
-        Сайт, який відкриває плеєр за адресою з номером MAL чи назвою, — для всіх аніме: з'явиться в «Озвучці» блоку «Перегляд». Змінні:{' '}
-        {TEMPLATE_VARS.join(' ')}. Для одного аніме — кнопка «+ Свій плеєр» на його сторінці.
+        Сайт, який відкриває плеєр за адресою з номером MAL чи назвою, — для всіх аніме: з'явиться в «Озвучці» блоку
+        «Перегляд». Змінні: {TEMPLATE_VARS.join(' ')}. Для одного аніме — кнопка «+ Свій плеєр» на його сторінці.
       </p>
       {d.players.length > 0 && (
         <ul className="hp-set__list">
@@ -85,7 +88,11 @@ export function TemplateFields() {
               <Button variant="ghost" size="sm" onClick={() => edit(t)}>
                 Змінити
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => void setCustom((x) => ({ ...x, players: x.players.filter((p) => p.id !== t.id) }))}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void setCustom((x) => ({ ...x, players: x.players.filter((p) => p.id !== t.id) }))}
+              >
                 Видалити
               </Button>
             </li>
@@ -94,9 +101,18 @@ export function TemplateFields() {
       )}
       <div className="hp-set__fields">
         <Input value={f.name} onChange={(name) => setF({ ...f, name })} placeholder="Назва (сайт або команда)" />
-        <Input value={f.url} onChange={(url) => setF({ ...f, url })} placeholder="https://site/embed/mal/{mal_id}/{ep}" />
+        <Input
+          value={f.url}
+          onChange={(url) => setF({ ...f, url })}
+          placeholder="https://site/embed/mal/{mal_id}/{ep}"
+        />
         <SwitchRow label="Субтитри" checked={f.sub} onChange={(sub) => setF({ ...f, sub })} />
-        <SwitchRow label="Відкривати в новій вкладці" hint="Якщо сайт не показується всередині сторінки Hikka" checked={f.open} onChange={(open) => setF({ ...f, open })} />
+        <SwitchRow
+          label="Відкривати в новій вкладці"
+          hint="Якщо сайт не показується всередині сторінки Hikka"
+          checked={f.open}
+          onChange={(open) => setF({ ...f, open })}
+        />
         {err && <p className="hp-small hp-set__error">{err}</p>}
         <div className="hp-set__actions">
           <Button size="sm" onClick={() => void save()}>
@@ -115,7 +131,9 @@ export function TemplateFields() {
 
 /* ---------- Свої джерела читання ---------- */
 
-type Form = Required<Omit<CustomSourceDef, 'itemTitle' | 'itemLink' | 'itemCover' | 'chapterLink' | 'chapterName' | 'pages' | 'text'>> & {
+type Form = Required<
+  Omit<CustomSourceDef, 'itemTitle' | 'itemLink' | 'itemCover' | 'chapterLink' | 'chapterName' | 'pages' | 'text'>
+> & {
   itemTitle: string;
   itemLink: string;
   itemCover: string;
@@ -143,10 +161,11 @@ const EMPTY_SRC: Form = {
   text: '',
 };
 
-const toForm = (s: CustomSourceDef): Form => ({
-  ...EMPTY_SRC,
-  ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)),
-}) as Form;
+const toForm = (s: CustomSourceDef): Form =>
+  ({
+    ...EMPTY_SRC,
+    ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)),
+  }) as Form;
 
 /** Опис для копіювання/обміну — без id (у кожного свій). */
 const shareJson = (s: CustomSourceDef) => JSON.stringify({ ...s, id: undefined }, null, 2);
@@ -187,22 +206,36 @@ export function CustomSources({ popup }: { popup: boolean }) {
 
   const test = async (def: CustomSourceDef) => {
     // Першим ділом у кліку — дозвіл на сайт (жест користувача).
-    if (!(await askSite(def.site))) return setMsg({ ok: false, text: 'Без дозволу на сайт Hikka Plus не може його читати.' });
+    if (!(await askSite(def.site)))
+      return setMsg({ ok: false, text: 'Без дозволу на сайт Hikka Plus не може його читати.' });
     enableDirectFetch();
     setBusy(true);
     const lines: string[] = [];
     try {
       const src = makeCustomSource(def);
       const found = await src.search(testQ.trim() || 'a', def.kind);
-      lines.push(`Пошук: ${found.length} — ${found.slice(0, 3).map((t) => t.title).join(' · ') || 'нічого'}`);
+      lines.push(
+        `Пошук: ${found.length} — ${
+          found
+            .slice(0, 3)
+            .map((t) => t.title)
+            .join(' · ') || 'нічого'
+        }`,
+      );
       const first = found[0];
       if (first) {
         const chs = await src.getChapters(first.id);
-        lines.push(`«${first.title}»: розділів ${chs.length}${chs.length ? ` (${chapterLabel(chs[0]!)} … ${chapterLabel(chs[chs.length - 1]!)})` : ''}`);
+        lines.push(
+          `«${first.title}»: розділів ${chs.length}${chs.length ? ` (${chapterLabel(chs[0]!)} … ${chapterLabel(chs[chs.length - 1]!)})` : ''}`,
+        );
         const last = chs[chs.length - 1];
         if (last) {
           const c = await src.getContent(last);
-          lines.push(c.type === 'images' ? `Сторінок в останньому розділі: ${c.pages.length}` : `Текст розділу: ${c.html.replace(/<[^>]+>/g, '').length} символів`);
+          lines.push(
+            c.type === 'images'
+              ? `Сторінок в останньому розділі: ${c.pages.length}`
+              : `Текст розділу: ${c.html.replace(/<[^>]+>/g, '').length} символів`,
+          );
         }
       }
       setMsg({ ok: !!first, text: lines.join('\n') });
@@ -218,22 +251,32 @@ export function CustomSources({ popup }: { popup: boolean }) {
 
   const save = async () => {
     const def = formDef();
-    if (!def) return setMsg({ ok: false, text: 'Заповніть назву, адресу сайту, пошук з {q} (на тому ж сайті), селектори результату й розділу та сторінки або текст.' });
+    if (!def)
+      return setMsg({
+        ok: false,
+        text: 'Заповніть назву, адресу сайту, пошук з {q} (на тому ж сайті), селектори результату й розділу та сторінки або текст.',
+      });
     if (!(await askSite(def.site))) return setMsg({ ok: false, text: 'Без дозволу на сайт джерело не працюватиме.' });
-    await setCustom((x) => ({ ...x, sources: x.sources.some((s) => s.id === def.id) ? x.sources.map((s) => (s.id === def.id ? def : s)) : [...x.sources, def] }));
+    await setCustom((x) => ({
+      ...x,
+      sources: x.sources.some((s) => s.id === def.id)
+        ? x.sources.map((s) => (s.id === def.id ? def : s))
+        : [...x.sources, def],
+    }));
     setF(null);
     setMsg({ ok: true, text: `«${def.name}» збережено — з'явиться в джерелах читалки.` });
   };
 
   const remove = async (s: CustomSourceDef) => {
     await setCustom((x) => ({ ...x, sources: x.sources.filter((y) => y.id !== s.id) }));
-    if (!d.sources.some((y) => y.id !== s.id && y.site === s.site)) void browser.permissions.remove({ origins: siteOrigins(s.site) }).catch(() => {});
+    if (!d.sources.some((y) => y.id !== s.id && y.site === s.site))
+      void browser.permissions.remove({ origins: siteOrigins(s.site) }).catch(() => {});
   };
 
   const importJson = () => {
     try {
       const def = cleanSource({ ...JSON.parse(json), id: '' });
-      if (!def) return setMsg({ ok: false, text: 'У описі бракує обов\'язкових полів.' });
+      if (!def) return setMsg({ ok: false, text: "У описі бракує обов'язкових полів." });
       setF(toForm(def));
       setJson('');
       setMsg({ ok: true, text: 'Опис вставлено — перевірте й збережіть.' });
@@ -246,9 +289,9 @@ export function CustomSources({ popup }: { popup: boolean }) {
     <>
       <Header title="Свої джерела" count={d.sources.length} />
       <p className="hp-xs hp-muted hp-set__hint">
-        Сайт манґи, манхви чи ранобе, якого немає в списку: опишіть пошук, список розділів і сторінки CSS-селекторами. Поле — «селектор»
-        (текст), «селектор@атрибут» або «@атрибут». Працює, якщо сайт віддає розділи й сторінки звичайним HTML; захищені читалки — ні.
-        Опис можна скопіювати й поділитися.
+        Сайт манґи, манхви чи ранобе, якого немає в списку: опишіть пошук, список розділів і сторінки CSS-селекторами.
+        Поле — «селектор» (текст), «селектор@атрибут» або «@атрибут». Працює, якщо сайт віддає розділи й сторінки
+        звичайним HTML; захищені читалки — ні. Опис можна скопіювати й поділитися.
       </p>
       {d.sources.length > 0 && (
         <ul className="hp-set__list">
@@ -263,7 +306,12 @@ export function CustomSources({ popup }: { popup: boolean }) {
                   Змінити
                 </Button>
               )}
-              <Button variant="ghost" size="sm" title="Скопіювати опис (JSON), щоб поділитися" onClick={() => void navigator.clipboard?.writeText(shareJson(s))}>
+              <Button
+                variant="ghost"
+                size="sm"
+                title="Скопіювати опис (JSON), щоб поділитися"
+                onClick={() => void navigator.clipboard?.writeText(shareJson(s))}
+              >
                 Копіювати
               </Button>
               <Button variant="ghost" size="sm" onClick={() => void remove(s)}>
@@ -332,16 +380,38 @@ export function CustomSources({ popup }: { popup: boolean }) {
           <Field label="Пошук" hint="Адреса сторінки результатів, замість запиту — {q}">
             <Input value={f.search} onChange={set('search')} placeholder="https://example.com/search?q={q}" />
           </Field>
-          <Field label="Результат пошуку" hint="Селектор одного тайтлу у видачі; назва, посилання й обкладинка — поля відносно нього">
+          <Field
+            label="Результат пошуку"
+            hint="Селектор одного тайтлу у видачі; назва, посилання й обкладинка — поля відносно нього"
+          >
             <Input value={f.item} onChange={set('item')} placeholder=".search-item" />
-            <Input value={f.itemTitle} onChange={set('itemTitle')} placeholder="Назва: .title (порожньо — увесь текст)" />
-            <Input value={f.itemLink} onChange={set('itemLink')} placeholder="Посилання: a@href (порожньо — перше посилання)" />
+            <Input
+              value={f.itemTitle}
+              onChange={set('itemTitle')}
+              placeholder="Назва: .title (порожньо — увесь текст)"
+            />
+            <Input
+              value={f.itemLink}
+              onChange={set('itemLink')}
+              placeholder="Посилання: a@href (порожньо — перше посилання)"
+            />
             <Input value={f.itemCover} onChange={set('itemCover')} placeholder="Обкладинка: img@src (необов'язково)" />
           </Field>
-          <Field label="Розділ" hint="Селектор одного розділу на сторінці тайтлу; номер береться з назви («Розділ 12», «Том 2 Глава 5»)">
+          <Field
+            label="Розділ"
+            hint="Селектор одного розділу на сторінці тайтлу; номер береться з назви («Розділ 12», «Том 2 Глава 5»)"
+          >
             <Input value={f.chapter} onChange={set('chapter')} placeholder=".chapters a" />
-            <Input value={f.chapterName} onChange={set('chapterName')} placeholder="Назва: .name (порожньо — увесь текст)" />
-            <Input value={f.chapterLink} onChange={set('chapterLink')} placeholder="Посилання: @href (порожньо — сам елемент або перше посилання)" />
+            <Input
+              value={f.chapterName}
+              onChange={set('chapterName')}
+              placeholder="Назва: .name (порожньо — увесь текст)"
+            />
+            <Input
+              value={f.chapterLink}
+              onChange={set('chapterLink')}
+              placeholder="Посилання: @href (порожньо — сам елемент або перше посилання)"
+            />
           </Field>
           {f.kind === 'novel' ? (
             <Field label="Текст розділу" hint="Селектор блоку з текстом на сторінці розділу">
@@ -355,13 +425,26 @@ export function CustomSources({ popup }: { popup: boolean }) {
           <Field label="Перевірка" hint="Пошук за цим запитом → розділи першого результату → останній розділ">
             <Input value={testQ} onChange={setTestQ} placeholder="Запит для перевірки, напр. соло" />
           </Field>
-          {msg && <p className={`hp-small ${msg.ok ? 'hp-set__msg' : 'hp-set__error'}`} style={{ whiteSpace: 'pre-line' }}>{msg.text}</p>}
+          {msg && (
+            <p className={`hp-small ${msg.ok ? 'hp-set__msg' : 'hp-set__error'}`} style={{ whiteSpace: 'pre-line' }}>
+              {msg.text}
+            </p>
+          )}
           <div className="hp-set__actions">
-            <Button size="sm" variant="secondary" disabled={busy} onClick={() => {
-              const def = formDef();
-              if (!def) return setMsg({ ok: false, text: 'Спершу заповніть обов\'язкові поля (назва, сайт, пошук з {q}, результат, розділ, сторінки/текст).' });
-              void test(def);
-            }}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                const def = formDef();
+                if (!def)
+                  return setMsg({
+                    ok: false,
+                    text: "Спершу заповніть обов'язкові поля (назва, сайт, пошук з {q}, результат, розділ, сторінки/текст).",
+                  });
+                void test(def);
+              }}
+            >
               {busy ? 'Перевіряю…' : 'Перевірити'}
             </Button>
             <Button size="sm" disabled={busy} onClick={() => void save()}>

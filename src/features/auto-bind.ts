@@ -36,7 +36,14 @@ export interface AutoBindResult {
   write: Promise<unknown>;
 }
 
-export async function autoBind(kind: ReadKind, slug: string, source: ReadSource, hikka: HikkaTitle, b: BindingT, delay = 300): Promise<AutoBindResult> {
+export async function autoBind(
+  kind: ReadKind,
+  slug: string,
+  source: ReadSource,
+  hikka: HikkaTitle,
+  b: BindingT,
+  delay = 300,
+): Promise<AutoBindResult> {
   let limited = false;
   let remote = await source.autoMatch(hikka).catch((e) => {
     limited = isRateLimit(e);
@@ -54,7 +61,9 @@ export async function autoBind(kind: ReadKind, slug: string, source: ReadSource,
       ...x,
       links: {
         ...x.links,
-        [source.id]: remote ? { remoteId: remote.id, title: remote.title, url: remote.url, manual: false, exact: !!remote.exact } : null,
+        [source.id]: remote
+          ? { remoteId: remote.id, title: remote.title, url: remote.url, manual: false, exact: !!remote.exact }
+          : null,
       },
       misses: { ...x.misses, [source.id]: remote ? 0 : Date.now() },
       near: withNear(x.near, source.id, near),

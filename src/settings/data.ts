@@ -68,9 +68,11 @@ export async function importData(text: string): Promise<number> {
     throw new Error('Це не резервна копія Hikka Plus');
   }
   const local = Object.entries(b.local).filter(([k]) => isOurs(k));
-  const sync = (await syncOn()) && b.sync && typeof b.sync === 'object' ? Object.entries(b.sync).filter(([k]) => isOurs(k)) : [];
+  const sync =
+    (await syncOn()) && b.sync && typeof b.sync === 'object' ? Object.entries(b.sync).filter(([k]) => isOurs(k)) : [];
   if (local.length) await storage.setItems(local.map(([k, value]) => ({ key: `local:${k}` as const, value })));
-  if (sync.length) await storage.setItems(sync.map(([k, value]) => ({ key: `sync:${k}` as const, value }))).catch(() => {});
+  if (sync.length)
+    await storage.setItems(sync.map(([k, value]) => ({ key: `sync:${k}` as const, value }))).catch(() => {});
   return local.length;
 }
 

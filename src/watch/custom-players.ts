@@ -93,8 +93,12 @@ export function parseLines(lines: string): { eps: Map<number, string>; template:
   const eps = new Map<number, string>();
   let next = 1;
   let template: string | null = null;
-  const urls = lines.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (urls.length === 1 && isTelegram(urls[0]!) && /^https:\/\/\S+$/i.test(urls[0]!)) return { eps, template: null, whole: urls[0]! };
+  const urls = lines
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (urls.length === 1 && isTelegram(urls[0]!) && /^https:\/\/\S+$/i.test(urls[0]!))
+    return { eps, template: null, whole: urls[0]! };
   for (const raw of lines.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
@@ -135,7 +139,8 @@ export function titleTeams(list: TitlePlayer[], a: TemplateAnime): WatchTeam[] {
           site: 'custom',
           label: t.name,
           episodes,
-          src: async (n) => (whole ? one(whole) : eps.has(n) ? one(eps.get(n)) : template ? fillTemplate(template, a, n) : null),
+          src: async (n) =>
+            whole ? one(whole) : eps.has(n) ? one(eps.get(n)) : template ? fillTemplate(template, a, n) : null,
           open: t.open || isTelegram,
         },
       ],

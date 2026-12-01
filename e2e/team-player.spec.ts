@@ -7,7 +7,13 @@ import { SLUG, TEAM, installMock } from './mock';
 const EXT = fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
 
 test('плеєр у меню «Озвучка» — кнопка: інша команда й цей плеєр одразу', async () => {
-  const c = await chromium.launchPersistentContext('', { executablePath: process.env.HP_CHROME || undefined, channel: process.env.HP_CHROME ? undefined : 'chromium', headless: true, viewport: { width: 1400, height: 900 }, args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] });
+  const c = await chromium.launchPersistentContext('', {
+    executablePath: process.env.HP_CHROME || undefined,
+    channel: process.env.HP_CHROME ? undefined : 'chromium',
+    headless: true,
+    viewport: { width: 1400, height: 900 },
+    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+  });
   await installMock(c);
   const TEAM2 = 'Друга команда';
   await c.route(`https://api.mikai.me/public/v1/anime/hikka:${SLUG}/player`, (r) =>
@@ -21,8 +27,24 @@ test('плеєр у меню «Озвучка» — кнопка: інша ко�
           licensed: false,
           license: null,
           releases: [
-            { id: 't_5:voice', kind: 'voice', teams: [{ id: 5, name: TEAM, avatar: null }], episodes: [1, 2].map((n) => ({ number: n, sources: [{ provider: 'fenix', embedUrl: `https://fenixplay.xyz/vod/test-${n}` }] })) },
-            { id: 't_6:voice', kind: 'voice', teams: [{ id: 6, name: TEAM2, avatar: null }], episodes: [1, 2].map((n) => ({ number: n, sources: [{ provider: 'fenix', embedUrl: `https://fenixplay.xyz/vod/two-${n}` }] })) },
+            {
+              id: 't_5:voice',
+              kind: 'voice',
+              teams: [{ id: 5, name: TEAM, avatar: null }],
+              episodes: [1, 2].map((n) => ({
+                number: n,
+                sources: [{ provider: 'fenix', embedUrl: `https://fenixplay.xyz/vod/test-${n}` }],
+              })),
+            },
+            {
+              id: 't_6:voice',
+              kind: 'voice',
+              teams: [{ id: 6, name: TEAM2, avatar: null }],
+              episodes: [1, 2].map((n) => ({
+                number: n,
+                sources: [{ provider: 'fenix', embedUrl: `https://fenixplay.xyz/vod/two-${n}` }],
+              })),
+            },
           ],
         },
       }),
@@ -39,7 +61,10 @@ test('плеєр у меню «Озвучка» — кнопка: інша ко�
   const opts = watch.getByRole('option');
   await expect(opts).toHaveCount(2);
   // Поточна команда — її плеєр позначено.
-  await expect(opts.filter({ hasText: TEAM }).getByRole('button', { name: 'Fenix' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(opts.filter({ hasText: TEAM }).getByRole('button', { name: 'Fenix' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   const other = opts.filter({ hasText: TEAM2 }).getByRole('button', { name: 'Fenix' });
   await expect(other).toHaveAttribute('aria-pressed', 'false');
   await other.click();

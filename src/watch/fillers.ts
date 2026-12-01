@@ -28,10 +28,16 @@ const item = storage.defineItem<Saved>('local:hp:epTypes', { fallback: {} });
 const inflight = new Map<string, Promise<EpKinds>>();
 
 /** Відрізки {from, to} → номер серії: тип. */
-export function parseEpisodeTypes(t: NonNullable<NonNullable<Res['result']>['episodeTypes']> | null | undefined): EpKinds {
+export function parseEpisodeTypes(
+  t: NonNullable<NonNullable<Res['result']>['episodeTypes']> | null | undefined,
+): EpKinds {
   const k: EpKinds = {};
   if (!t) return k;
-  for (const [kind, list] of [['a', t.animeCanon], ['x', t.mixed], ['f', t.filler]] as const) {
+  for (const [kind, list] of [
+    ['a', t.animeCanon],
+    ['x', t.mixed],
+    ['f', t.filler],
+  ] as const) {
     for (const r of list ?? []) {
       const a = Number(r.from);
       const b = Number(r.to);
@@ -44,7 +50,9 @@ export function parseEpisodeTypes(t: NonNullable<NonNullable<Res['result']>['epi
 
 const AFL = 'https://www.animefillerlist.com';
 const SHOWS_TTL_MS = 14 * 24 * 3600_000;
-const showsItem = storage.defineItem<{ at: number; list: [string, string][] } | null>('local:hp:aflShows', { fallback: null });
+const showsItem = storage.defineItem<{ at: number; list: [string, string][] } | null>('local:hp:aflShows', {
+  fallback: null,
+});
 const AFL_KIND: Record<string, EpKind> = { anime_canon: 'a', 'mixed_canon/filler': 'x', filler: 'f' };
 
 /** Для порівняння назв: нижній регістр, лише літери й цифри через пробіл. */
@@ -75,7 +83,12 @@ export function parseShows(html: string): [string, string][] {
  * до дужок, наостанок — у дужках: інакше «One Pace (One Piece)» перехоплював One Piece, а «Hunter × Hunter (2011)» — версію 1999.
  */
 export function findShow(list: [string, string][], titles: (string | null | undefined)[]): string | null {
-  const want = new Set(titles.filter((t): t is string => !!t).map(normTitle).filter((t) => t.length >= 3));
+  const want = new Set(
+    titles
+      .filter((t): t is string => !!t)
+      .map(normTitle)
+      .filter((t) => t.length >= 3),
+  );
   if (!want.size) return null;
   const parts = list.map(([slug, text]) => {
     const m = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(text);
@@ -129,12 +142,19 @@ async function fromAfl(titles: (string | null | undefined)[], total: number): Pr
 }
 
 async function fromMikai(slug: string): Promise<EpKinds> {
-  const r = await getJson<Res>(`https://api.mikai.me/public/v1/anime/hikka:${encodeURIComponent(slug)}?include=uaPosters`);
+  const r = await getJson<Res>(
+    `https://api.mikai.me/public/v1/anime/hikka:${encodeURIComponent(slug)}?include=uaPosters`,
+  );
   return parseEpisodeTypes(r.result?.episodeTypes);
 }
 
 /** Типи серій тайтлу Hikka: AnimeFillerList, не знайшли — Mikai. titles — англ. назва й ромадзі з Hikka. */
-export function getEpisodeTypes(slug: string, titles: (string | null | undefined)[], total: number, ongoing: boolean): Promise<EpKinds> {
+export function getEpisodeTypes(
+  slug: string,
+  titles: (string | null | undefined)[],
+  total: number,
+  ongoing: boolean,
+): Promise<EpKinds> {
   let p = inflight.get(slug);
   if (p) return p;
   p = (async () => {
@@ -144,7 +164,13 @@ export function getEpisodeTypes(slug: string, titles: (string | null | undefined
       let k = await fromAfl(titles, total).catch(() => null);
       if (!k) k = await fromMikai(slug);
       const all = { ...(await item.getValue()), [slug]: { at: Date.now(), k, ...(ongoing && { ongoing: true }) } };
-      await item.setValue(Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, MAX_TITLES)));
+      await item.setValue(
+        Object.fromEntries(
+          Object.entries(all)
+            .sort((a, b) => b[1].at - a[1].at)
+            .slice(0, MAX_TITLES),
+        ),
+      );
       return k;
     } catch {
       return hit?.k ?? {};

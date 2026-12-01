@@ -136,18 +136,31 @@ export async function noteCover(
   }
   const link = b.links[pick]!;
   if (!force && cur && cur.s === pick && cur.id === link.remoteId && Date.now() - cur.at < TTL_MS) return true;
-  const t = known && known.s === pick && known.id === link.remoteId && known.cover ? { cover: known.cover } : await getSource(pick)
-    ?.getTitle(link.remoteId)
-    .catch((e) => {
-      // 429 при виборі в меню — сказати «почекайте», а не «немає обкладинки».
-      if (force && isRateLimit(e)) throw e;
-      return null;
-    });
+  const t =
+    known && known.s === pick && known.id === link.remoteId && known.cover
+      ? { cover: known.cover }
+      : await getSource(pick)
+          ?.getTitle(link.remoteId)
+          .catch((e) => {
+            // 429 при виборі в меню — сказати «почекайте», а не «немає обкладинки».
+            if (force && isRateLimit(e)) throw e;
+            return null;
+          });
   const u = t?.cover && /^https:\/\//.test(t.cover) ? sized(t.cover) : null;
   if (!u) return false;
   await patch((m) => {
     const p = m[key]?.p;
-    return { ...m, [key]: { u, s: pick, id: link.remoteId, at: Date.now(), ...(m[key]?.o ? { o: 1 as const } : {}), ...(p ? { p } : {}) } };
+    return {
+      ...m,
+      [key]: {
+        u,
+        s: pick,
+        id: link.remoteId,
+        at: Date.now(),
+        ...(m[key]?.o ? { o: 1 as const } : {}),
+        ...(p ? { p } : {}),
+      },
+    };
   });
   return true;
 }
@@ -237,7 +250,15 @@ async function flushAnime() {
         const u = pic(up?.images?.medium) || pic(up?.images?.big);
         const keepO = m[key]?.o ? { o: 1 as const } : {};
         m[key] = u
-          ? { u, b: pic(up?.images?.big) || u, a: up?.author || up?.team?.name || undefined, s: 'mikai', id: String(a?.ids?.mikai ?? ''), at, ...keepO }
+          ? {
+              u,
+              b: pic(up?.images?.big) || u,
+              a: up?.author || up?.team?.name || undefined,
+              s: 'mikai',
+              id: String(a?.ids?.mikai ?? ''),
+              at,
+              ...keepO,
+            }
           : { u: '', s: 'mikai', id: '', at, ...keepO };
       }
       return m;

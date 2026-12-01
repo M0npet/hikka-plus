@@ -37,17 +37,24 @@ const watch = () => page.locator('hikka-plus-watch');
 const PUT = `PUT api.hikka.io/watch/${SLUG}`;
 
 async function fenixFrame(n: number): Promise<Frame> {
-  await expect.poll(() => page.frames().some((f) => f.url().startsWith(`https://fenixplay.xyz/vod/test-${n}`)), { timeout: 15_000 }).toBe(true);
+  await expect
+    .poll(() => page.frames().some((f) => f.url().startsWith(`https://fenixplay.xyz/vod/test-${n}`)), {
+      timeout: 15_000,
+    })
+    .toBe(true);
   return page.frames().find((f) => f.url().startsWith(`https://fenixplay.xyz/vod/test-${n}`))!;
 }
-const tick = (f: Frame, t: number) => f.evaluate((t) => (window as unknown as { __tick: (t: number) => void }).__tick(t), t);
+const tick = (f: Frame, t: number) =>
+  f.evaluate((t) => (window as unknown as { __tick: (t: number) => void }).__tick(t), t);
 
 test('без входу в Hikka — серія відмічається лише в нас, у Hikka нічого не йде', async () => {
   page = await context.newPage();
   await page.goto(`https://hikka.io/anime/${SLUG}`);
   const f = await fenixFrame(1);
   await tick(f, 1300);
-  await expect(watch().locator('.hp-watch__grid .hp-watch__ep').first()).toHaveAttribute('title', /переглянуто/, { timeout: 10_000 });
+  await expect(watch().locator('.hp-watch__grid .hp-watch__ep').first()).toHaveAttribute('title', /переглянуто/, {
+    timeout: 10_000,
+  });
   await page.waitForTimeout(500);
   expect(hits.get(PUT)).toBeUndefined();
   expect(hits.get(`GET api.hikka.io/watch/${SLUG}`)).toBeUndefined();
@@ -58,7 +65,9 @@ test('вхід у Hikka: поріг серії 1 → PUT episodes 1 «Дивлю
   await sw.evaluate(async () => {
     const all = await chrome.storage.local.get(null);
     // Наші відмітки з попереднього тесту — геть, щоб почати з серії 1.
-    await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith('hp:watch') && k !== 'hp:watchPrefs'));
+    await chrome.storage.local.remove(
+      Object.keys(all).filter((k) => k.startsWith('hp:watch') && k !== 'hp:watchPrefs'),
+    );
     await chrome.storage.sync.clear();
     await chrome.storage.local.set({
       'hp:hikkaToken': { secret: 'e2e-token', expiration: Math.floor(Date.now() / 1000) + 3600 },
@@ -94,7 +103,9 @@ test('переглянув без входу → увійшов у Hikka → с�
   mockState.hikkaPuts = [];
   await sw.evaluate(async () => {
     const all = await chrome.storage.local.get(null);
-    await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith('hp:watch') && k !== 'hp:watchPrefs'));
+    await chrome.storage.local.remove(
+      Object.keys(all).filter((k) => k.startsWith('hp:watch') && k !== 'hp:watchPrefs'),
+    );
     await chrome.storage.local.remove(['hp:hikkaToken', 'hp:hikkaWatchScope']);
     await chrome.storage.sync.clear();
   });
@@ -102,7 +113,9 @@ test('переглянув без входу → увійшов у Hikka → с�
   await page.goto(`https://hikka.io/anime/${SLUG}`);
   const f1 = await fenixFrame(1);
   await tick(f1, 1300);
-  await expect(watch().locator('.hp-watch__grid .hp-watch__ep').first()).toHaveAttribute('title', /переглянуто/, { timeout: 10_000 });
+  await expect(watch().locator('.hp-watch__grid .hp-watch__ep').first()).toHaveAttribute('title', /переглянуто/, {
+    timeout: 10_000,
+  });
   await page.waitForTimeout(500);
   expect(mockState.hikkaPuts.length).toBe(0);
   // Вхід (як після кнопки «Відмічати в Hikka») — і ще F5: лічильник Hikka мусить догнати.
@@ -133,7 +146,9 @@ test('як Hikka Features: без нашого входу — «+1» у відж
   mockState.hikkaPuts = [];
   await sw.evaluate(async () => {
     const all = await chrome.storage.local.get(null);
-    await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith('hp:watch') && k !== 'hp:watchPrefs'));
+    await chrome.storage.local.remove(
+      Object.keys(all).filter((k) => k.startsWith('hp:watch') && k !== 'hp:watchPrefs'),
+    );
     await chrome.storage.local.remove(['hp:hikkaToken', 'hp:hikkaWatchScope']);
     await chrome.storage.sync.clear();
   });
@@ -152,7 +167,9 @@ test('як Hikka Features: без нашого входу — «+1» у відж
           const s = document.querySelector('#content-left-side span span')!;
           s.textContent = String(Number(s.textContent) + 1);
         });
-        document.dispatchEvent(new CustomEvent('hikka-plus:watch-count', { detail: `${slug}\n${n}\n${listed ? 1 : 0}` }));
+        document.dispatchEvent(
+          new CustomEvent('hikka-plus:watch-count', { detail: `${slug}\n${n}\n${listed ? 1 : 0}` }),
+        );
       },
       { slug: SLUG, n, listed },
     );
@@ -162,7 +179,9 @@ test('як Hikka Features: без нашого входу — «+1» у відж
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => (window as unknown as { __plus: number }).__plus)).toBe(0);
   await tick(f1, 1300);
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __plus: number }).__plus), { timeout: 10_000 }).toBe(1);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __plus: number }).__plus), { timeout: 10_000 })
+    .toBe(1);
   await tick(f1, 1320);
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => (window as unknown as { __plus: number }).__plus)).toBe(1);
@@ -173,7 +192,9 @@ test('віджет Hikka показує не ep − 1 (пропуск серій
   await page.close();
   await sw.evaluate(async () => {
     const all = await chrome.storage.local.get(null);
-    await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith('hp:watch') && k !== 'hp:watchPrefs'));
+    await chrome.storage.local.remove(
+      Object.keys(all).filter((k) => k.startsWith('hp:watch') && k !== 'hp:watchPrefs'),
+    );
   });
   page = await context.newPage();
   await page.goto(`https://hikka.io/anime/${SLUG}`);

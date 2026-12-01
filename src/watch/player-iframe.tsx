@@ -112,11 +112,20 @@ export function PlayerFrame(p: {
     let img: ImageData | null = null;
     const onMsg = (e: MessageEvent) => {
       if (e.source !== f.contentWindow || e.origin !== origin) return;
-      const d = e.data as { type?: unknown; ready?: unknown; off?: unknown; w?: unknown; h?: unknown; rgb?: unknown; bar?: unknown } | null;
+      const d = e.data as {
+        type?: unknown;
+        ready?: unknown;
+        off?: unknown;
+        w?: unknown;
+        h?: unknown;
+        rgb?: unknown;
+        bar?: unknown;
+      } | null;
       if (!d || d.type !== AMBIENT_MSG || 'ui' in d) return; // {ui} — для кнопок поверх плеєра (onUi)
       if (d.ready) return ask();
       // Moon з панеллю «Під кадром» (його налаштування): рамка вища, див. .hp-watch__frame--below у style.css.
-      if (typeof d.bar === 'string') return void f.parentElement?.classList.toggle('hp-watch__frame--below', d.bar === 'below');
+      if (typeof d.bar === 'string')
+        return void f.parentElement?.classList.toggle('hp-watch__frame--below', d.bar === 'below');
       if (d.off) {
         if (devices) toDevices({ type: 'hp-lights', stop: true });
         first = true; // кадри можуть піти знову (Ashdi: після реклами) — тоді показати й почати змішування заново
@@ -212,12 +221,24 @@ export function PlayerFrame(p: {
         void f.contentWindow?.location.href;
         return; // ще about:blank — плеєр не завантажився
       } catch {
-        f.contentWindow?.postMessage({ type: AMBIENT_REQ, count: countSec, segs: JSON.parse(segsKey) as BarSeg[], ui }, origin);
+        f.contentWindow?.postMessage(
+          { type: AMBIENT_REQ, count: countSec, segs: JSON.parse(segsKey) as BarSeg[], ui },
+          origin,
+        );
       }
     };
     const onMsg = (e: MessageEvent) => {
       if (e.source !== f.contentWindow || e.origin !== origin) return;
-      const d = e.data as { type?: unknown; ready?: unknown; hotkey?: unknown; active?: unknown; ui?: unknown; ctl?: unknown; ms?: unknown; ease?: unknown } | null;
+      const d = e.data as {
+        type?: unknown;
+        ready?: unknown;
+        hotkey?: unknown;
+        active?: unknown;
+        ui?: unknown;
+        ctl?: unknown;
+        ms?: unknown;
+        ease?: unknown;
+      } | null;
       if (d?.type !== AMBIENT_MSG) return;
       if (d.ready) send();
       if (d.ctl === 0 || d.ctl === 1) {
@@ -292,7 +313,10 @@ export function PlayerFrame(p: {
   }, [src, p.player.kind]);
 
   if (src === undefined) return <div className="hp-watch__empty">Завантаження…</div>;
-  if (!src) return <div className="hp-watch__empty">{err ? 'Не вдалося отримати плеєр' : `У цього плеєра немає серії ${p.ep}`}</div>;
+  if (!src)
+    return (
+      <div className="hp-watch__empty">{err ? 'Не вдалося отримати плеєр' : `У цього плеєра немає серії ${p.ep}`}</div>
+    );
   const custom = p.player.kind === 'custom';
   const open = typeof p.player.open === 'function' ? p.player.open(src) : !!p.player.open;
   // Свій плеєр, який не можна вбудувати (Telegram, сайт забороняє iframe) — кнопкою в нову вкладку.

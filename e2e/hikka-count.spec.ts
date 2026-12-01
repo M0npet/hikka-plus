@@ -25,9 +25,16 @@ test.beforeAll(async () => {
   await context.route(/api\.zenko\.online\//, (route) => {
     const u = new URL(route.request().url());
     const json = (body: unknown, status = 200) =>
-      route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+      route.fulfill({
+        status,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify(body),
+      });
     if (u.pathname === `/titles/${ZENKO_ID}/chapters`)
-      return json(NUMS.map((n, i) => ({ id: 600 + i, name: `1${SEP}${n}${SEP}`, titleId: Number(ZENKO_ID), isPublished: true })));
+      return json(
+        NUMS.map((n, i) => ({ id: 600 + i, name: `1${SEP}${n}${SEP}`, titleId: Number(ZENKO_ID), isPublished: true })),
+      );
     return json({ error: 'not found' }, 404);
   });
   const sw = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
@@ -36,7 +43,9 @@ test.beforeAll(async () => {
       chrome.storage.local.set({
         [`hp:bind2:manga:${slug}`]: {
           active: null,
-          links: { zenko: { remoteId: zid, title: 'Тестова манґа', url: `https://zenko.online/titles/${zid}`, manual: true } },
+          links: {
+            zenko: { remoteId: zid, title: 'Тестова манґа', url: `https://zenko.online/titles/${zid}`, manual: true },
+          },
           teams: {},
           misses: {},
         },
@@ -56,7 +65,8 @@ test('у Hikka 3 → відмічені перші 3 по порядку (про
   await expect(rows).toHaveCount(NUMS.length, { timeout: 20_000 });
   // Віджет Hikka «у списку»: 3 розділи (міст шле це з кешу readGet).
   await page.evaluate((slug) => {
-    const send = () => document.dispatchEvent(new CustomEvent('hikka-plus:read-count', { detail: `manga\n${slug}\n3` }));
+    const send = () =>
+      document.dispatchEvent(new CustomEvent('hikka-plus:read-count', { detail: `manga\n${slug}\n3` }));
     send();
     document.addEventListener('hikka-plus:read-count-req', send);
   }, MANGA);

@@ -36,7 +36,11 @@ test.afterAll(async () => {
 const watch = () => page.locator('hikka-plus-watch');
 
 async function fenixFrame(n: number): Promise<Frame> {
-  await expect.poll(() => page.frames().some((f) => f.url().startsWith(`https://fenixplay.xyz/vod/test-${n}`)), { timeout: 15_000 }).toBe(true);
+  await expect
+    .poll(() => page.frames().some((f) => f.url().startsWith(`https://fenixplay.xyz/vod/test-${n}`)), {
+      timeout: 15_000,
+    })
+    .toBe(true);
   return page.frames().find((f) => f.url().startsWith(`https://fenixplay.xyz/vod/test-${n}`))!;
 }
 
@@ -76,7 +80,9 @@ test('блок «Перегляд»: Mikai public API + назви серій', 
   await slider.press('End'); // 90 % прозорості → непрозорість 0.1
   await expect.poll(bg).toMatch(/0\.1\)$/);
   await watch().getByRole('button', { name: 'Налаштування плеєра' }).click();
-  await page.evaluate(() => (document.querySelector('hikka-plus-watch')?.shadowRoot?.activeElement as HTMLElement | null)?.blur());
+  await page.evaluate(() =>
+    (document.querySelector('hikka-plus-watch')?.shadowRoot?.activeElement as HTMLElement | null)?.blur(),
+  );
   await page.mouse.move(0, 0); // миша на нашій панелі тримає її видимою — прибираємо з плеєра
 });
 
@@ -116,7 +122,9 @@ test('меню серій над плеєром: «Відмічати» знім
   });
   const lb = (await left.boundingBox())!;
   await page.mouse.move(lb.x + 10, lb.y + lb.height / 2);
-  await expect.poll(() => f.evaluate(() => (window as unknown as { __moves: number }).__moves), { timeout: 5_000 }).toBeGreaterThan(1);
+  await expect
+    .poll(() => f.evaluate(() => (window as unknown as { __moves: number }).__moves), { timeout: 5_000 })
+    .toBeGreaterThan(1);
   // Повернулися в сам кадр (справжній рух у плеєрі → {active: 1}) — більше не імітуємо рух.
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.move(box.x + box.width / 2 + 15, box.y + box.height / 2 + 5);
@@ -161,6 +169,8 @@ test('«Наступний сезон» на останній серії → SPA
   expect(hits.get(`GET api.hikka.io/related/anime/${SLUG}/franchise`)).toBeGreaterThan(0);
   await season.click();
   // Міст (hikka-bridge) переходить роутером Hikka — у моку він записує шлях у window.__nav, сторінка не перезавантажується.
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __nav: string[] }).__nav)).toEqual([`/anime/${SEQUEL}`]);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __nav: string[] }).__nav))
+    .toEqual([`/anime/${SEQUEL}`]);
   expect(new URL(page.url()).pathname).toBe(`/anime/${SEQUEL}`);
 });

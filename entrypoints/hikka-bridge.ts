@@ -1,5 +1,19 @@
 import { defineUnlistedScript } from '#imports';
-import { CARDS_EVENT, CARDS_REQ, HIKKA_LIST_EVENT, ME_EVENT, NAV_EVENT, READ_CHANGED_EVENT, READ_COUNT_EVENT, READ_COUNT_REQ, TITLE_LANG_EVENT, TITLE_LANG_REQ, WATCH_COUNT_EVENT, WATCH_COUNT_REQ, type CardRow } from '@/src/core/bridge';
+import {
+  CARDS_EVENT,
+  CARDS_REQ,
+  HIKKA_LIST_EVENT,
+  ME_EVENT,
+  NAV_EVENT,
+  READ_CHANGED_EVENT,
+  READ_COUNT_EVENT,
+  READ_COUNT_REQ,
+  TITLE_LANG_EVENT,
+  TITLE_LANG_REQ,
+  WATCH_COUNT_EVENT,
+  WATCH_COUNT_REQ,
+  type CardRow,
+} from '@/src/core/bridge';
 
 /**
  * Виконується в контексті сторінки hikka.io (не в ізольованому світі content script).
@@ -35,7 +49,9 @@ export default defineUnlistedScript(() => {
   function findClient(): QueryClientLike | null {
     const el = document.querySelector('#content-left-side') ?? document.querySelector('main') ?? document.body;
     const key = Object.keys(el).find((k) => k.startsWith('__reactFiber'));
-    let fiber = key ? (el as unknown as Record<string, { memoizedProps?: { client?: unknown }; return?: unknown }>)[key] : null;
+    let fiber = key
+      ? (el as unknown as Record<string, { memoizedProps?: { client?: unknown }; return?: unknown }>)[key]
+      : null;
     for (let i = 0; fiber && i < 200; i++) {
       const c = fiber.memoizedProps?.client as QueryClientLike | undefined;
       if (c && typeof c.getQueryCache === 'function' && typeof c.invalidateQueries === 'function') return c;
@@ -109,13 +125,24 @@ export default defineUnlistedScript(() => {
   }
   /* ---------- Плашки на картках аніме (src/cards/) ---------- */
 
-  type Anime = { data_type?: unknown; slug?: unknown; episodes_released?: unknown; episodes_total?: unknown; status?: unknown; watch?: unknown };
+  type Anime = {
+    data_type?: unknown;
+    slug?: unknown;
+    episodes_released?: unknown;
+    episodes_total?: unknown;
+    status?: unknown;
+    watch?: unknown;
+  };
   type Entry = { episodes?: unknown; status?: unknown };
-  const isAnime = (a: unknown): a is Anime => !!a && typeof a === 'object' && (a as Anime).data_type === 'anime' && typeof (a as Anime).slug === 'string';
+  const isAnime = (a: unknown): a is Anime =>
+    !!a && typeof a === 'object' && (a as Anime).data_type === 'anime' && typeof (a as Anime).slug === 'string';
   /** Манґа/ранобе (MangaResponse/NovelResponse бекенду Hikka): data_type, slug, chapters, status, `read` — запис того, хто зайшов. */
   type Book = { data_type?: unknown; slug?: unknown; chapters?: unknown; status?: unknown; read?: unknown };
   const isBook = (a: unknown): a is Book =>
-    !!a && typeof a === 'object' && ((a as Book).data_type === 'manga' || (a as Book).data_type === 'novel') && typeof (a as Book).slug === 'string';
+    !!a &&
+    typeof a === 'object' &&
+    ((a as Book).data_type === 'manga' || (a as Book).data_type === 'novel') &&
+    typeof (a as Book).slug === 'string';
   const int = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : -1);
 
   /** Запити, з яких collectCards бере дані (+ profile — ім'я того, хто зайшов). */
@@ -156,7 +183,9 @@ export default defineUnlistedScript(() => {
       const r = rows.get(key) ?? [key, -1, -1, '', -1, ''];
       if (int(b.chapters) >= 0) r[2] = int(b.chapters);
       if (typeof b.status === 'string') r[3] = b.status;
-      const e = own ?? (Array.isArray(b.read) ? (b.read[0] as { chapters?: unknown; status?: unknown } | undefined) : undefined);
+      const e =
+        own ??
+        (Array.isArray(b.read) ? (b.read[0] as { chapters?: unknown; status?: unknown } | undefined) : undefined);
       if (e && int(e.chapters) >= 0) {
         r[4] = int(e.chapters);
         r[5] = typeof e.status === 'string' ? e.status : '';
@@ -190,7 +219,8 @@ export default defineUnlistedScript(() => {
         const slug = k.path?.slug;
         const ct = (k.path as { content_type?: unknown } | undefined)?.content_type;
         const d = q.state.data as { content?: unknown; chapters?: unknown; status?: unknown };
-        if (typeof slug === 'string' && (ct === 'manga' || ct === 'novel')) putBook(isBook(d.content) ? d.content : { data_type: ct, slug }, d);
+        if (typeof slug === 'string' && (ct === 'manga' || ct === 'novel'))
+          putBook(isBook(d.content) ? d.content : { data_type: ct, slug }, d);
         continue;
       }
       // Лише кеш зі списками тайтлів (не коментарі, не статистика): усе, де трапляються об'єкти аніме, манґи, ранобе.
@@ -205,17 +235,20 @@ export default defineUnlistedScript(() => {
   let cardsTimer = 0;
   function sendCards(force = false) {
     window.clearTimeout(cardsTimer);
-    cardsTimer = window.setTimeout(() => {
-      let json: string;
-      try {
-        json = JSON.stringify(collectCards());
-      } catch {
-        return;
-      }
-      if (!force && json === cardsSent) return;
-      cardsSent = json;
-      document.dispatchEvent(new CustomEvent(CARDS_EVENT, { detail: json }));
-    }, force ? 0 : 250);
+    cardsTimer = window.setTimeout(
+      () => {
+        let json: string;
+        try {
+          json = JSON.stringify(collectCards());
+        } catch {
+          return;
+        }
+        if (!force && json === cardsSent) return;
+        cardsSent = json;
+        document.dispatchEvent(new CustomEvent(CARDS_EVENT, { detail: json }));
+      },
+      force ? 0 : 250,
+    );
   }
   document.addEventListener(CARDS_REQ, () => {
     client ??= findClient();
@@ -261,7 +294,10 @@ export default defineUnlistedScript(() => {
     if (typeof slug !== 'string' || !slug) return;
     client ??= findClient();
     try {
-      client?.getQueryCache().getAll?.().forEach((q) => reportWatch(q, slug));
+      client
+        ?.getQueryCache()
+        .getAll?.()
+        .forEach((q) => reportWatch(q, slug));
     } catch {
       client = null;
     }
@@ -272,7 +308,10 @@ export default defineUnlistedScript(() => {
     if (typeof slug !== 'string' || !slug) return;
     client ??= findClient();
     try {
-      client?.getQueryCache().getAll?.().forEach((q) => reportRead(q, slug));
+      client
+        ?.getQueryCache()
+        .getAll?.()
+        .forEach((q) => reportRead(q, slug));
     } catch {
       client = null;
     }
@@ -305,7 +344,9 @@ export default defineUnlistedScript(() => {
     const path = (e as CustomEvent<unknown>).detail;
     if (typeof path !== 'string' || !/^\/(anime|manga|novel)\/[^/?#]+(#read=[^\s]*)?$/.test(path)) return;
     const [to, hash] = path.split('#') as [string, string | undefined];
-    const router = (window as unknown as { __TSR_ROUTER__?: { navigate?: (o: { to: string; hash?: string }) => Promise<unknown> } }).__TSR_ROUTER__;
+    const router = (
+      window as unknown as { __TSR_ROUTER__?: { navigate?: (o: { to: string; hash?: string }) => Promise<unknown> } }
+    ).__TSR_ROUTER__;
     if (typeof router?.navigate !== 'function') return void location.assign(path);
     void Promise.resolve(router.navigate({ to, hash }))
       .then(() => {

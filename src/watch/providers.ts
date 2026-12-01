@@ -247,13 +247,25 @@ export async function animeonTeams(animeId: number): Promise<WatchTeam[]> {
   return out;
 }
 
-function aoPlayer(animeId: number, trId: number, playerId: number, kind: Exclude<PlayerKind, 'custom'>, count: number): WatchPlayer {
+function aoPlayer(
+  animeId: number,
+  trId: number,
+  playerId: number,
+  kind: Exclude<PlayerKind, 'custom'>,
+  count: number,
+): WatchPlayer {
   // Список серій (id серії AnimeON за номером) — один раз на плеєр, лише коли його обрали.
   let list: Promise<Map<number, number>> | null = null;
   const load = async () => {
     const map = new Map<number, number>();
     for (let skip = 0; skip < 2000; skip += 100) {
-      const q = new URLSearchParams({ take: '100', skip: String(skip), playerId: String(playerId), translationId: String(trId), includeAlternative: 'true' });
+      const q = new URLSearchParams({
+        take: '100',
+        skip: String(skip),
+        playerId: String(playerId),
+        translationId: String(trId),
+        includeAlternative: 'true',
+      });
       const r = await getJson<{ episodes: { id: number; episode: number }[]; pagination?: { hasMore?: boolean } }>(
         `${AO}/player/${animeId}/episodes?${q}`,
       );

@@ -45,7 +45,11 @@ for (const size of SIZES) {
       // Панелі з'являються з анімацією (масштаб вмісту) — міряємо після неї.
       await expect(right).toHaveClass(/hp-watch__tools--on/);
       await expect
-        .poll(() => watch.locator('.hp-watch__tools > *').evaluateAll((els) => els.every((e) => getComputedStyle(e).transform === 'none')))
+        .poll(() =>
+          watch
+            .locator('.hp-watch__tools > *')
+            .evaluateAll((els) => els.every((e) => getComputedStyle(e).transform === 'none')),
+        )
         .toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
       await left.scrollIntoViewIfNeeded();
@@ -63,13 +67,19 @@ for (const size of SIZES) {
       // Цілі дотику ≥ 40 px.
       for (const btn of await watch.locator('.hp-watch__tools .hp-watch__tool').all()) {
         const r = await btn.boundingBox();
-        if (r) expect(Math.min(r.width, r.height), await btn.getAttribute('aria-label') ?? '').toBeGreaterThanOrEqual(39.5);
+        if (r)
+          expect(Math.min(r.width, r.height), (await btn.getAttribute('aria-label')) ?? '').toBeGreaterThanOrEqual(
+            39.5,
+          );
       }
       // «N / M» не обрізано (3302d14 стискав його до 40 px на дотику).
       const ep = watch.locator('.hp-watch__tools--left .hp-watch__tool--ep');
       expect(await ep.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       // Меню серій — дотиком.
-      await watch.locator('.hp-watch__tools--left .hp-watch__epbtn, .hp-watch__tools--left [aria-haspopup]').first().tap();
+      await watch
+        .locator('.hp-watch__tools--left .hp-watch__epbtn, .hp-watch__tools--left [aria-haspopup]')
+        .first()
+        .tap();
       await expect(watch.locator('.hp-watch__eppop')).toBeVisible();
       await page.screenshot({ path: `.output/e2e/touch-${size.width}-menu.png` });
     });

@@ -12,7 +12,8 @@ export function epHint(n: number, title: string | undefined, state: string, kind
   return `Серія ${n}${kind ? ` (${EP_KIND_INFO[kind][0].toLowerCase()})` : ''}${title ? `: ${title}` : ''}${state ? ` — ${state}` : ''}`;
 }
 /** Кольорова риска типу серії під номером (як у Mikai). */
-export const epType = (k?: EpKind) => (k ? <span className={`hp-watch__eptype hp-watch__eptype--${k}`} aria-hidden="true" /> : null);
+export const epType = (k?: EpKind) =>
+  k ? <span className={`hp-watch__eptype hp-watch__eptype--${k}`} aria-hidden="true" /> : null;
 
 /** Серій на сторінці меню (6 × 4). */
 const EP_PAGE = 24;
@@ -98,20 +99,38 @@ export function EpisodeMenu({
         {/* Пробіли — нерозривні: у кнопці-flex звичайний пробіл на межі шматків тексту зникає («Серія11/ 16»). */}
         <span className="hp-watch__toolword">Серія{' '}</span>
         {ep}
-        <span className="hp-watch__toolof">{' '}/ {count}</span>
+        <span className="hp-watch__toolof">
+          {' '}/ {count}
+        </span>
       </button>
       {open && (
         <div className="hp-popover hp-watch__eppop" role="dialog" aria-label="Серії">
           <div className="hp-watch__eppage">
             {pages > 1 ? (
               <>
-                <Button variant="ghost" size="sm" icon aria-label="Попередні серії" title="Попередні (PgUp)" disabled={page <= 0} onClick={() => setPage(page - 1)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon
+                  aria-label="Попередні серії"
+                  title="Попередні (PgUp)"
+                  disabled={page <= 0}
+                  onClick={() => setPage(page - 1)}
+                >
                   <IconLeft />
                 </Button>
                 <span className="hp-watch__eppagetext">
                   {from}–{to} <span className="hp-header__count">з {count}</span>
                 </span>
-                <Button variant="ghost" size="sm" icon aria-label="Наступні серії" title="Наступні (PgDn)" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon
+                  aria-label="Наступні серії"
+                  title="Наступні (PgDn)"
+                  disabled={page >= pages - 1}
+                  onClick={() => setPage(page + 1)}
+                >
                   <IconRight />
                 </Button>
               </>
@@ -125,7 +144,11 @@ export function EpisodeMenu({
                 type="button"
                 className="hp-watch__epmark"
                 aria-pressed={marking}
-                title={marking ? 'Готово — клік по серії знову відкриває її' : 'Клік по серії — позначити переглянутою або зняти відмітку'}
+                title={
+                  marking
+                    ? 'Готово — клік по серії знову відкриває її'
+                    : 'Клік по серії — позначити переглянутою або зняти відмітку'
+                }
                 onClick={() => setMarking((x) => !x)}
               >
                 {marking ? <IconEye /> : <IconEyeOff />}
@@ -144,7 +167,12 @@ export function EpisodeMenu({
                   key={n}
                   type="button"
                   role="listitem"
-                  className={cx('hp-watch__epcell', n === ep && 'hp-watch__epcell--on', seen && 'hp-watch__epcell--seen', marking && 'hp-watch__epcell--marking')}
+                  className={cx(
+                    'hp-watch__epcell',
+                    n === ep && 'hp-watch__epcell--on',
+                    seen && 'hp-watch__epcell--seen',
+                    marking && 'hp-watch__epcell--marking',
+                  )}
                   disabled={marking ? lock || !(teamHas(n) || seen) : !teamHas(n)}
                   aria-current={n === ep || undefined}
                   aria-pressed={marking ? seen : undefined}
@@ -155,7 +183,18 @@ export function EpisodeMenu({
                         : seen
                           ? `Зняти відмітку з серії ${n}`
                           : `Позначити серію ${n} переглянутою`
-                      : epHint(n, titles?.[n], !teamHas(n) ? 'ще немає в цієї команди' : seen ? 'переглянуто' : s?.pos ? `${Math.round(s.pos * 100)}%` : '', kinds?.[n])
+                      : epHint(
+                          n,
+                          titles?.[n],
+                          !teamHas(n)
+                            ? 'ще немає в цієї команди'
+                            : seen
+                              ? 'переглянуто'
+                              : s?.pos
+                                ? `${Math.round(s.pos * 100)}%`
+                                : '',
+                          kinds?.[n],
+                        )
                   }
                   onPointerEnter={() => setHover(n)}
                   onPointerLeave={() => setHover(0)}

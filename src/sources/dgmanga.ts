@@ -28,8 +28,7 @@ interface DChapter {
   teams?: { name?: string }[] | null;
 }
 
-const formatOf = (t?: string | null): ContentFormat =>
-  t === 'novel' ? 'novel' : t === 'manga' ? 'manga' : 'webtoon';
+const formatOf = (t?: string | null): ContentFormat => (t === 'novel' ? 'novel' : t === 'manga' ? 'manga' : 'webtoon');
 
 const toRemote = (t: DTitle): RemoteTitle => ({
   id: t._id,
@@ -75,7 +74,11 @@ export const dgManga: ReadSource = {
           volume: c.volumeNumber ? String(c.volumeNumber) : null,
           number,
           name: c.chapterName?.trim() || undefined,
-          team: c.teams?.map((t) => t.name).filter(Boolean).join(', ') || undefined,
+          team:
+            c.teams
+              ?.map((t) => t.name)
+              .filter(Boolean)
+              .join(', ') || undefined,
           date: c.createdAt ? Date.parse(c.createdAt) : undefined,
           url: `${SITE}/read/${titleId}/${number}?chapterId=${c._id}`,
         };
@@ -84,7 +87,9 @@ export const dgManga: ReadSource = {
   },
 
   async getContent(chapter) {
-    const c = await getJson<{ type?: string; pages?: string[]; content?: string | null }>(`${API}/chapters/${chapter.id}`);
+    const c = await getJson<{ type?: string; pages?: string[]; content?: string | null }>(
+      `${API}/chapters/${chapter.id}`,
+    );
     if (c.pages?.length) return { type: 'images', pages: c.pages.map((u, i) => ({ id: String(i), url: () => u })) };
     // Текст романів приходить із &nbsp; замість пробілів — тоді рядки не переносяться.
     if (c.content) return { type: 'text', html: c.content.replace(/&nbsp;/g, ' ') };

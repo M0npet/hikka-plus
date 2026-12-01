@@ -43,9 +43,24 @@ export function useLightsOff(target: { current: HTMLElement | null }, on: boolea
         const top = Math.max(0, r.top);
         const bottom = Math.min(innerHeight, r.bottom);
         Object.assign(t.style, { left: '0', top: '0', width: '100vw', height: `${top}px` });
-        Object.assign(b.style, { left: '0', top: `${bottom}px`, width: '100vw', height: `${Math.max(0, innerHeight - bottom)}px` });
-        Object.assign(l.style, { left: '0', top: `${top}px`, width: `${Math.max(0, r.left)}px`, height: `${Math.max(0, bottom - top)}px` });
-        Object.assign(rt.style, { left: `${r.right}px`, top: `${top}px`, width: `${Math.max(0, innerWidth - r.right)}px`, height: `${Math.max(0, bottom - top)}px` });
+        Object.assign(b.style, {
+          left: '0',
+          top: `${bottom}px`,
+          width: '100vw',
+          height: `${Math.max(0, innerHeight - bottom)}px`,
+        });
+        Object.assign(l.style, {
+          left: '0',
+          top: `${top}px`,
+          width: `${Math.max(0, r.left)}px`,
+          height: `${Math.max(0, bottom - top)}px`,
+        });
+        Object.assign(rt.style, {
+          left: `${r.right}px`,
+          top: `${top}px`,
+          width: `${Math.max(0, innerWidth - r.right)}px`,
+          height: `${Math.max(0, bottom - top)}px`,
+        });
       }
     };
     place();

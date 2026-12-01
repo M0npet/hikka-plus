@@ -47,7 +47,11 @@ for (const size of SIZES) {
     /** Справжній свайп пальцем (CDP Input.dispatchTouchEvent): від x0 до x1 на висоті y. */
     const swipe = async (cdp: CDPSession, x0: number, x1: number, y: number) => {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
-      for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + ((x1 - x0) * i) / 6, y }] });
+      for (let i = 1; i <= 6; i++)
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: x0 + ((x1 - x0) * i) / 6, y }],
+        });
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
 
@@ -79,7 +83,10 @@ for (const size of SIZES) {
       test('телефон: цілі ≥ 40 px, тап по центру — панелі, тап справа й свайп — сторінки', async () => {
         for (const b of await reader().locator('nav.hp-bar--bottom button').all()) {
           const r = await b.boundingBox();
-          if (r) expect(Math.min(r.width, r.height), (await b.getAttribute('aria-label')) ?? '').toBeGreaterThanOrEqual(39.5);
+          if (r)
+            expect(Math.min(r.width, r.height), (await b.getAttribute('aria-label')) ?? '').toBeGreaterThanOrEqual(
+              39.5,
+            );
         }
         const root = reader().locator('.hp-reader');
         const box = (await reader().locator('.hp-page').boundingBox())!;

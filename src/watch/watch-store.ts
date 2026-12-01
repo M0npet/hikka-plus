@@ -90,7 +90,10 @@ export function updateWatchSaved(slug: string, fn: (s: WatchSaved) => WatchSaved
     await storage.setItem(key(slug), { ...nx, u: Date.now() });
     scheduleWatchPush(slug);
   });
-  queues.set(slug, next.catch(() => {}));
+  queues.set(
+    slug,
+    next.catch(() => {}),
+  );
   return next;
 }
 
@@ -121,7 +124,11 @@ const WATCH_PUSH_MS = 30_000; // позиція міняється щосеку�
 const syncKey = (slug: string) => `sync:${WATCH_SYNC_PREFIX}${slug}` as const;
 
 function toSyncRecord(s: WatchSaved): WatchSyncRecord {
-  const w = encodeRead(Object.entries(s.eps).filter(([, e]) => e.w).map(([k]) => k));
+  const w = encodeRead(
+    Object.entries(s.eps)
+      .filter(([, e]) => e.w)
+      .map(([k]) => k),
+  );
   const rec: WatchSyncRecord = { w, u: s.u };
   if (s.ep) rec.e = s.ep;
   if (s.t) rec.t = Math.round(s.t);
@@ -136,7 +143,15 @@ function applySyncRecord(local: WatchSaved, rec: WatchSyncRecord): WatchSaved {
   const eps: WatchSaved['eps'] = {};
   for (const [k, e] of Object.entries(local.eps)) if (!e.w) eps[k] = e; // недодивлені — лишаємо свої позиції
   for (const k of watched) eps[k] = { pos: 1, w: 1, at: local.eps[k]?.at ?? rec.u };
-  return { ...local, eps, ep: rec.e ?? local.ep, t: rec.t ?? 0, team: rec.tm ?? local.team, player: rec.pl ?? local.player, u: rec.u };
+  return {
+    ...local,
+    eps,
+    ep: rec.e ?? local.ep,
+    t: rec.t ?? 0,
+    team: rec.tm ?? local.team,
+    player: rec.pl ?? local.player,
+    u: rec.u,
+  };
 }
 
 /** Підтягнути позицію з інших пристроїв (якщо там новіше). true — локальне змінилося. */
@@ -198,7 +213,8 @@ async function pushWatch(slug: string) {
         .filter(([k]) => k.startsWith(WATCH_SYNC_PREFIX))
         .map(([k, v]) => ({ k, u: (v as WatchSyncRecord | null)?.u ?? 0 }))
         .sort((a, b) => a.u - b.u);
-      if (mine.length >= WATCH_SYNC_MAX) await storage.removeItems(mine.slice(0, mine.length - WATCH_SYNC_MAX + 1).map((x) => `sync:${x.k}` as const));
+      if (mine.length >= WATCH_SYNC_MAX)
+        await storage.removeItems(mine.slice(0, mine.length - WATCH_SYNC_MAX + 1).map((x) => `sync:${x.k}` as const));
     }
     await storage.setItem(syncKey(slug), rec);
   } catch (e) {

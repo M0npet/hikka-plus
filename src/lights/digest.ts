@@ -97,7 +97,12 @@ function authHeader(c: { ch: Challenge; nc: number }, method: string, uri: strin
   const cnonce = Math.random().toString(16).slice(2, 18);
   const ha1 = md5(`${user}:${ch.realm}:${pass}`);
   const ha2 = md5(`${method}:${uri}`);
-  const qop = ch.qop?.split(',').map((s) => s.trim()).includes('auth') ? 'auth' : undefined;
+  const qop = ch.qop
+    ?.split(',')
+    .map((s) => s.trim())
+    .includes('auth')
+    ? 'auth'
+    : undefined;
   const response = qop ? md5(`${ha1}:${ch.nonce}:${nc}:${cnonce}:${qop}:${ha2}`) : md5(`${ha1}:${ch.nonce}:${ha2}`);
   const parts = [
     `username="${user}"`,

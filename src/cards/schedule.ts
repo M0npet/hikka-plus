@@ -15,13 +15,18 @@ const TTL_MS = 3 * 3600_000;
 const PAGES = 2;
 const item = storage.defineItem<Saved | null>('local:hp:schedule', { fallback: null });
 
-type Page = { list?: { anime?: { slug?: unknown }; episode?: unknown; airing_at?: unknown }[]; pagination?: { pages?: number } };
+type Page = {
+  list?: { anime?: { slug?: unknown }; episode?: unknown; airing_at?: unknown }[];
+  pagination?: { pages?: number };
+};
 
 async function fetchSchedule(): Promise<Schedule> {
   const m: Schedule = {};
   const now = Date.now() / 1000;
   for (let page = 1; page <= PAGES; page++) {
-    const r = await postJson<Page>(`https://api.hikka.io/schedule/anime?page=${page}&size=100`, { status: ['ongoing', 'announced'] });
+    const r = await postJson<Page>(`https://api.hikka.io/schedule/anime?page=${page}&size=100`, {
+      status: ['ongoing', 'announced'],
+    });
     for (const x of r.list ?? []) {
       const slug = x.anime?.slug;
       const ep = Number(x.episode);

@@ -69,7 +69,10 @@ test('типи серій з AnimeFillerList: риски в сітці й лег
 test('«Далі з «Дивлюсь»» на останній серії без наступного сезону', async () => {
   // До останньої серії список «Дивлюсь» не питаємо.
   expect(hits.get(`POST api.hikka.io/watch/${USER}/list`)).toBeUndefined();
-  await watch().locator('.hp-watch__grid .hp-watch__ep').nth(LONG_EPS - 1).click();
+  await watch()
+    .locator('.hp-watch__grid .hp-watch__ep')
+    .nth(LONG_EPS - 1)
+    .click();
   const f = await fenixFrame(LONG_EPS);
   // 1440 с без міток → зараховано з 1296 с, кнопка — в останню хвилину (1380 с).
   await f.evaluate(() => (window as unknown as { __tick: (t: number) => void }).__tick(1385));
@@ -80,5 +83,7 @@ test('«Далі з «Дивлюсь»» на останній серії без
   // Поточний тайтл і повністю переглянутий пропущено.
   await expect(btn.locator('.hp-ob__sub')).toHaveText(`${UP_NEXT.title} · Серія ${UP_NEXT.ep}`);
   await btn.click();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __nav: string[] }).__nav)).toEqual([`/anime/${UP_NEXT.slug}`]);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __nav: string[] }).__nav))
+    .toEqual([`/anime/${UP_NEXT.slug}`]);
 });

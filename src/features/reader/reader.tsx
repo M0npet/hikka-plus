@@ -1,10 +1,37 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
-import { chapterKey, getProgress, posText, updateProgress, updateSettings, useSettings, type ChapterProgress } from '../../core/store';
+import {
+  chapterKey,
+  getProgress,
+  posText,
+  updateProgress,
+  updateSettings,
+  useSettings,
+  type ChapterProgress,
+} from '../../core/store';
 import { getSource } from '../../sources/registry';
 import { chapterLabel, type Chapter, type ChapterContent, type ContentFormat } from '../../sources/types';
-import { IconClose, IconExpand, IconExternal, IconLeft, IconList, IconPause, IconPlay, IconRight, IconSettings } from '../../ui/icons';
+import {
+  IconClose,
+  IconExpand,
+  IconExternal,
+  IconLeft,
+  IconList,
+  IconPause,
+  IconPlay,
+  IconRight,
+  IconSettings,
+} from '../../ui/icons';
 import { closeReader, moveReader } from '../reader-url';
-import { contentFormat, neighbor, setChapterRead, setTeam, teamCounts, titleProgress, useReaderRequest, useTitleState } from '../title-state';
+import {
+  contentFormat,
+  neighbor,
+  setChapterRead,
+  setTeam,
+  teamCounts,
+  titleProgress,
+  useReaderRequest,
+  useTitleState,
+} from '../title-state';
 import { SettingsPanel } from './settings-panel';
 import { pickTitle } from '../../core/title-lang';
 import { useTitleLang } from '../../ui/use-title-lang';
@@ -13,10 +40,7 @@ import { NovelView, PagedView, StripView, tapZone, useNearness } from './views';
 import { ReaderGlow } from './glow';
 import { StatusRing } from '../../ui/status-ring';
 
-type Load =
-  | { status: 'loading' }
-  | { status: 'error'; error: string }
-  | { status: 'ready'; content: ChapterContent };
+type Load = { status: 'loading' } | { status: 'error'; error: string } | { status: 'ready'; content: ChapterContent };
 
 type Images = Extract<ChapterContent, { type: 'images' }>;
 /** Розділ у безкінечній стрічці. */
@@ -165,7 +189,13 @@ export function Reader() {
 
   /** Зберегти позицію в розділі (і «прочитано», якщо дочитали). */
   const saveFor = useCallback(
-    (chapter: Chapter | undefined, p: number, forceRead = false, keepRead = false, pg?: { page: number; pages: number }) => {
+    (
+      chapter: Chapter | undefined,
+      p: number,
+      forceRead = false,
+      keepRead = false,
+      pg?: { page: number; pages: number },
+    ) => {
       if (!s || !chapter || !source) return;
       const key = chapterKey(chapter.number);
       const done = !keepRead && (forceRead || p >= DONE_AT);
@@ -239,7 +269,8 @@ export function Reader() {
         }
         if (content.type === 'images') {
           const n = content.pages.length;
-          const p = restorePage != null && restorePage < n ? restorePage : r != null ? Math.round(r * Math.max(0, n - 1)) : 0;
+          const p =
+            restorePage != null && restorePage < n ? restorePage : r != null ? Math.round(r * Math.max(0, n - 1)) : 0;
           setPage(p);
           setPos(r ?? 0);
           setSegs([{ chapter, content }]);
@@ -452,7 +483,8 @@ export function Reader() {
     }
 
     // Наближаємось до кінця — підвантажуємо наступний розділ.
-    if (el.scrollHeight - top - el.clientHeight < PRELOAD_SCREENS * el.clientHeight && feedNext === 'idle') appendNext();
+    if (el.scrollHeight - top - el.clientHeight < PRELOAD_SCREENS * el.clientHeight && feedNext === 'idle')
+      appendNext();
   };
 
   // Автопрокрутка: плавно, з урахуванням дробових пікселів; палець на екрані — пауза.
@@ -583,7 +615,10 @@ export function Reader() {
 
   const themeCls = isNovel && settings.novel.theme !== 'site' ? `hp-theme-${settings.novel.theme}` : '';
   // Для манґи/ранобе «оригінальна» назва Hikka — title_original.
-  const title = (s.hikka && pickTitle({ ua: s.hikka.title_ua, en: s.hikka.title_en, ja: s.hikka.title_original }, lang)) || srcState?.remote?.title || '';
+  const title =
+    (s.hikka && pickTitle({ ua: s.hikka.title_ua, en: s.hikka.title_en, ja: s.hikka.title_original }, lang)) ||
+    srcState?.remote?.title ||
+    '';
   const label = chapter ? chapterLabel(chapter) : '';
   const idx = chapter ? [...new Set(list.map((c) => chapterKey(c.number)))].indexOf(chapterKey(chapter.number)) : -1;
   const total = new Set(list.map((c) => chapterKey(c.number))).size;
@@ -630,7 +665,11 @@ export function Reader() {
             title="Команда перекладу цього розділу"
             value={chapter.team}
             onChange={pickTeam}
-            options={[...new Set(versions.map((v) => v.team!))].map((t) => ({ value: t, label: t, hint: String(counts.get(t) ?? '') }))}
+            options={[...new Set(versions.map((v) => v.team!))].map((t) => ({
+              value: t,
+              label: t,
+              hint: String(counts.get(t) ?? ''),
+            }))}
           />
         )}
         <span className="hp-small hp-muted hp-tnum hp-bar__pct">
@@ -647,7 +686,14 @@ export function Reader() {
             <IconExternal />
           </a>
         )}
-        <Button variant="ghost" size="md" icon title="Повний екран (F)" aria-label="Повний екран" onClick={toggleFullscreen}>
+        <Button
+          variant="ghost"
+          size="md"
+          icon
+          title="Повний екран (F)"
+          aria-label="Повний екран"
+          onClick={toggleFullscreen}
+        >
           <IconExpand />
         </Button>
       </header>
@@ -695,7 +741,11 @@ export function Reader() {
             const onImage = !!(e.target as HTMLElement).closest('.hp-strip__pg');
             if (settings.manga.clickArea === 'screen' || onImage) {
               const r = el.getBoundingClientRect();
-              const d = tapZone(settings.manga.tapScheme, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+              const d = tapZone(
+                settings.manga.tapScheme,
+                (e.clientX - r.left) / r.width,
+                (e.clientY - r.top) / r.height,
+              );
               if (d !== 0) {
                 el.scrollBy({ top: d * el.clientHeight * 0.67, behavior: 'smooth' });
                 return;
@@ -741,7 +791,14 @@ export function Reader() {
                     {sg.chapter.team && <span className="hp-xs hp-muted">переклад: {sg.chapter.team}</span>}
                   </div>
                 )}
-                <StripView feed content={sg.content} s={settings.manga} width={stripWidth} nearness={nearness} zoom={zoom} />
+                <StripView
+                  feed
+                  content={sg.content}
+                  s={settings.manga}
+                  width={stripWidth}
+                  nearness={nearness}
+                  zoom={zoom}
+                />
               </section>
             ))}
             {feedNext === 'loading' && (
@@ -765,7 +822,14 @@ export function Reader() {
             <div className="hp-muted hp-small">Кінець розділу{chapter?.team ? ` · переклад: ${chapter.team}` : ''}</div>
             {feed && feedNext === 'error' && <div className="hp-small">Не вдалося завантажити наступний розділ.</div>}
             {feed && feedNext === 'error' && segs.length > 0 && neighbor(chList, segs[segs.length - 1]!.chapter, 1) ? (
-              <Button variant="default" size="lg" onClick={() => { setFeedNext('idle'); appendNext(); }}>
+              <Button
+                variant="default"
+                size="lg"
+                onClick={() => {
+                  setFeedNext('idle');
+                  appendNext();
+                }}
+              >
                 Спробувати ще раз
               </Button>
             ) : next && !feed ? (
@@ -809,7 +873,14 @@ export function Reader() {
             }}
           />
           <span className="hp-xs hp-muted hp-tnum">{settings.manga.autoSpeed}</span>
-          <Button variant="ghost" size="sm" icon title="Вимкнути автопрокрутку" aria-label="Вимкнути автопрокрутку" onClick={() => setAuto('off')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon
+            title="Вимкнути автопрокрутку"
+            aria-label="Вимкнути автопрокрутку"
+            onClick={() => setAuto('off')}
+          >
             <IconClose />
           </Button>
         </div>
@@ -978,7 +1049,15 @@ function ChaptersPanel(props: {
  * Геометрія та сама, що в обробниках кліку: стрічка — зони від екрана читалки (на «На сторінці» — лише над картинкою),
  * посторінково — від сторінки (видима частина), з урахуванням напряму гортання.
  */
-function ZoneOverlay({ root, scroll, paged }: { root: HTMLElement | null; scroll: HTMLElement | null; paged: boolean }) {
+function ZoneOverlay({
+  root,
+  scroll,
+  paged,
+}: {
+  root: HTMLElement | null;
+  scroll: HTMLElement | null;
+  paged: boolean;
+}) {
   const settings = useSettings();
   const m = settings.manga;
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number; clip?: [number, number] } | null>(null);
@@ -1033,13 +1112,19 @@ function ZoneOverlay({ root, scroll, paged }: { root: HTMLElement | null; scroll
       ))}
       {/* Підписи — по центру зон «Назад»/«Далі» (як у Senkuro), «Меню» — у середній клітинці. */}
       {(['prev', 'menu', 'next'] as const).map((k) => {
-        const idx = cells.map((d, i) => ((d < 0 ? 'prev' : d > 0 ? 'next' : 'menu') === k ? i : -1)).filter((i) => i >= 0);
+        const idx = cells
+          .map((d, i) => ((d < 0 ? 'prev' : d > 0 ? 'next' : 'menu') === k ? i : -1))
+          .filter((i) => i >= 0);
         if (!idx.length || (k === 'menu' && !idx.includes(4))) return null;
         const at = k === 'menu' ? [4] : idx;
         const cx = at.reduce((a, i) => a + (i % 3), 0) / at.length;
         const cy = at.reduce((a, i) => a + Math.floor(i / 3), 0) / at.length;
         return (
-          <b key={k} className="hp-zones__label" style={{ left: `${((cx + 0.5) / 3) * 100}%`, top: `${((cy + 0.5) / 3) * 100}%` }}>
+          <b
+            key={k}
+            className="hp-zones__label"
+            style={{ left: `${((cx + 0.5) / 3) * 100}%`, top: `${((cy + 0.5) / 3) * 100}%` }}
+          >
             {k === 'prev' ? 'Назад' : k === 'next' ? 'Далі' : 'Меню'}
           </b>
         );

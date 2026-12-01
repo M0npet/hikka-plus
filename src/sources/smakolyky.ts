@@ -23,7 +23,10 @@ interface SBook {
 const toRemote = (p: SProject): RemoteTitle => ({
   id: String(p.id),
   title: p.title.trim(),
-  altTitles: (p.alternatives ?? '').split('/').map((s) => s.trim()).filter(Boolean),
+  altTitles: (p.alternatives ?? '')
+    .split('/')
+    .map((s) => s.trim())
+    .filter(Boolean),
   cover: p.image?.url ? encodeURI(p.image.url) : undefined,
   format: 'novel',
   year: Number(p.release) || undefined,

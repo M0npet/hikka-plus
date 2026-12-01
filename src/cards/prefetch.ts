@@ -61,7 +61,8 @@ function flushTried() {
     const now = Date.now();
     for (const k of keys) if (now - m[k]! > TRIED_TTL) delete m[k];
     const left = Object.keys(m);
-    if (left.length > MAX_TRIED) for (const k of left.sort((a, b) => m[a]! - m[b]!).slice(0, left.length - MAX_TRIED)) delete m[k];
+    if (left.length > MAX_TRIED)
+      for (const k of left.sort((a, b) => m[a]! - m[b]!).slice(0, left.length - MAX_TRIED)) delete m[k];
     void triedItem.setValue(m).catch(() => {});
   }, 3000);
 }
@@ -82,7 +83,9 @@ export function wantBooks(list: BookWant[]) {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const visible = () =>
-  document.hidden ? new Promise<void>((r) => document.addEventListener('visibilitychange', () => r(), { once: true })) : null;
+  document.hidden
+    ? new Promise<void>((r) => document.addEventListener('visibilitychange', () => r(), { once: true }))
+    : null;
 
 async function run() {
   if (running || !queue.size) return;
@@ -137,7 +140,8 @@ async function one(w: BookWant) {
   const srcs = sourcesFor(kind);
   const writes: Promise<unknown>[] = [];
   const found: Record<string, RemoteTitle> = {};
-  const bound = (id: string) => (found[id] ? { remoteId: found[id]!.id, exact: !!found[id]!.exact, manual: false } : b.links[id]);
+  const bound = (id: string) =>
+    found[id] ? { remoteId: found[id]!.id, exact: !!found[id]!.exact, manual: false } : b.links[id];
   const tryBind = async (id: string) => {
     const src = srcs.find((x) => x.id === id);
     // Прив'язка вже є або «не знайдено» свіже — не шукаємо (застаріле «не знайдено» — шукаємо знову, як сторінка тайтлу).
@@ -189,7 +193,13 @@ async function one(w: BookWant) {
   }
   if (needCover) {
     const hit = Object.entries(found).find(([, r]) => r.exact && r.cover);
-    await noteCover(kind, slug, false, names, hit ? { s: hit[0], id: hit[1].id, cover: hit[1].cover } : undefined).catch(() => {});
+    await noteCover(
+      kind,
+      slug,
+      false,
+      names,
+      hit ? { s: hit[0], id: hit[1].id, cover: hit[1].cover } : undefined,
+    ).catch(() => {});
   }
 }
 

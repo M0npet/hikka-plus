@@ -71,7 +71,9 @@ const toChapter = (slug: string, c: UChapter): Chapter | null => {
 };
 
 const chaptersPage = (slug: string, n: number) =>
-  getJson<{ items?: UChapter[]; pages?: number }>(`${SITE}/api/titles/${encodeURIComponent(slug)}/chapters?page=${n}&perpage=100`);
+  getJson<{ items?: UChapter[]; pages?: number }>(
+    `${SITE}/api/titles/${encodeURIComponent(slug)}/chapters?page=${n}&perpage=100`,
+  );
 
 async function chaptersApi(slug: string): Promise<Chapter[]> {
   // По 100 на сторінку (`perpage`, більше — 400; порада UAManga, MK 2026-11-25): у Martial Peak 3862 розділи → 39 запитів, а не 194.
@@ -116,13 +118,18 @@ export const uaManga: ReadSource = {
 
   async autoMatch(title) {
     // Найточніше — пошук UAManga за id трекера (/api/titles/source/hikka|mal/<id>, додали 2026-11-25; невідомий — 404).
-    const bySource = [`hikka/${encodeURIComponent(title.slug)}`, ...(title.mal_id != null ? [`mal/${title.mal_id}`] : [])];
+    const bySource = [
+      `hikka/${encodeURIComponent(title.slug)}`,
+      ...(title.mal_id != null ? [`mal/${title.mal_id}`] : []),
+    ];
     for (const ref of bySource) {
       const t = await getJson<UTitle>(`${SITE}/api/titles/source/${ref}`).catch((e) => (rethrowRateLimit(e), null));
       if (t?.slug) return fromApi(t);
     }
     // Запасне — точний збіг за посиланням на Hikka/MAL у самому тайтлі UAManga (перші кандидати пошуку).
-    const queries = [title.title_ua, title.title_en, title.title_original].filter((x): x is string => !!x?.trim()).slice(0, 2);
+    const queries = [title.title_ua, title.title_en, title.title_original]
+      .filter((x): x is string => !!x?.trim())
+      .slice(0, 2);
     const seen = new Set<string>();
     for (const q of queries) {
       const found = await this.search(q, title.kind).catch((e) => (rethrowRateLimit(e), [] as RemoteTitle[]));
@@ -193,11 +200,21 @@ export const uaManga: ReadSource = {
           .sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
         // Розмір 0 — «невідомий» (так у документації UAManga).
         if (list.length)
-          return { type: 'images', pages: list.map((x, i) => ({ id: String(i), url: () => x.url, w: x.width || undefined, h: x.height || undefined })) };
+          return {
+            type: 'images',
+            pages: list.map((x, i) => ({
+              id: String(i),
+              url: () => x.url,
+              w: x.width || undefined,
+              h: x.height || undefined,
+            })),
+          };
       } catch (e) {
         rethrowRateLimit(e);
         if (e instanceof HttpError && e.status === 403)
-          throw new Error('Цей тайтл ліцензований — на UAManga його можна читати лише після входу на сайті.', { cause: e });
+          throw new Error('Цей тайтл ліцензований — на UAManga його можна читати лише після входу на сайті.', {
+            cause: e,
+          });
         /* інша помилка — пробуємо сторінку розділу */
       }
     }

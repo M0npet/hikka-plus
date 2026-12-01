@@ -9,3 +9,6 @@ test-results
 store
 public
 *.md
+
+# Шаблони скриншотів (HTML: пробіли впливають на картинку)
+.github/assets

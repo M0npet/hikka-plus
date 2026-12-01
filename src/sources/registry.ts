@@ -17,7 +17,20 @@ import { wattpad } from './wattpad';
 import { zenko } from './zenko';
 
 /** Порядок = пріоритет, коли користувач ще нічого не обрав. Лише українські джерела (Wattpad — тільки історії українською). */
-export const SOURCES: ReadSource[] = [zenko, mangaInUa, baka, honeyManga, uaManga, dgManga, animesvit, smakolyky, runi, novelHub, fanVers, wattpad];
+export const SOURCES: ReadSource[] = [
+  zenko,
+  mangaInUa,
+  baka,
+  honeyManga,
+  uaManga,
+  dgManga,
+  animesvit,
+  smakolyky,
+  runi,
+  novelHub,
+  fanVers,
+  wattpad,
+];
 
 /** Свої джерела користувача (src/core/custom.ts → src/sources/custom.ts): ставить content script і вікно налаштувань. */
 let custom: ReadSource[] = [];

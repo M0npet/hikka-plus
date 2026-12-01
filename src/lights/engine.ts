@@ -65,7 +65,8 @@ export async function stopLights() {
 }
 
 export async function onLightsFrame(f: Frame) {
-  if (!(f.w > 0 && f.w <= 64 && f.h > 0 && f.h <= 64) || typeof f.rgb !== 'string' || f.rgb.length !== f.w * f.h * 3) return;
+  if (!(f.w > 0 && f.w <= 64 && f.h > 0 && f.h <= 64) || typeof f.rgb !== 'string' || f.rgb.length !== f.w * f.h * 3)
+    return;
   lastFrame = Date.now();
   if (!idle) idle = setInterval(() => Date.now() - lastFrame > IDLE_MS && void stopLights(), 1000) as unknown as number;
   const r = runs ?? (await startAll());

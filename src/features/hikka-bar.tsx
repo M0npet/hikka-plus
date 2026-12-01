@@ -11,7 +11,15 @@ import {
   useHikkaAuth,
   useRemoteRead,
 } from './hikka-sync';
-import { markReadUpTo, markUntrackedUpTo, maxReadLocal, scaleOf, titleStore, untrackedUpTo, type TitleState } from './title-state';
+import {
+  markReadUpTo,
+  markUntrackedUpTo,
+  maxReadLocal,
+  scaleOf,
+  titleStore,
+  untrackedUpTo,
+  type TitleState,
+} from './title-state';
 import { hikkaPos } from '../core/hikka-scale';
 import { Button, Switch } from '../ui/kit';
 

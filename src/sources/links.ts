@@ -56,9 +56,7 @@ let mangraList: Promise<MangraRow[]> | null = null;
 
 function mangraRows(): Promise<MangraRow[]> {
   if (!mangraList) {
-    mangraList = postJson<{ rows: MangraRow[] }>(`${MANGRA}/api/titles/list`, { limit: 500 }).then(
-      (r) => r.rows ?? [],
-    );
+    mangraList = postJson<{ rows: MangraRow[] }>(`${MANGRA}/api/titles/list`, { limit: 500 }).then((r) => r.rows ?? []);
     mangraList.catch(() => (mangraList = null));
   }
   return mangraList;
@@ -223,7 +221,9 @@ const mangaez: LinkSource = {
       if (best && best.s >= 0.98) break;
     }
     if (!best) return null;
-    const d = await getJson<MangaezTitle>(`${MANGAEZ}/v1/titles/${encodeURIComponent(best.hit.slug)}`).catch(() => null);
+    const d = await getJson<MangaezTitle>(`${MANGAEZ}/v1/titles/${encodeURIComponent(best.hit.slug)}`).catch(
+      () => null,
+    );
     const s = d?.originalName ? Math.max(best.s, bestSimilarity([d.originalName], names)) : best.s;
     if (s < MIN_SCORE) return null;
     return {

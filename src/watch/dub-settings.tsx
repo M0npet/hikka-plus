@@ -99,7 +99,14 @@ function DubList({ dubs, onlyNew }: { dubs: DubMap; onlyNew?: boolean }) {
             </a>
             {k > 0 && <span className="hp-dub__new">+{k}</span>}
             {!onlyNew && (
-              <Button variant="ghost" size="xs" icon title="Не стежити" aria-label={`Не стежити: ${t.name}`} onClick={() => void forgetDub(slug)}>
+              <Button
+                variant="ghost"
+                size="xs"
+                icon
+                title="Не стежити"
+                aria-label={`Не стежити: ${t.name}`}
+                onClick={() => void forgetDub(slug)}
+              >
                 <IconClose />
               </Button>
             )}
@@ -154,7 +161,10 @@ export function DubFields({ mode }: { mode: 'popup' | 'page' }) {
     setBusy(true);
     setMsg(null);
     try {
-      const r = (await browser.runtime.sendMessage({ type: 'hp-dubs', op: 'check' } satisfies DubCheckRequest)) as DubCheckResult;
+      const r = (await browser.runtime.sendMessage({
+        type: 'hp-dubs',
+        op: 'check',
+      } satisfies DubCheckRequest)) as DubCheckResult;
       setMsg(r.error ?? (r.found ? `Нові серії: ${r.found} тайтл.` : 'Нових серій немає'));
     } catch {
       setMsg('Не вдалося перевірити');
@@ -173,10 +183,19 @@ export function DubFields({ mode }: { mode: 'popup' | 'page' }) {
       />
       {p.on && (
         <>
-          <SwitchRow label="Число на іконці" hint="Скільки нових серій ще не бачили" checked={p.badge} onChange={(badge) => setP({ badge })} />
+          <SwitchRow
+            label="Число на іконці"
+            hint="Скільки нових серій ще не бачили"
+            checked={p.badge}
+            onChange={(badge) => setP({ badge })}
+          />
           <SwitchRow
             label="Сповіщення браузера"
-            hint={mode === 'popup' && !notesOk ? 'Дозвіл на сповіщення — у вкладці налаштувань' : 'Браузер спитає дозвіл на сповіщення'}
+            hint={
+              mode === 'popup' && !notesOk
+                ? 'Дозвіл на сповіщення — у вкладці налаштувань'
+                : 'Браузер спитає дозвіл на сповіщення'
+            }
             checked={p.notify && notesOk}
             onChange={(v) => void setNotify(v)}
           />
@@ -193,7 +212,9 @@ export function DubFields({ mode }: { mode: 'popup' | 'page' }) {
             {count ? (
               <DubList dubs={dubs} />
             ) : (
-              <p className="hp-xs hp-muted hp-set__msg">Подивіться серію в плеєрі на сторінці аніме — тайтл з'явиться тут.</p>
+              <p className="hp-xs hp-muted hp-set__msg">
+                Подивіться серію в плеєрі на сторінці аніме — тайтл з'явиться тут.
+              </p>
             )}
           </div>
         </>

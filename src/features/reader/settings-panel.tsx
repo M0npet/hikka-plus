@@ -41,12 +41,53 @@ export function NovelFields({ n }: { n: NovelS }) {
           onChange={(font) => setNovel({ font })}
         />
       </Field>
-      <Slider label="Розмір тексту" value={n.fontSize} min={12} max={32} format={(v) => `${v}px`} onChange={(fontSize) => setNovel({ fontSize })} />
-      <Slider label="Міжрядковий інтервал" value={n.lineHeight} min={1.2} max={2.4} step={0.05} format={(v) => v.toFixed(2)} onChange={(lineHeight) => setNovel({ lineHeight })} />
-      <Slider label="Ширина тексту" value={n.width} min={480} max={1400} step={20} format={(v) => `${v}px`} onChange={(width) => setNovel({ width })} />
-      <Slider label="Відступ між абзацами" value={n.paragraphGap} min={0} max={2} step={0.1} format={(v) => `${v.toFixed(1)}em`} onChange={(paragraphGap) => setNovel({ paragraphGap })} />
-      <SwitchRow label="Вирівнювання по ширині" hint="Рівний правий край тексту" checked={n.justify} onChange={(justify) => setNovel({ justify })} />
-      <SwitchRow label="Червоний рядок" hint="Відступ на початку абзацу" checked={n.indent} onChange={(indent) => setNovel({ indent })} />
+      <Slider
+        label="Розмір тексту"
+        value={n.fontSize}
+        min={12}
+        max={32}
+        format={(v) => `${v}px`}
+        onChange={(fontSize) => setNovel({ fontSize })}
+      />
+      <Slider
+        label="Міжрядковий інтервал"
+        value={n.lineHeight}
+        min={1.2}
+        max={2.4}
+        step={0.05}
+        format={(v) => v.toFixed(2)}
+        onChange={(lineHeight) => setNovel({ lineHeight })}
+      />
+      <Slider
+        label="Ширина тексту"
+        value={n.width}
+        min={480}
+        max={1400}
+        step={20}
+        format={(v) => `${v}px`}
+        onChange={(width) => setNovel({ width })}
+      />
+      <Slider
+        label="Відступ між абзацами"
+        value={n.paragraphGap}
+        min={0}
+        max={2}
+        step={0.1}
+        format={(v) => `${v.toFixed(1)}em`}
+        onChange={(paragraphGap) => setNovel({ paragraphGap })}
+      />
+      <SwitchRow
+        label="Вирівнювання по ширині"
+        hint="Рівний правий край тексту"
+        checked={n.justify}
+        onChange={(justify) => setNovel({ justify })}
+      />
+      <SwitchRow
+        label="Червоний рядок"
+        hint="Відступ на початку абзацу"
+        checked={n.indent}
+        onChange={(indent) => setNovel({ indent })}
+      />
     </>
   );
 }
@@ -167,8 +208,22 @@ export function MangaFields({
           onChange={(v) => setManga({ [k]: v })}
         />
       ))}
-      <Slider label="Відступ між сторінками" value={m.gap} min={0} max={48} format={(v) => `${v}px`} onChange={(gap) => setManga({ gap })} />
-      <Slider label="Яскравість" value={m.brightness} min={40} max={120} format={(v) => `${v}%`} onChange={(brightness) => setManga({ brightness })} />
+      <Slider
+        label="Відступ між сторінками"
+        value={m.gap}
+        min={0}
+        max={48}
+        format={(v) => `${v}px`}
+        onChange={(gap) => setManga({ gap })}
+      />
+      <Slider
+        label="Яскравість"
+        value={m.brightness}
+        min={40}
+        max={120}
+        format={(v) => `${v}%`}
+        onChange={(brightness) => setManga({ brightness })}
+      />
       <SwitchRow
         label="Підсвітка"
         hint="Кольори сторінки м'яко розходяться по фону, як навколо плеєра"
@@ -183,7 +238,12 @@ export function MangaFields({
           onBright={(glowBright) => setManga({ glowBright })}
         />
       )}
-      <SwitchRow label="Номер сторінки" hint="Показувати лічильник сторінок унизу" checked={m.pageNumbers} onChange={(pageNumbers) => setManga({ pageNumbers })} />
+      <SwitchRow
+        label="Номер сторінки"
+        hint="Показувати лічильник сторінок унизу"
+        checked={m.pageNumbers}
+        onChange={(pageNumbers) => setManga({ pageNumbers })}
+      />
       <SwitchRow
         label="Безкінечна стрічка"
         hint="Наступний розділ підвантажується одразу під поточним"
@@ -250,7 +310,11 @@ export function SettingsPanel({
         {format === 'novel' ? (
           <NovelFields n={n} />
         ) : (
-          <MangaFields m={m} modes={[[modeKey, 'Режим читання']]} widths={[format === 'manga' ? 'width' : 'widthWebtoon']} />
+          <MangaFields
+            m={m}
+            modes={[[modeKey, 'Режим читання']]}
+            widths={[format === 'manga' ? 'width' : 'widthWebtoon']}
+          />
         )}
         <SwitchRow
           label="Ховати панелі при прокрутці"
@@ -258,7 +322,10 @@ export function SettingsPanel({
           checked={s.autoHideBars}
           onChange={(autoHideBars) => updateSettings((x) => ({ ...x, autoHideBars }))}
         />
-        <p className="hp-xs hp-muted hp-p">Клавіші: ← → — сторінка або розділ, Пробіл — пауза автопрокрутки, F — повний екран, Esc — закрити. На телефоні: два пальці — масштаб, подвійний тап — скинути.</p>
+        <p className="hp-xs hp-muted hp-p">
+          Клавіші: ← → — сторінка або розділ, Пробіл — пауза автопрокрутки, F — повний екран, Esc — закрити. На
+          телефоні: два пальці — масштаб, подвійний тап — скинути.
+        </p>
       </div>
     </aside>
   );

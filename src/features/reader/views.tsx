@@ -119,7 +119,11 @@ function StripImg({
       ref={ref}
       className={`hp-strip__pg ${size ? 'hp-strip__pg--sized' : known ? 'hp-strip__pg--known' : ''}`}
       data-page={i}
-      style={box ? { aspectRatio: `${box.w} / ${box.h}`, ...(original ? { width: `min(${box.w}px, 100vw)` } : {}) } : undefined}
+      style={
+        box
+          ? { aspectRatio: `${box.w} / ${box.h}`, ...(original ? { width: `min(${box.w}px, 100vw)` } : {}) }
+          : undefined
+      }
     >
       {on && (
         <img
@@ -229,7 +233,6 @@ export function PagedView({
     const fwd = dx < 0 ? 1 : -1;
     onZone((s.rtl ? -fwd : fwd) as -1 | 1);
   };
-
 
   const fitCls = s.fit === 'height' ? 'hp-page--fit-height' : s.fit === 'width' ? 'hp-page--fit-width' : '';
   return (

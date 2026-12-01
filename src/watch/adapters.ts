@@ -26,7 +26,8 @@ type PlayerEvents = {
 
 type PlayerControl = { seek: (sec: number) => void; detach: () => void };
 
-const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() && Number.isFinite(+v) ? +v : NaN);
+const num = (v: unknown) =>
+  typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() && Number.isFinite(+v) ? +v : NaN;
 
 export function attachPlayer(frame: HTMLIFrameElement, kind: PlayerKind, ev: PlayerEvents): PlayerControl {
   const origin = (() => {
@@ -41,7 +42,8 @@ export function attachPlayer(frame: HTMLIFrameElement, kind: PlayerKind, ev: Pla
   let ashdiPoll: ReturnType<typeof setInterval> | 0 = 0;
   let lastTimeAt = 0;
   const post = (msg: unknown) => frame.contentWindow?.postMessage(msg, origin || '*');
-  const moon = (command: string, data?: Record<string, unknown>) => post({ ns: 'ma', v: 2, id: `hp${++reqId}`, command, ...data });
+  const moon = (command: string, data?: Record<string, unknown>) =>
+    post({ ns: 'ma', v: 2, id: `hp${++reqId}`, command, ...data });
   const segs = (data: unknown) => {
     const m = segsFromPlayer(data);
     if (m.op || m.ed) ev.onSegs(m);
@@ -94,8 +96,7 @@ export function attachPlayer(frame: HTMLIFrameElement, kind: PlayerKind, ev: Pla
           ashdiPoll = 0;
         }
         lastTimeAt = now;
-      }
-      else if (evn === 'end' || evn === 'ended') ev.onEnded();
+      } else if (evn === 'end' || evn === 'ended') ev.onEnded();
       else if (evn === 'inited' || evn === 'start' || evn === 'play') post({ api: 'duration' });
     } else if (kind === 'moon') {
       if (o.ns !== 'ma') return;
@@ -151,7 +152,8 @@ export function attachPlayer(frame: HTMLIFrameElement, kind: PlayerKind, ev: Pla
     seek: (sec) => {
       if (!(sec > 0)) return;
       if (kind === 'ashdi') post({ api: 'seek', set: sec });
-      else if (kind === 'moon') moon('player_seek', { seek: sec, data: { seek: sec } }); // формат параметра не підтверджено — шлемо обидва
+      else if (kind === 'moon')
+        moon('player_seek', { seek: sec, data: { seek: sec } }); // формат параметра не підтверджено — шлемо обидва
       else if (kind === 'fenix') post({ action: 'player_seek', value: sec });
       else post({ hp: 1, command: 'seek', time: sec });
     },

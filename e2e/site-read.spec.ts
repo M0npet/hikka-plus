@@ -25,9 +25,21 @@ test.beforeAll(async () => {
   await context.route(/api\.zenko\.online\//, (route) => {
     const u = new URL(route.request().url());
     const json = (body: unknown, status = 200) =>
-      route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+      route.fulfill({
+        status,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify(body),
+      });
     if (u.pathname === `/titles/${ZENKO_ID}/chapters`)
-      return json(['1', '2', '3', '4'].map((n, i) => ({ id: 700 + i, name: `1${SEP}${n}${SEP}`, titleId: Number(ZENKO_ID), isPublished: true })));
+      return json(
+        ['1', '2', '3', '4'].map((n, i) => ({
+          id: 700 + i,
+          name: `1${SEP}${n}${SEP}`,
+          titleId: Number(ZENKO_ID),
+          isPublished: true,
+        })),
+      );
     return json({ error: 'not found' }, 404);
   });
   const sw = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
@@ -36,7 +48,9 @@ test.beforeAll(async () => {
       chrome.storage.local.set({
         [`hp:bind2:manga:${slug}`]: {
           active: null,
-          links: { zenko: { remoteId: zid, title: 'Тестова манґа', url: `https://zenko.online/titles/${zid}`, manual: true } },
+          links: {
+            zenko: { remoteId: zid, title: 'Тестова манґа', url: `https://zenko.online/titles/${zid}`, manual: true },
+          },
           teams: {},
           misses: {},
         },
@@ -71,7 +85,11 @@ const widget = (page: Page, n: number) =>
   );
 const plus = (page: Page) => page.evaluate(() => (window as unknown as { __plus: number }).__plus);
 const mark = (page: Page, n: string) =>
-  page.locator('hikka-plus-chapters [role=listitem]').filter({ hasText: `Розділ ${n}` }).locator('button[title="Позначити прочитаним"]').click();
+  page
+    .locator('hikka-plus-chapters [role=listitem]')
+    .filter({ hasText: `Розділ ${n}` })
+    .locator('button[title="Позначити прочитаним"]')
+    .click();
 
 test('прочитав наступний розділ — «+1» у віджеті Hikka, без нашого входу; стрибок — ні', async () => {
   const page = await context.newPage();

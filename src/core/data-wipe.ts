@@ -56,7 +56,9 @@ export async function noteInstall(reason: string) {
   await aliveItem.setValue({ s });
   await aliveSyncItem.setValue(s).catch(() => {});
   if (reason !== 'install') return;
-  const info = await (browser.runtime as { getBrowserInfo?: () => Promise<{ name: string }> }).getBrowserInfo?.().catch(() => null);
+  const info = await (browser.runtime as { getBrowserInfo?: () => Promise<{ name: string }> })
+    .getBrowserInfo?.()
+    .catch(() => null);
   if (info && CLEARING_BROWSERS.includes(info.name)) await flag({ tip: info.name });
 }
 

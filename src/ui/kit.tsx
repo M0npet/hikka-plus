@@ -86,7 +86,14 @@ export function Header({ title, count, children }: { title: ReactNode; count?: R
 export const Check = ({ on }: { on: boolean }) => (
   <span className="hp-check" data-on={on || undefined} aria-hidden="true">
     {on && (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={3}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M20 6 9 17l-5-5" />
       </svg>
     )}
@@ -227,22 +234,32 @@ export function ChipTabs({
   return (
     <div className="hp-chipbox">
       <div className="hp-chiprow">
-      <div ref={ref} className={cx('hp-chips', (fade.l || fade.r) && 'hp-chips--over', fade.l && 'hp-chips--fade-l', fade.r && 'hp-chips--fade-r')} role="tablist" aria-label={label}>
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="tab"
-            aria-selected={o.value === value}
-            className={cx('hp-chip', o.off && 'hp-chip--off')}
-            title={o.title}
-            onClick={() => onPick(o.value)}
-          >
-            {o.label}
-            {o.count != null && o.count !== '' && <span className="hp-chip__count">{o.count}</span>}
-          </button>
-        ))}
-      </div>
+        <div
+          ref={ref}
+          className={cx(
+            'hp-chips',
+            (fade.l || fade.r) && 'hp-chips--over',
+            fade.l && 'hp-chips--fade-l',
+            fade.r && 'hp-chips--fade-r',
+          )}
+          role="tablist"
+          aria-label={label}
+        >
+          {options.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="tab"
+              aria-selected={o.value === value}
+              className={cx('hp-chip', o.off && 'hp-chip--off')}
+              title={o.title}
+              onClick={() => onPick(o.value)}
+            >
+              {o.label}
+              {o.count != null && o.count !== '' && <span className="hp-chip__count">{o.count}</span>}
+            </button>
+          ))}
+        </div>
         {extra}
       </div>
       {(fade.l || fade.r) && (
@@ -378,7 +395,12 @@ export function Select<T extends string>({
       const below = window.innerHeight - r.bottom;
       setUp(below < 280 && r.top > below);
     }
-    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    setActive(
+      Math.max(
+        0,
+        options.findIndex((o) => o.value === value),
+      ),
+    );
     setOpen(true);
   };
   const pick = (v: T) => {
@@ -459,7 +481,16 @@ export function Select<T extends string>({
         onKeyDown={onKey}
       >
         <span className="hp-grow hp-ellipsis">{cur?.label ?? ''}</span>
-        <svg className="hp-icon hp-select__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg
+          className="hp-icon hp-select__chev"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
           <path d="m7 15 5 5 5-5" />
           <path d="m7 9 5-5 5 5" />
         </svg>
@@ -571,7 +602,16 @@ export function ChipMenu({
         onKeyDown={onKey}
       >
         {label}
-        <svg className="hp-icon hp-chip__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg
+          className="hp-icon hp-chip__chev"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
@@ -599,7 +639,13 @@ export function ChipMenu({
 /* ---------- Progress ---------- */
 
 export const Progress = ({ value, className }: { value: number; className?: string }) => (
-  <div className={cx('hp-progress', className)} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
+  <div
+    className={cx('hp-progress', className)}
+    role="progressbar"
+    aria-valuenow={Math.round(value)}
+    aria-valuemin={0}
+    aria-valuemax={100}
+  >
     <div style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
   </div>
 );

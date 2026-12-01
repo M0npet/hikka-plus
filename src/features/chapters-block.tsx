@@ -81,7 +81,12 @@ export function ChaptersBlock() {
       </Header>
 
       <div className="hp-card">
-        <SourceSwitcher state={s} searchFor={searchFor} onSearch={(id) => setBinding(id)} onCancel={() => setBinding(null)} />
+        <SourceSwitcher
+          state={s}
+          searchFor={searchFor}
+          onSearch={(id) => setBinding(id)}
+          onCancel={() => setBinding(null)}
+        />
 
         <NearHints state={s} onBound={() => setBinding(null)} />
 
@@ -142,7 +147,12 @@ function NearHints({ state: s, onBound }: { state: TitleState; onBound: () => vo
           >
             Прив'язати
           </Button>
-          <Button variant="ghost" size="sm" title="Це інший тайтл — більше не пропонувати" onClick={() => void rejectNear(src.id)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            title="Це інший тайтл — більше не пропонувати"
+            onClick={() => void rejectNear(src.id)}
+          >
             Ні
           </Button>
         </div>
@@ -183,7 +193,8 @@ function SourceSwitcher({
   // Звичайний режим: у ряду лише джерела, де тайтл знайшовся (більше розділів — лівіше),
   // решта — у плашці «Ще N». Поки нічого не знайдено або йде ручний пошук — усі плашки.
   const found = all
-    .filter((src) => (isFound(src.id) && s.sources[src.id]?.status !== 'error') || src.id === s.activeId).sort((a, b) => size(b.id) - size(a.id));
+    .filter((src) => (isFound(src.id) && s.sources[src.id]?.status !== 'error') || src.id === s.activeId)
+    .sort((a, b) => size(b.id) - size(a.id));
   const compact = !searchFor && found.length > 0;
   const list = compact ? found : all;
   const rest = compact ? all.filter((src) => !found.includes(src)) : [];
@@ -374,12 +385,13 @@ function ChapterList({ state: s }: { state: TitleState }) {
             Прочитано <b>{read}</b> з {total}
             {total > 0 && read >= total ? (
               <span className="hp-muted"> · усе прочитано</span>
+            ) : elsewhere ? (
+              <span className="hp-muted">
+                {' '}
+                · далі: розділ {elsewhere.no} на {elsewhere.first.src.name}
+              </span>
             ) : (
-              elsewhere ? (
-                <span className="hp-muted"> · далі: розділ {elsewhere.no} на {elsewhere.first.src.name}</span>
-              ) : (
-                target && read > 0 && <span className="hp-muted"> · далі: розділ {chapterNo(target)}</span>
-              )
+              target && read > 0 && <span className="hp-muted"> · далі: розділ {chapterNo(target)}</span>
             )}
           </span>
           <span className="hp-muted hp-tnum">{pct}%</span>
@@ -452,19 +464,19 @@ function ChapterList({ state: s }: { state: TitleState }) {
   );
 }
 
-function ChapterRow(props: {
-  chapter: Chapter;
-  sourceId: string;
-  progress?: ChapterProgress;
-  current: boolean;
-}) {
+function ChapterRow(props: { chapter: Chapter; sourceId: string; progress?: ChapterProgress; current: boolean }) {
   const { chapter: c, progress: p, current } = props;
   const read = !!p?.read;
   const pos = p?.pos ?? 0;
   const cls = ['hp-ch', read && 'hp-ch--read', current && 'hp-ch--current'].filter(Boolean).join(' ');
   return (
-    <div className={cls} onClick={() => openReader({ sourceId: props.sourceId, chapterId: c.id })} role="button" tabIndex={0}
-      onKeyDown={(e) => e.key === 'Enter' && openReader({ sourceId: props.sourceId, chapterId: c.id })}>
+    <div
+      className={cls}
+      onClick={() => openReader({ sourceId: props.sourceId, chapterId: c.id })}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => e.key === 'Enter' && openReader({ sourceId: props.sourceId, chapterId: c.id })}
+    >
       <button
         type="button"
         className={`hp-status ${read ? 'hp-status--read' : ''}`}
@@ -483,9 +495,7 @@ function ChapterRow(props: {
       {/* Прогрес — одразу біля назви, щоб не губився серед команди й дати справа. */}
       {!read && p && pos > 0.01 && <span className="hp-ch__pct">{posText(p)}</span>}
       <span className="hp-grow" />
-      {c.team && (
-        <span className="hp-ch__meta hp-ch__team hp-ellipsis">{c.team}</span>
-      )}
+      {c.team && <span className="hp-ch__meta hp-ch__team hp-ellipsis">{c.team}</span>}
       {c.date && <span className="hp-ch__meta">{dateFmt.format(c.date)}</span>}
     </div>
   );

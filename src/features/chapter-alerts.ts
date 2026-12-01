@@ -49,7 +49,10 @@ export const chapsItem = storage.defineItem<ChapMap>('local:hp:chaps', { fallbac
 export const chapPrefsItem = storage.defineItem<ChapPrefs>('local:hp:chapPrefs', { fallback: DEFAULT_CHAP_PREFS });
 export const chapCheckItem = storage.defineItem<number>('local:hp:chapCheck', { fallback: 0 });
 
-export const getChapPrefs = async (): Promise<ChapPrefs> => ({ ...DEFAULT_CHAP_PREFS, ...(await chapPrefsItem.getValue()) });
+export const getChapPrefs = async (): Promise<ChapPrefs> => ({
+  ...DEFAULT_CHAP_PREFS,
+  ...(await chapPrefsItem.getValue()),
+});
 
 export const chapNew = (t: ChapTrack) => Math.max(0, t.n - t.seen);
 export const chapNewTotal = (m: ChapMap) => Object.values(m).reduce((s, t) => s + chapNew(t), 0);
