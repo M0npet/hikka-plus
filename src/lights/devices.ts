@@ -21,7 +21,11 @@ const ok = (res: Response) => {
 
 /* ---------- Philips TV Ambilight (JointSpace API 6) ---------- */
 
-/** Ключ підпису pairing — з haphilipsjs (бібліотека інтеграції Philips TV у Home Assistant). */
+/**
+ * Спільний ключ підпису pairing протоколу JointSpace (Philips Android TV) — однаковий для всіх клієнтів, вшитий у
+ * застосунок Philips TV Remote і відкриті клієнти (pylips, ha-philipsjs: AUTH_SHARED_KEY). Це не секрет: доступ до
+ * телевізора захищає PIN, який телевізор показує на екрані під час pairing.
+ */
 const PHILIPS_KEY_B64 = 'ZmVay1EQVFOaZhwQ4Kv81ypLAZNczV9sG4KkseXWn1NEk6cXmPKO/MCa9sryslvLCFMnNe4Z4CPXzToowvhHvA==';
 
 const philipsBase = (c: { host: string; plain?: boolean }) =>
@@ -97,7 +101,7 @@ export async function philipsPairRequest(host: string): Promise<{ pairing: Phili
   }
 }
 
-/** Підпис pairing: base64(HMAC-SHA1(ключ, timestamp + pin)) — як у haphilipsjs. */
+/** Підпис pairing за протоколом JointSpace: base64(HMAC-SHA1(ключ, timestamp + pin)). */
 async function philipsSignature(timestamp: number, pin: string): Promise<string> {
   const raw = Uint8Array.from(atob(PHILIPS_KEY_B64), (ch) => ch.charCodeAt(0));
   const key = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
