@@ -4,14 +4,13 @@
  * «Ширше» — увесь блок на ширину сітки сторінки (wide-layout.ts); блок не переїжджає в DOM, iframe не перезавантажується.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { Button, Header, SwitchRow, btn, cx } from '../ui/kit';
+import { Button, Header, btn, cx } from '../ui/kit';
 import {
   IconExpand,
   IconExternal,
   IconHeart,
   IconLeft,
   IconRight,
-  IconSettings,
   IconShrink,
   IconTv,
   IconBulb,
@@ -45,12 +44,12 @@ import {
   type WatchPrefs,
   type WatchSize,
 } from './watch-store';
-import { AmbientFields, MenuOpacityField } from './ambient-fields';
 import type { Seg } from './skip-marks';
 import type { UaLicense } from './providers';
 import type { MarksInfo } from './watch-root';
 import { EpisodeMenu } from './episode-menu';
 import { MarksTool } from './marks-tool';
+import { SettingsTool } from './settings-tool';
 import { PlayerFrame, type BarSeg } from './player-iframe';
 import { Avatar, Picker, TeamLine } from './team-picker';
 import { Leaving, createPosStore, skipAt, type SkipState } from './over-state';
@@ -122,26 +121,6 @@ export function WatchBlock(p: WatchBlockProps) {
   const [wide, setWide] = useState(!!p.prefs.wide);
   const [menu, setMenu] = useState(false);
   const [marksOpen, setMarksOpen] = useState(false);
-  const menuWrap = useRef<HTMLDivElement>(null);
-  // Меню налаштувань закривається кліком поза ним, Esc і кліком у плеєр (iframe забирає фокус — у вікна blur).
-  useEffect(() => {
-    if (!menu || !menuWrap.current) return;
-    const root = menuWrap.current.getRootNode() as Document | ShadowRoot;
-    const close = () => setMenu(false);
-    const onRoot = (e: Event) => !menuWrap.current?.contains(e.target as Node) && close();
-    const onDoc = (e: Event) => root instanceof ShadowRoot && e.target !== root.host && close();
-    const onEsc = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    root.addEventListener('pointerdown', onRoot, true);
-    if (root !== document) document.addEventListener('pointerdown', onDoc, true);
-    window.addEventListener('keydown', onEsc, true);
-    window.addEventListener('blur', close);
-    return () => {
-      root.removeEventListener('pointerdown', onRoot, true);
-      document.removeEventListener('pointerdown', onDoc, true);
-      window.removeEventListener('keydown', onEsc, true);
-      window.removeEventListener('blur', close);
-    };
-  }, [menu]);
   // Панель кнопок поверх плеєра: видно, поки миша рухається в плеєрі
   // (фрейм шле {active}), і ще TOOLS_IDLE мс; поки миша на самій панелі або відкрите меню — не ховаємо.
   const { tools, wakeTools, toolsHover } = useToolsIdle();
@@ -805,77 +784,7 @@ export function WatchBlock(p: WatchBlockProps) {
         {mk && (mk.m.op || mk.m.ed) && (
           <MarksTool key={ep} info={mk} onSeek={(sec) => seekRef.current?.(sec)} onOpen={setMarksOpen} />
         )}
-        <div className="hp-select" ref={menuWrap}>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon
-            className="hp-watch__tool"
-            aria-label="Налаштування плеєра"
-            title="Налаштування плеєра"
-            aria-expanded={menu}
-            onClick={() => setMenu((m) => !m)}
-          >
-            <IconSettings />
-          </Button>
-          {menu && (
-            <div className="hp-popover hp-popover--end hp-watch__menu">
-              <SwitchRow
-                label="Автоперехід"
-                hint="Наступна серія після кінця поточної; вручну — клавіша N у плеєрі"
-                checked={p.prefs.autoNext}
-                onChange={(v) => p.onPrefs({ autoNext: v })}
-              />
-              <SwitchRow
-                label="Відлік на ендингу"
-                hint={`Кнопка «Наступна серія» — і через ${NEXT_COUNTDOWN} с перехід сам`}
-                checked={!!p.prefs.nextCountdown}
-                onChange={(v) => p.onPrefs({ nextCountdown: v })}
-              />
-              <SwitchRow
-                label="Далі з «Дивлюсь»"
-                hint="На останній серії без наступного сезону — інший тайтл з вашого списку на Hikka"
-                checked={p.prefs.upNext !== false}
-                onChange={(v) => p.onPrefs({ upNext: v })}
-              />
-              <SwitchRow
-                label="Відмічати в Hikka"
-                hint="Серія зараховується, коли дійшли до ендингу"
-                checked={p.prefs.hikkaSync}
-                onChange={(v) => p.onPrefs({ hikkaSync: v })}
-              />
-              <SwitchRow
-                label="Мітки опенінгу й ендингу"
-                hint="З плеєра, інакше приблизні з AniSkip"
-                checked={marksOn}
-                onChange={(v) => p.onPrefs({ marks: v })}
-              />
-              {marksOn && (
-                <>
-                  <SwitchRow
-                    label="Пропускати опенінг сам"
-                    hint="Вручну — кнопка над плеєром або клавіша S у плеєрі"
-                    checked={!!p.prefs.skipOp}
-                    onChange={(v) => p.onPrefs({ skipOp: v })}
-                  />
-                  <SwitchRow
-                    label="Пропускати ендинг сам"
-                    checked={!!p.prefs.skipEd}
-                    onChange={(v) => p.onPrefs({ skipEd: v })}
-                  />
-                </>
-              )}
-              <MenuOpacityField prefs={p.prefs} onPrefs={p.onPrefs} />
-              <SwitchRow
-                label="Підсвітка"
-                hint="Кольори з відео навколо плеєра"
-                checked={ambient}
-                onChange={(v) => p.onPrefs({ ambient: v })}
-              />
-              {ambient && <AmbientFields prefs={p.prefs} onPrefs={p.onPrefs} />}
-            </div>
-          )}
-        </div>
+        <SettingsTool prefs={p.prefs} onPrefs={p.onPrefs} onOpen={setMenu} />
         <Button
           variant="ghost"
           size="sm"
