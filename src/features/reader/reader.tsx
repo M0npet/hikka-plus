@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { chapterKey, getProgress, posText, updateProgress, updateSettings, useSettings } from '../../core/store';
+import { chapterKey, posText, updateSettings, useSettings } from '../../core/store';
 import { getSource } from '../../sources/registry';
-import { chapterLabel, type Chapter, type ChapterContent, type ContentFormat } from '../../sources/types';
+import { chapterLabel, type Chapter, type ContentFormat } from '../../sources/types';
 import {
   IconClose,
   IconExpand,
@@ -35,11 +35,10 @@ import { usePinchZoom } from './pinch-zoom';
 import { useReaderKeys } from './reader-keys';
 import { useAutoScroll } from './auto-scroll';
 import { useFeed } from './feed';
+import { DONE_AT, useChapterLoad, useRestoreScroll } from './chapter-load';
 
 // Один порожній масив на всі рендери — інакше `useMemo` від нього перераховувався б щоразу.
 const NO_CHAPTERS: Chapter[] = [];
-
-type Load = { status: 'loading' } | { status: 'error'; error: string } | { status: 'ready'; content: ChapterContent };
 
 type Auto = 'off' | 'run' | 'pause';
 
@@ -50,8 +49,6 @@ const roundPos = (r: number) => Math.round(r * 100) / 100;
 
 /** За скільки екранів до кінця стрічки підвантажувати наступний розділ. */
 const PRELOAD_SCREENS = 3;
-/** Позиція, з якої вважаємо розділ дочитаним. */
-const DONE_AT = 0.985;
 
 export function Reader() {
   const s = useTitleState();
@@ -59,7 +56,6 @@ export function Reader() {
   const settings = useSettings();
   const lang = useTitleLang();
 
-  const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [panel, setPanel] = useState<'none' | 'chapters' | 'settings'>('none');
   const [barsHidden, setBarsHidden] = useState(false);
   const [page, setPage] = useState(0);
@@ -71,15 +67,8 @@ export function Reader() {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const restoreRef = useRef<number | null>(null);
-  /** Куди ми самі прокрутили при відновленні позиції — такий стрибок не ховає панелі. */
-  const programmaticTop = useRef<number | null>(null);
-  /** «Назад» з першої сторінки: попередній розділ відкриваємо з останньої сторінки. */
-  const atEndRef = useRef(false);
-  const finishedRef = useRef(false);
   const saveTimer = useRef<number | undefined>(undefined);
   const lastTop = useRef(0);
-  const restorePageRef = useRef<number | null>(null);
   const ptrType = useRef('mouse');
   const lastTapRef = useRef(0);
   const nearness = useNearness(scrollEl);
@@ -124,10 +113,19 @@ export function Reader() {
     retry: retryFeed,
   } = useFeed(source, chList);
 
+  const { load, saveFor, save, restoreRef, restorePageRef, programmaticTop, atEndRef, finishedRef } = useChapterLoad({
+    s,
+    source,
+    chapter,
+    scrollRef,
+    feed: { takeOwnMove, reset: resetFeed, begin: beginFeed },
+    view: { setPage, setPos, setPageInfo },
+  });
   const format: ContentFormat =
     load.status === 'ready' && load.content.type === 'text' ? 'novel' : s ? contentFormat(s) : 'manga';
   const isNovel = format === 'novel';
   const paged = !isNovel && (format === 'manga' ? settings.manga.modeManga : settings.manga.modeWebtoon) === 'paged';
+  useRestoreScroll({ load, paged, scrollRef, restoreRef, restorePageRef, programmaticTop });
   const { zoom, holdRef, resetZoom, touch } = usePinchZoom(scrollRef, !paged && !isNovel);
   const feed = !paged && !isNovel && settings.manga.endless;
   const curSeg = feed ? segs.find((x) => x.chapter.id === chapter?.id) : undefined;
@@ -150,143 +148,6 @@ export function Reader() {
     };
   }, []);
 
-  /** Зберегти позицію в розділі (і «прочитано», якщо дочитали). */
-  const saveFor = useCallback(
-    (
-      chapter: Chapter | undefined,
-      p: number,
-      forceRead = false,
-      keepRead = false,
-      pg?: { page: number; pages: number },
-    ) => {
-      if (!s || !chapter || !source) return;
-      const key = chapterKey(chapter.number);
-      const done = !keepRead && (forceRead || p >= DONE_AT);
-      void updateProgress(s.page.kind, s.page.slug, (pr) => {
-        const prevCh = pr.chapters[key];
-        return {
-          ...pr,
-          last: { key, label: chapterLabel(chapter), sourceId: source.id, chapterId: chapter.id },
-          chapters: {
-            ...pr.chapters,
-            [key]: {
-              pos: Math.max(0, Math.min(1, p)),
-              read: done || !!prevCh?.read,
-              at: Date.now(),
-              ...(pg ? { page: pg.page, pages: pg.pages } : {}),
-            },
-          },
-        };
-      });
-    },
-    [s, source],
-  );
-  const save = useCallback(
-    (p: number, forceRead = false, keepRead = false, pg?: { page: number; pages: number }) =>
-      saveFor(chapter, p, forceRead, keepRead, pg),
-    [saveFor, chapter],
-  );
-
-  // Завантаження розділу.
-  useEffect(() => {
-    if (!s || !source || !chapter) return;
-    // Перейшли на цей розділ самі, прокручуючи стрічку, — він уже на екрані.
-    if (takeOwnMove(chapter.id)) return;
-    let alive = true;
-    resetFeed();
-    setLoad({ status: 'loading' });
-    setPos(0);
-    setPageInfo('');
-    finishedRef.current = false;
-    scrollRef.current?.scrollTo({ top: 0 });
-
-    (async () => {
-      // Відновлюємо місце, якщо розділ почали, але не дочитали.
-      const pr = await getProgress(s.page.kind, s.page.slug);
-      const cp = pr.chapters[chapterKey(chapter.number)];
-      const atEnd = atEndRef.current;
-      atEndRef.current = false;
-      restoreRef.current = atEnd ? null : cp && !cp.read && cp.pos > 0.01 && cp.pos < DONE_AT ? cp.pos : null;
-      const restorePage = restoreRef.current != null && cp?.page != null ? cp.page : null;
-      restorePageRef.current = restorePage;
-      try {
-        const content = await source.getContent(chapter);
-        if (!alive) return;
-        const r = restoreRef.current;
-        if (atEnd && content.type === 'images' && content.pages.length > 0) {
-          // Остання сторінка; сам перехід назад не відмічає розділ прочитаним.
-          const n = content.pages.length;
-          setPage(n - 1);
-          setPos(1);
-          setLoad({ status: 'ready', content });
-          save(1, false, true, { page: n - 1, pages: n });
-          return;
-        }
-        if (content.type === 'images') {
-          const n = content.pages.length;
-          const p =
-            restorePage != null && restorePage < n ? restorePage : r != null ? Math.round(r * Math.max(0, n - 1)) : 0;
-          setPage(p);
-          setPos(r ?? 0);
-          beginFeed({ chapter, content });
-          setLoad({ status: 'ready', content });
-          save(r ?? 0, false, false, { page: p, pages: n });
-          return;
-        }
-        setPos(r ?? 0);
-        setLoad({ status: 'ready', content });
-        save(r ?? 0);
-      } catch (e) {
-        if (alive) setLoad({ status: 'error', error: String(e instanceof Error ? e.message : e) });
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapter?.id, source?.id]);
-
-  // Відновлення позиції прокрутки (картинки догружаються — пробуємо кілька разів).
-  useEffect(() => {
-    if (load.status !== 'ready' || paged) return;
-    const ratio = restoreRef.current;
-    const el = scrollRef.current;
-    if (ratio == null || !el) return;
-    let userMoved = false;
-    const mark = () => (userMoved = true);
-    el.addEventListener('wheel', mark, { once: true });
-    el.addEventListener('touchstart', mark, { once: true });
-    el.addEventListener('keydown', mark, { once: true });
-    let applied: number | null = null;
-    const apply = () => {
-      // Прокрутили після нашого стрибка (зони кліку, автопрокрутка, перетягування) — більше не чіпаємо.
-      if (applied != null && Math.abs(el.scrollTop - applied) > 2) userMoved = true;
-      if (userMoved) return;
-      // Спершу — за номером сторінки (висоти ще не завантажених картинок приблизні), інакше — за часткою.
-      const box = el.getBoundingClientRect();
-      const base = el.querySelector<HTMLElement>('[data-seg]');
-      const pg = restorePageRef.current;
-      const pgEl = pg != null ? el.querySelector<HTMLElement>(`[data-page="${pg}"]`) : null;
-      let top: number;
-      if (pgEl) top = pgEl.getBoundingClientRect().top - box.top + el.scrollTop;
-      else if (base) {
-        const r = base.getBoundingClientRect();
-        top = r.top - box.top + el.scrollTop + ratio * Math.max(0, r.height - el.clientHeight);
-      } else top = ratio * (el.scrollHeight - el.clientHeight);
-      if (Math.abs(el.scrollTop - top) < 1) return;
-      programmaticTop.current = top;
-      el.scrollTop = top;
-      applied = el.scrollTop;
-    };
-    const timers = [50, 400, 1200, 2500].map((t) => window.setTimeout(apply, t));
-    return () => {
-      timers.forEach(clearTimeout);
-      el.removeEventListener('wheel', mark);
-      el.removeEventListener('touchstart', mark);
-      el.removeEventListener('keydown', mark);
-    };
-  }, [load, paged]);
-
   const goChapter = useCallback(
     (c?: Chapter) => {
       if (!c) return;
@@ -302,7 +163,7 @@ export function Reader() {
       restorePageRef.current = null;
       moveReader({ sourceId, chapterId: c.id });
     },
-    [sourceId],
+    [sourceId, restoreRef, restorePageRef],
   );
 
   const setPageAndSave = useCallback(
@@ -327,7 +188,7 @@ export function Reader() {
       }
       scrollRef.current?.scrollTo({ top: 0 });
     },
-    [page, pageCount, next, prev, goChapter, setPageAndSave],
+    [page, pageCount, next, prev, goChapter, setPageAndSave, atEndRef],
   );
 
   // Прокрутка: ховаємо панелі, зберігаємо позицію, відмічаємо прочитане.
