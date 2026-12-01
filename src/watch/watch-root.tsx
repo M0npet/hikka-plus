@@ -372,7 +372,7 @@ function WatchRoot({ slug }: { slug: string }) {
       if (L.blocked.has(ep)) return;
       if (!L.marked.has(ep)) {
         L.marked.add(ep);
-        // Як Hikka Features: віджет Hikka показує ep − 1 → натискаємо його «+1» (запис від входу на сайті, без нашого OAuth).
+        // Віджет Hikka показує ep − 1 → натискаємо його «+1» (запис від входу на сайті, без нашого OAuth).
         const S = siteRef.current;
         const site = hikkaRef.current.sync && S.listed && advanceSiteTracker(ep, S.n);
         if (site) S.n = ep;

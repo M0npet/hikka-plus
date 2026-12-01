@@ -140,7 +140,7 @@ test('переглянув без входу → увійшов у Hikka → с�
   expect(mockState.hikkaPuts.length).toBe(1);
 });
 
-test('як Hikka Features: без нашого входу — «+1» у віджеті Hikka, рівно раз', async () => {
+test('без нашого входу — «+1» у віджеті Hikka, рівно раз', async () => {
   await page.close();
   mockState.hikkaWatch = null;
   mockState.hikkaPuts = [];
@@ -154,14 +154,14 @@ test('як Hikka Features: без нашого входу — «+1» у відж
   });
   page = await context.newPage();
   await page.goto(`https://hikka.io/anime/${SLUG}`);
-  // Віджет «у списку» Hikka (структура — як шукає site-tracker.ts) і звіт мосту: 0 серій, тайтл у списку.
+  // Віджет «у списку» Hikka (розмітка як у hikka-next: лічильник «N / M» і кнопки з aria-label) і звіт мосту: 0 серій, тайтл у списку.
   const widget = (n: number, listed: boolean) =>
     page.evaluate(
       ({ slug, n, listed }) => {
         const w = window as unknown as { __plus: number };
         w.__plus = 0;
         document.querySelector('#content-left-side')!.innerHTML =
-          `<div><div></div><div><div></div><div><div></div><div><span><span>${n}</span> / 12</span><button>−</button><button id="plus">+</button></div></div></div></div>`;
+          `<div><div></div><div><div></div><div><div></div><div><div><p><svg></svg><span><span>${n}</span> / 12 епізодів</span></p></div><div><button aria-label="Прибрати епізод">−</button><button aria-label="Додати епізод" id="plus">+</button></div></div></div></div>`;
         document.querySelector('#plus')!.addEventListener('click', () => {
           w.__plus++;
           const s = document.querySelector('#content-left-side span span')!;
@@ -203,7 +203,7 @@ test('віджет Hikka показує не ep − 1 (пропуск серій
     const w = window as unknown as { __plus: number };
     w.__plus = 0;
     document.querySelector('#content-left-side')!.innerHTML =
-      '<div><div></div><div><div></div><div><div></div><div><span><span>5</span> / 12</span><button>−</button><button id="plus">+</button></div></div></div></div>';
+      '<div><div></div><div><div></div><div><div></div><div><div><p><svg></svg><span><span>5</span> / 12 епізодів</span></p></div><div><button aria-label="Прибрати епізод">−</button><button aria-label="Додати епізод" id="plus">+</button></div></div></div></div></div>';
     document.querySelector('#plus')!.addEventListener('click', () => w.__plus++);
     document.dispatchEvent(new CustomEvent('hikka-plus:watch-count', { detail: `${slug}\n5\n1` }));
   }, SLUG);

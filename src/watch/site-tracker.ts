@@ -1,38 +1,27 @@
 /*
- * Віджет «у списку» самої Hikka на сторінці аніме: лічильник серій і його кнопка «+1».
- * Hikka Features (MIT, utils/hikka-tracker.ts) відмічає серію саме так — натискає «+1»
- * Hikka: запис іде від звичайного входу на сайті, без нашого OAuth. Селектор — як у них (перевірено 2026-11-29).
- * Чужий DOM не змінюємо — лише читаємо число й натискаємо кнопку, як людина.
+ * Віджет «у списку» самої Hikka на сторінці тайтлу: лічильник «N / M» і кнопки «Прибрати …» / «Додати …».
+ * Відмітка серії чи розділу — натисканням «Додати …» в цьому віджеті: запис іде від звичайного входу на сайті, без
+ * нашого OAuth. Чужий DOM не змінюємо — лише читаємо число й натискаємо кнопку, як людина.
+ * Віджет однаковий для аніме й манґи/ранобе: у hikka-next це один компонент (перевірено 2026-12-01).
  */
-const TRACKER = '#content-left-side > div > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)';
 
-/** Число лічильника в рядку віджета (`<p><svg/><span><span>N</span>/M …</span></p>`). */
-const numIn = (row: Element | null | undefined) => {
-  const v = row?.querySelector('span span')?.firstChild?.nodeValue;
-  const n = v ? parseInt(v, 10) : NaN;
-  return Number.isFinite(n) ? n : null;
-};
+/** Лічильник віджета: перше «N / M» (або «N / ?») у тексті рядка. */
+const COUNT = /(\d+)\s*\/\s*(?:\d+|\?)/;
 
-/**
- * Віджет однаковий для аніме й манґи/ранобе (у hikka-next — один компонент: число серій/розділів і кнопки
- * «Прибрати …» / «Додати …», перевірено 2026-12-01). Спершу — кнопка за підписом «Додати …» у лівій колонці, запасний — селектор
- * Hikka Features.
- */
 function tracker() {
   for (const plus of document.querySelectorAll<HTMLButtonElement>('#content-left-side button[aria-label^="Додати "]')) {
-    const row = plus.parentElement?.parentElement; // кнопки → рядок віджета
-    const n = numIn(row);
-    if (n !== null && !plus.disabled) return { n, plus };
+    if (plus.disabled) continue;
+    // Кнопки лежать поруч із лічильником: шукаємо найближчого предка, в тексті якого є «N / M».
+    for (let row = plus.parentElement; row && row.id !== 'content-left-side'; row = row.parentElement) {
+      const m = COUNT.exec(row.textContent ?? '');
+      if (m) return { n: Number(m[1]), plus };
+    }
   }
-  const root = document.querySelector<HTMLElement>(TRACKER);
-  const plus = root?.querySelector<HTMLButtonElement>('button:nth-of-type(2)');
-  const n = numIn(root);
-  if (!root || n === null || !plus || plus.disabled) return null;
-  return { n, plus };
+  return null;
 }
 
 /**
- * Серія ep переглянута: натиснути «+1» Hikka, лише якщо віджет показує рівно ep − 1 і це число збігається з кешем Hikka
+ * Серія ep переглянута: натиснути «Додати …», лише якщо віджет показує рівно ep − 1 і це число збігається з кешем Hikka
  * (known — `watchGet` через міст), — тобто ми точно бачимо віджет цього тайтлу. true — натиснули.
  */
 export function advanceSiteTracker(ep: number, known: number): boolean {

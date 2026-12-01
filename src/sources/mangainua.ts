@@ -1,37 +1,17 @@
-// Парсер manga.in.ua (рушій DLE). Логіка запитів частково взята з Hikka Features
-// (rosset-nocpes/hikka-features, MIT) і переписана на DOMParser.
-// З 0.6.1 (перевірено 2026-11-25): сайт перейшов на новий шаблон MangaNew — розділи JSON-ом (POST mod=mgchapters, news_id),
-// сторінки розділу — прямо в HTML (main.rd-pages figure.rp img), пошук — article.card. Старий спосіб лишився запасним.
-// 2026-11-27: news_id — число на початку адреси тайтлу (= data-chapters на сторінці, перевірено на живому сайті), тож розділи —
-// одним POST без завантаження сторінки (getChapters і getLatest — для фонової перевірки «Нові розділи»). Без DOMParser
-// у цьому шляху: у фоні Chrome MV3 його немає.
+// Парсер manga.in.ua (рушій DLE, шаблон MangaNew; перевірено 2026-11-25).
+// Розділи — JSON: POST `mod=mgchapters` з news_id. news_id — число на початку адреси тайтлу (`…/125515-nazva.html`),
+// тож розділи беремо одним POST без завантаження сторінки — і без DOMParser, тому працює й у фоні Chrome MV3
+// (getLatest для «Нові розділи»). Сторінки розділу — прямо в HTML (`main.rd-pages figure.rp img`), пошук — `article.card`.
 import { titleNames } from '../core/hikka';
 import { getDoc, getText, rethrowRateLimit } from '../core/net';
 import { bestSimilarity, exactly, settleMatch } from './match';
 import { renumberByVolume, type Chapter, type ReadSource, type RemoteTitle } from './types';
 
 const SITE = 'https://manga.in.ua';
-const EP_CHAPTERS = 'engine/ajax/controller.php?mod=load_chapters';
-const EP_IMAGES = 'engine/ajax/controller.php?mod=load_chapters_image';
 const EP_JSON = 'engine/ajax/controller.php?mod=mgchapters';
 /** Згенерована картка для соцмереж (og:image), не обкладинка. */
 export const OG_CARD = /^https:\/\/manga\.in\.ua\/uploads\/og\//;
 const abs = (href: string) => (href.startsWith('http') ? href : `${SITE}/${href.replace(/^\//, '')}`);
-
-function userHash(html: string): string {
-  const m = html.match(/site_login_hash\s*=\s*'([^']+)'/);
-  if (!m?.[1]) throw new Error('manga.in.ua: не знайдено site_login_hash');
-  return m[1];
-}
-
-/** Ім'я параметра з хешем у конкретному AJAX-виклику (сайт його змінює). */
-function hashKey(html: string, endpoint: string): string {
-  const esc = endpoint.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const block = html.match(new RegExp(`${esc}.*?{(.*?)}`, 's'))?.[1];
-  const key = block?.match(/["']?([a-zA-Z0-9_]+)["']?\s*:\s*["']?(site_login_hash|dle_user_hash)["']?/)?.[1];
-  if (key && key !== 'site_login_hash' && key !== 'dle_user_hash') return key;
-  return html.includes('dle_user_hash') ? 'dle_user_hash' : 'user_hash';
-}
 
 /** Назви команд у JSON сайту приходять з HTML-сутностями («Mulningsvél &amp; ЗУШ»). Без DOMParser — працює й у фоні. */
 const ENTITIES: Record<string, string> = {
@@ -70,7 +50,7 @@ type JsonChapter = {
   tom?: string | number;
 };
 
-/** Новий шаблон: POST mod=mgchapters {news_id} → {chapters: [...]}. null — не вдалося (тоді старий спосіб). */
+/** POST mod=mgchapters {news_id} → {chapters: [...]}. null — не вдалося (тоді news_id зі сторінки тайтлу). */
 async function chaptersJson(newsId: string): Promise<Chapter[] | null> {
   if (!newsId) return null;
   let res: { chapters?: JsonChapter[] };
@@ -101,11 +81,6 @@ async function chaptersJson(newsId: string): Promise<Chapter[] | null> {
   return out;
 }
 
-function parseDate(s: string): number | undefined {
-  const m = s.match(/(\d{2})\.(\d{2})\.(\d{4})/);
-  return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime() : undefined;
-}
-
 export const mangaInUa: ReadSource = {
   id: 'mangainua',
   name: 'Manga.in.ua',
@@ -114,7 +89,7 @@ export const mangaInUa: ReadSource = {
   async search(query) {
     const form = new URLSearchParams({ do: 'search', subaction: 'search', story: query.trim(), search_start: '1' });
     const doc = await getDoc(`${SITE}/index.php?do=search`, { form });
-    return [...doc.querySelectorAll('main.main article.item, article.card')].flatMap((art) => {
+    return [...doc.querySelectorAll('article.card')].flatMap((art) => {
       const a = art.querySelector('h3.card__title a');
       const href = a?.getAttribute('href');
       if (!href) return [];
@@ -172,43 +147,12 @@ export const mangaInUa: ReadSource = {
     const urlId = newsIdOf(id);
     const fast = await chaptersJson(urlId);
     if (fast) return sortCh(fast);
-    const html = await getText(abs(id));
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    const box = doc.querySelector<HTMLElement>('div#linkstocomics');
-    if (!box) {
-      // Новий шаблон: id тайтлу — section#chapters[data-chapters] або число на початку адреси.
-      const newsId = doc.querySelector<HTMLElement>('[data-chapters]')?.dataset.chapters || newsIdOf(id);
-      const list = newsId === urlId ? null : await chaptersJson(newsId); // той самий news_id уже питали
-      if (!list) throw new Error('manga.in.ua: не вдалося отримати список розділів');
-      return sortCh(list);
-    }
-    const form = new URLSearchParams({
-      action: 'show',
-      news_id: box.dataset.news_id ?? '',
-      news_category: box.dataset.news_category ?? '',
-      this_link: box.dataset.this_link ?? '',
-      [hashKey(html, EP_CHAPTERS)]: userHash(html),
-    });
-    const list = await getDoc(`${SITE}/${EP_CHAPTERS}`, { form });
-    const out: Chapter[] = [];
-    for (const el of list.querySelectorAll<HTMLElement>('div.ltcitems')) {
-      const a = el.querySelector('a');
-      const href = a?.getAttribute('href') ?? '';
-      const text = a?.textContent?.trim() ?? '';
-      if (!href || text.includes('Альтернативний')) continue;
-      const name = text.includes(' - ') ? text.split(' - ').slice(1).join(' - ').trim() : '';
-      const volume = el.getAttribute('manga-tom');
-      out.push({
-        id: href.split('/').pop()?.split('-')[0] || el.getAttribute('manga-chappter') || href,
-        volume: volume && volume !== '0' ? volume : null,
-        number: el.getAttribute('manga-chappter') ?? '0',
-        name: name || undefined,
-        team: el.getAttribute('translate') || undefined,
-        date: parseDate(el.children[0]?.textContent ?? ''),
-        url: abs(href),
-      });
-    }
-    return sortCh(out);
+    // Адреса без числа або сайт змінив id — беремо news_id зі сторінки (section#chapters[data-chapters]).
+    const doc = await getDoc(abs(id));
+    const newsId = doc.querySelector<HTMLElement>('[data-chapters]')?.dataset.chapters || urlId;
+    const list = newsId === urlId ? null : await chaptersJson(newsId); // той самий news_id уже питали
+    if (!list) throw new Error('manga.in.ua: не вдалося отримати список розділів');
+    return sortCh(list);
   },
 
   latestIsFull: true,
@@ -218,22 +162,9 @@ export const mangaInUa: ReadSource = {
   },
 
   async getContent(chapter) {
-    const html = await getText(chapter.url);
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    // Новий шаблон: усі сторінки вже в HTML.
-    const inline = [...doc.querySelectorAll('main.rd-pages figure.rp img, .rd-pages .rp img')]
+    const doc = await getDoc(chapter.url);
+    const urls = [...doc.querySelectorAll('main.rd-pages figure.rp img, .rd-pages .rp img')]
       .map((i) => i.getAttribute('data-src') || i.getAttribute('src'))
-      .filter((x): x is string => !!x)
-      .map(abs);
-    if (inline.length) return { type: 'images', pages: inline.map((u, i) => ({ id: `${i}`, url: () => u })) };
-    const params = new URLSearchParams({
-      news_id: doc.querySelector<HTMLElement>('div#comics')?.dataset.news_id ?? '',
-      action: 'show',
-      [hashKey(html, EP_IMAGES)]: userHash(html),
-    });
-    const imgs = await getDoc(`${SITE}/${EP_IMAGES}&${params}`);
-    const urls = [...imgs.querySelectorAll('img')]
-      .map((i) => i.getAttribute('data-src'))
       .filter((x): x is string => !!x)
       .map(abs);
     if (!urls.length) throw new Error('Сторінки розділу не знайдено на manga.in.ua');
