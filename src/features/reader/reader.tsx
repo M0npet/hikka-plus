@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { chapterKey, getProgress, posText, updateProgress, updateSettings, useSettings } from '../../core/store';
 import { getSource } from '../../sources/registry';
 import { chapterLabel, type Chapter, type ChapterContent, type ContentFormat } from '../../sources/types';
@@ -31,6 +31,7 @@ import { NovelView, PagedView, StripView, tapZone, useNearness } from './views';
 import { ReaderGlow } from './glow';
 import { lastAbove, pageAt, pagesRatio } from './page-math';
 import { ChaptersPanel, ZoneOverlay } from './reader-panels';
+import { usePinchZoom } from './pinch-zoom';
 
 // Один порожній масив на всі рендери — інакше `useMemo` від нього перераховувався б щоразу.
 const NO_CHAPTERS: Chapter[] = [];
@@ -49,7 +50,6 @@ const roundPos = (r: number) => Math.round(r * 100) / 100;
 
 /** За скільки екранів до кінця стрічки підвантажувати наступний розділ. */
 const PRELOAD_SCREENS = 3;
-const MAX_ZOOM = 3;
 /** Позиція, з якої вважаємо розділ дочитаним. */
 const DONE_AT = 0.985;
 
@@ -69,7 +69,6 @@ export function Reader() {
   const [segs, setSegs] = useState<Seg[]>([]);
   const [feedNext, setFeedNext] = useState<'idle' | 'loading' | 'error'>('idle');
   const [auto, setAuto] = useState<Auto>('off');
-  const [zoom, setZoom] = useState(1);
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -89,8 +88,6 @@ export function Reader() {
   const appendingRef = useRef(false);
   const doneRef = useRef(new Set<string>());
   const ptrType = useRef('mouse');
-  const holdRef = useRef(false);
-  const pinchRef = useRef<{ d0: number; z0: number; cx: number; cy: number; sl: number; st: number } | null>(null);
   const lastTapRef = useRef(0);
   const nearness = useNearness(scrollEl);
   const setScroll = useCallback((el: HTMLDivElement | null) => {
@@ -124,6 +121,7 @@ export function Reader() {
     load.status === 'ready' && load.content.type === 'text' ? 'novel' : s ? contentFormat(s) : 'manga';
   const isNovel = format === 'novel';
   const paged = !isNovel && (format === 'manga' ? settings.manga.modeManga : settings.manga.modeWebtoon) === 'paged';
+  const { zoom, holdRef, resetZoom, touch } = usePinchZoom(scrollRef, !paged && !isNovel);
   const feed = !paged && !isNovel && settings.manga.endless;
   const curSeg = feed ? segs.find((x) => x.chapter.id === chapter?.id) : undefined;
   const pageCount = curSeg
@@ -473,48 +471,7 @@ export function Reader() {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [auto, paged, feed, feedNext, settings.manga.autoSpeed]);
-
-  // Масштаб щипком: тримаємо під пальцями ту саму точку.
-  useLayoutEffect(() => {
-    const p = pinchRef.current;
-    const el = scrollRef.current;
-    if (!p || !el) return;
-    const k = zoom / p.z0;
-    el.scrollLeft = (p.sl + p.cx) * k - p.cx;
-    el.scrollTop = (p.st + p.cy) * k - p.cy;
-  }, [zoom]);
-
-  const touchDist = (e: TouchEvent) => {
-    const [a, b] = [e.touches[0]!, e.touches[1]!];
-    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-  };
-  const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
-    holdRef.current = true;
-    if (e.touches.length === 2 && !paged && !isNovel) {
-      const el = e.currentTarget;
-      const box = el.getBoundingClientRect();
-      const [a, b] = [e.touches[0]!, e.touches[1]!];
-      pinchRef.current = {
-        d0: touchDist(e),
-        z0: zoom,
-        cx: (a.clientX + b.clientX) / 2 - box.left,
-        cy: (a.clientY + b.clientY) / 2 - box.top,
-        sl: el.scrollLeft,
-        st: el.scrollTop,
-      };
-    }
-  };
-  const onTouchMove = (e: TouchEvent<HTMLDivElement>) => {
-    const p = pinchRef.current;
-    if (!p || e.touches.length !== 2) return;
-    const z = Math.max(1, Math.min(MAX_ZOOM, (p.z0 * touchDist(e)) / Math.max(1, p.d0)));
-    if (Math.abs(z - zoom) > 0.01) setZoom(z);
-  };
-  const onTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length < 2) pinchRef.current = null;
-    if (e.touches.length === 0) holdRef.current = false;
-  };
+  }, [auto, paged, feed, feedNext, settings.manga.autoSpeed, holdRef]);
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -670,10 +627,7 @@ export function Reader() {
         tabIndex={-1}
         onScroll={onScroll}
         onPointerDown={(e) => (ptrType.current = e.pointerType)}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-        onTouchCancel={onTouchEnd}
+        {...touch}
         onClick={(e) => {
           if (paged || (e.target as HTMLElement).closest('a,button,input')) return;
           if (panel !== 'none') return setPanel('none');
@@ -690,8 +644,7 @@ export function Reader() {
             // Збільшено щипком: подвійний тап — скинути масштаб, зони не працюють.
             if (zoom > 1) {
               if (ptrType.current === 'touch' && now - lastTapRef.current < 320) {
-                pinchRef.current = null;
-                setZoom(1);
+                resetZoom();
               }
               lastTapRef.current = now;
               return;
