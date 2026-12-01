@@ -23,7 +23,7 @@ import {
   IconScan,
 } from '../ui/icons';
 import { useLightsOff } from './lights-off';
-import { useWideLayout } from './wide-layout';
+import { usePlayerSize } from './player-size';
 import type { EpKinds } from './fillers';
 import { EpisodeGrid, EpisodeNav, type HikkaLine } from './episode-grid';
 import {
@@ -39,10 +39,8 @@ import {
   DEFAULT_AMBIENT_BRIGHT,
   DEFAULT_AMBIENT_LEVEL,
   DEFAULT_MENU_LEVEL,
-  DEFAULT_WIDE_ANIM,
   NEXT_COUNTDOWN,
   type WatchPrefs,
-  type WatchSize,
 } from './watch-store';
 import type { Seg } from './skip-marks';
 import type { UaLicense } from './providers';
@@ -118,7 +116,6 @@ export function WatchBlock(p: WatchBlockProps) {
   const selfSwitch = useRef(0);
   const picked = useRef(false); // серію вже вибрано (користувачем або автоматично) — не перестрибувати
 
-  const [wide, setWide] = useState(!!p.prefs.wide);
   const [menu, setMenu] = useState(false);
   const [marksOpen, setMarksOpen] = useState(false);
   // Панель кнопок поверх плеєра: видно, поки миша рухається в плеєрі
@@ -166,11 +163,6 @@ export function WatchBlock(p: WatchBlockProps) {
   const marksOn = p.prefs.marks !== false;
   const stageRef = useRef<HTMLElement | null>(null);
   const [stageEl, setStageEl] = useState<HTMLElement | null>(null);
-  const [full, setFull] = useState(false);
-  // «Вимкнути світло» — не запам'ятовуємо: щоразу вмикає сам користувач.
-  const [dark, setDark] = useState(false);
-  useLightsOff(viewRef, dark && !full, () => setDark(false));
-  const canFull = typeof document !== 'undefined' && document.fullscreenEnabled !== false;
 
   const team = p.teams.find((t) => t.id === teamId) ?? p.teams[0];
   const players = useMemo(() => {
@@ -234,78 +226,25 @@ export function WatchBlock(p: WatchBlockProps) {
   // Остання серія сезону — лише коли Hikka знає кількість серій (в онгоінгу команда може просто відставати).
   const seasonRef = useRef<(n: number) => boolean>(() => false);
   seasonRef.current = (n: number) => !!p.sequel && !!p.total && n >= p.total;
-  const toggleWide = (v: boolean) => {
-    // iframe не перезавантажується (блок не переїжджає в DOM, wide-layout.ts) — позицію не чіпаємо.
-    setWide(v);
-    p.onPrefs({ wide: v });
-  };
-  // «Ширше» — спільне для всіх тайтлів (налаштування могли дочитатися пізніше або змінитися у вікні налаштувань).
-  useEffect(() => {
-    if (p.prefs.wide === undefined) return;
-    setWide(p.prefs.wide);
-  }, [p.prefs.wide]);
-  // Moon — завжди «Ширше»: у вузькому блоці його панель блимає у Firefox (баг Moon), а рамка 420 px дає смуги.
-  // Налаштування «Ширше» не змінюємо — для інших плеєрів лишається як вибрано. Якщо «Ширше» неможливе (вузьке вікно) —
-  // Moon у звичайному блоці з рамкою 420 px.
-  const [noWide, setNoWide] = useState(false);
-  const moonWide = player?.kind === 'moon' && !wide && !noWide;
-  const effWide = wide || moonWide;
-  // Розмір плеєра в «Ширше» (як у Mikai): по колу «ширина сторінки» → «на всю ширину вікна» → «на всю висоту».
-  // iframe не перезавантажується (wide-layout.ts лише перераховує позицію). Запам'ятовується між тайтлами.
-  const [size, setSize] = useState<WatchSize>(p.prefs.size ?? 'grid');
-  useEffect(() => {
-    if (p.prefs.size) setSize(p.prefs.size);
-  }, [p.prefs.size]);
-  const effSize: WatchSize = effWide ? size : 'grid';
-  const nextSize: WatchSize = size === 'grid' ? 'window' : size === 'window' ? 'screen' : 'grid';
-  const SIZE_LABEL: Record<WatchSize, string> = {
-    grid: 'За шириною сторінки',
-    window: 'На всю ширину вікна',
-    screen: 'На всю висоту вікна',
-  };
-  const fitScreen = () => {
-    const v = viewRef.current;
-    if (v) window.scrollTo({ top: Math.round(v.getBoundingClientRect().top + window.scrollY), behavior: 'smooth' });
-  };
-  useWideLayout(
+
+  const {
+    wide,
+    noWide,
+    moonWide,
     effWide,
-    stageEl,
-    () => {
-      setWide(false);
-      setNoWide(true);
-    },
-    p.prefs.wideAnim ?? DEFAULT_WIDE_ANIM,
     effSize,
-    // На все вікно — плеєр рівно в екран (як у Mikai); після анімації, щоб рахувати від кінцевого місця.
-    (sz) => sz === 'screen' && setTimeout(fitScreen, (p.prefs.wideAnim ?? DEFAULT_WIDE_ANIM) + 30),
-  );
-  // Після перемикання «Ширше» — прокрутити до плеєра.
-  useEffect(() => {
-    const t = setTimeout(() => stageRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50);
-    return () => clearTimeout(t);
-  }, [wide]);
-  // Повний екран — рамка разом з iframe (сам iframe не перезавантажується, позиція й адаптер лишаються).
-  useEffect(() => {
-    const on = () => {
-      const el = viewRef.current;
-      setFull(!!el && (document.fullscreenElement === el || (el.getRootNode() as ShadowRoot).fullscreenElement === el));
-    };
-    document.addEventListener('fullscreenchange', on);
-    return () => document.removeEventListener('fullscreenchange', on);
-  }, []);
-  const toggleFull = () => {
-    if (full) return void document.exitFullscreen?.().catch(() => {});
-    // Телефон/планшет: у повному екрані — альбомна орієнтація,
-    // як у YouTube; працює в Firefox і Chrome на Android, на ПК і в iOS — тихо нічого. Повертає сам браузер на виході.
-    void viewRef.current
-      ?.requestFullscreen?.()
-      .then(() => {
-        if (!matchMedia('(pointer: coarse)').matches) return;
-        const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
-        return o?.lock?.('landscape');
-      })
-      .catch(() => {});
-  };
+    nextSize,
+    sizeLabel,
+    cycleSize,
+    fitScreen,
+    toggleWide,
+    full,
+    toggleFull,
+    canFull,
+  } = usePlayerSize({ prefs: p.prefs, onPrefs: p.onPrefs, kind: player?.kind, viewRef, stageRef, stageEl });
+  // «Вимкнути світло» — не запам'ятовуємо: щоразу вмикає сам користувач.
+  const [dark, setDark] = useState(false);
+  useLightsOff(viewRef, dark && !full, () => setDark(false));
 
   // Мітки OP/ED: кнопка «Пропустити» поверх плеєра (і в повному екрані) та автопропуск, якщо ввімкнено.
   const mk = marksOn && p.marks && p.marks.ep === ep ? p.marks : null;
@@ -831,12 +770,9 @@ export function WatchBlock(p: WatchBlockProps) {
             size="sm"
             icon
             className="hp-watch__tool hp-watch__wide"
-            aria-label={`Розмір плеєра: ${SIZE_LABEL[nextSize].toLowerCase()}`}
-            title={`Розмір плеєра: ${SIZE_LABEL[nextSize].toLowerCase()}`}
-            onClick={() => {
-              setSize(nextSize);
-              p.onPrefs({ size: nextSize });
-            }}
+            aria-label={`Розмір плеєра: ${sizeLabel}`}
+            title={`Розмір плеєра: ${sizeLabel}`}
+            onClick={cycleSize}
           >
             {nextSize === 'window' ? <IconMoveH /> : nextSize === 'screen' ? <IconMoveV /> : <IconMoveBack />}
           </Button>
