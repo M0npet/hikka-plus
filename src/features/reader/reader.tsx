@@ -34,15 +34,13 @@ import { ChaptersPanel, ZoneOverlay } from './reader-panels';
 import { usePinchZoom } from './pinch-zoom';
 import { useReaderKeys } from './reader-keys';
 import { useAutoScroll } from './auto-scroll';
+import { useFeed } from './feed';
 
 // Один порожній масив на всі рендери — інакше `useMemo` від нього перераховувався б щоразу.
 const NO_CHAPTERS: Chapter[] = [];
 
 type Load = { status: 'loading' } | { status: 'error'; error: string } | { status: 'ready'; content: ChapterContent };
 
-type Images = Extract<ChapterContent, { type: 'images' }>;
-/** Розділ у безкінечній стрічці. */
-type Seg = { chapter: Chapter; content: Images };
 type Auto = 'off' | 'run' | 'pause';
 
 const SAVE_DELAY = 600;
@@ -68,8 +66,6 @@ export function Reader() {
   const [pos, setPos] = useState(0); // прогрес поточного розділу 0..1
   const [stripPage, setStripPage] = useState(0); // сторінка під серединою екрана в режимі стрічки
   const [pageInfo, setPageInfo] = useState('');
-  const [segs, setSegs] = useState<Seg[]>([]);
-  const [feedNext, setFeedNext] = useState<'idle' | 'loading' | 'error'>('idle');
   const [auto, setAuto] = useState<Auto>('off');
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
 
@@ -84,11 +80,6 @@ export function Reader() {
   const saveTimer = useRef<number | undefined>(undefined);
   const lastTop = useRef(0);
   const restorePageRef = useRef<number | null>(null);
-  /** Розділ, на який ми самі перейшли прокруткою стрічки, — його не перезавантажуємо. */
-  const feedMoveRef = useRef<string | null>(null);
-  const feedGen = useRef(0);
-  const appendingRef = useRef(false);
-  const doneRef = useRef(new Set<string>());
   const ptrType = useRef('mouse');
   const lastTapRef = useRef(0);
   const nearness = useNearness(scrollEl);
@@ -119,6 +110,20 @@ export function Reader() {
   const prev = chapter ? neighbor(list.length ? list : all, chapter, -1) : undefined;
   const next = chapter ? neighbor(list.length ? list : all, chapter, 1) : undefined;
 
+  const chList = list.length ? list : all;
+  const {
+    segs,
+    feedNext,
+    hasNext: feedHasNext,
+    reset: resetFeed,
+    begin: beginFeed,
+    takeOwnMove,
+    moveRef: feedMoveRef,
+    doneRef,
+    appendNext,
+    retry: retryFeed,
+  } = useFeed(source, chList);
+
   const format: ContentFormat =
     load.status === 'ready' && load.content.type === 'text' ? 'novel' : s ? contentFormat(s) : 'manga';
   const isNovel = format === 'novel';
@@ -132,7 +137,6 @@ export function Reader() {
       ? load.content.pages.length
       : 0;
   const stripWidth = format === 'manga' ? settings.manga.width : settings.manga.widthWebtoon;
-  const chList = list.length ? list : all;
 
   // Блокуємо прокрутку сторінки під оверлеєм.
   useEffect(() => {
@@ -187,17 +191,9 @@ export function Reader() {
   useEffect(() => {
     if (!s || !source || !chapter) return;
     // Перейшли на цей розділ самі, прокручуючи стрічку, — він уже на екрані.
-    if (feedMoveRef.current === chapter.id) {
-      feedMoveRef.current = null;
-      return;
-    }
-    feedMoveRef.current = null;
+    if (takeOwnMove(chapter.id)) return;
     let alive = true;
-    feedGen.current++;
-    appendingRef.current = false;
-    doneRef.current = new Set();
-    setSegs([]);
-    setFeedNext('idle');
+    resetFeed();
     setLoad({ status: 'loading' });
     setPos(0);
     setPageInfo('');
@@ -232,7 +228,7 @@ export function Reader() {
             restorePage != null && restorePage < n ? restorePage : r != null ? Math.round(r * Math.max(0, n - 1)) : 0;
           setPage(p);
           setPos(r ?? 0);
-          setSegs([{ chapter, content }]);
+          beginFeed({ chapter, content });
           setLoad({ status: 'ready', content });
           save(r ?? 0, false, false, { page: p, pages: n });
           return;
@@ -308,29 +304,6 @@ export function Reader() {
     },
     [sourceId],
   );
-
-  /** Підвантажити наступний розділ у кінець стрічки. */
-  const appendNext = useCallback(() => {
-    const last = segs[segs.length - 1];
-    if (!source || !last || appendingRef.current) return;
-    const nx = neighbor(chList, last.chapter, 1);
-    if (!nx || segs.some((x) => x.chapter.id === nx.id)) return;
-    appendingRef.current = true;
-    const gen = feedGen.current;
-    setFeedNext('loading');
-    source
-      .getContent(nx)
-      .then((c) => {
-        if (gen !== feedGen.current) return;
-        if (c.type !== 'images') return setFeedNext('error');
-        setSegs((x) => (x.some((y) => y.chapter.id === nx.id) ? x : [...x, { chapter: nx, content: c }]));
-        setFeedNext('idle');
-      })
-      .catch(() => gen === feedGen.current && setFeedNext('error'))
-      .finally(() => {
-        if (gen === feedGen.current) appendingRef.current = false;
-      });
-  }, [segs, source, chList]);
 
   const setPageAndSave = useCallback(
     (p: number) => {
@@ -678,19 +651,12 @@ export function Reader() {
             onZone={(d) => (d === 0 ? setBarsHidden((v) => !v) : goPage(d))}
           />
         )}
-        {load.status === 'ready' && !paged && (!feed || (feedNext !== 'loading' && !feedHasNext(segs, chList))) && (
+        {load.status === 'ready' && !paged && (!feed || (feedNext !== 'loading' && !feedHasNext)) && (
           <div className="hp-end">
             <div className="hp-muted hp-small">Кінець розділу{chapter?.team ? ` · переклад: ${chapter.team}` : ''}</div>
             {feed && feedNext === 'error' && <div className="hp-small">Не вдалося завантажити наступний розділ.</div>}
             {feed && feedNext === 'error' && segs.length > 0 && neighbor(chList, segs[segs.length - 1]!.chapter, 1) ? (
-              <Button
-                variant="default"
-                size="lg"
-                onClick={() => {
-                  setFeedNext('idle');
-                  appendNext();
-                }}
-              >
+              <Button variant="default" size="lg" onClick={retryFeed}>
                 Спробувати ще раз
               </Button>
             ) : next && !feed ? (
@@ -830,10 +796,4 @@ export function Reader() {
       )}
     </div>
   );
-}
-
-/** Чи є ще розділ після останнього в стрічці. */
-function feedHasNext(segs: Seg[], list: Chapter[]) {
-  const last = segs[segs.length - 1];
-  return !!last && !!neighbor(list, last.chapter, 1);
 }
