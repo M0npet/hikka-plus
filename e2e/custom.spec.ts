@@ -81,6 +81,11 @@ test('«+ Свій плеєр»: посилання на серії підряд
   await block.getByPlaceholder('Назва (команда озвучки)').fill('Моя команда');
   await block.locator('textarea').fill('https://player.example.com/a/1\nhttps://player.example.com/a/2');
   await block.getByRole('button', { name: 'Додати', exact: true }).click();
+  // Запис у сховище асинхронний: перезавантаження раніше за нього губило плеєр (тест зрідка падав).
+  const sw = context.serviceWorkers()[0]!;
+  await expect
+    .poll(() => sw.evaluate(() => chrome.storage.local.get('hp:titlePlayers').then((r) => !!r['hp:titlePlayers'])))
+    .toBe(true);
   // Свій плеєр тайтлу — перший, тож при новому заході обирається він.
   await page.reload();
   await expect(frame()).toHaveAttribute('src', 'https://player.example.com/a/1', { timeout: 20_000 });
