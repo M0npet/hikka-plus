@@ -206,7 +206,7 @@ export default defineUnlistedScript(() => {
   function sendCards(force = false) {
     window.clearTimeout(cardsTimer);
     cardsTimer = window.setTimeout(() => {
-      let json = '';
+      let json: string;
       try {
         json = JSON.stringify(collectCards());
       } catch {

@@ -143,6 +143,7 @@ function PhilipsCard({ conf, set }: { conf: LightsConf; set: (p: Partial<LightsC
       } catch (e) {
         throw new Error(
           `ТВ не відповідає (${errText(e)}). Android-ТВ: відкрийте https://${h}:1926 у цьому браузері, прийміть сертифікат і спробуйте ще раз.`,
+          { cause: e },
         );
       }
     });
@@ -243,7 +244,7 @@ function HueCard({ conf, set }: { conf: LightsConf; set: (p: Partial<LightsConf>
         await set({ hue: { host: h, user: await huePair(h), on: true } });
         return 'Підключено';
       } catch (e) {
-        if (errText(e) === 'link') throw new Error('Натисніть кнопку на мосту Hue і за 30 с ще раз «Підключити»');
+        if (errText(e) === 'link') throw new Error('Натисніть кнопку на мосту Hue і за 30 с ще раз «Підключити»', { cause: e });
         throw e;
       }
     });

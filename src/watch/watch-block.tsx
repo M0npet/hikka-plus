@@ -713,7 +713,6 @@ export function WatchBlock(p: WatchBlockProps) {
         )}
       </div>
   ) : null;
-  const [overView, overOut] = useLeave(overDiv, 220);
   const ctlStyle = ctl ? ({ '--hp-ctl-ms': `${ctl.ms}ms`, '--hp-ctl-ease': ctl.ease } as CSSProperties) : undefined;
 
   const frame = (
@@ -818,7 +817,7 @@ export function WatchBlock(p: WatchBlockProps) {
         />
       )}
     </div>
-    {overView && overOut ? cloneElement(overView, { className: `${overView.props.className} hp-watch__over--out` }) : overView}
+    <Leaving ms={220}>{overDiv}</Leaving>
     {/*
       Ліворуч угорі поверх плеєра (MK 2026-11-26 13:33): «◀ Серія N ▶» і озвучка зі списком команд — щоб у повному екрані
       можна було гортати серії й міняти озвучку, і плеєр (MK 2026-11-26 15:41); рядка над плеєром і Dawn більше немає.
@@ -1206,6 +1205,12 @@ function useLeave<T>(v: T | null, ms: number): [T | null, boolean] {
     return () => clearTimeout(t);
   }, [on, ms]);
   return [v ?? keep.current, !on && keep.current != null];
+}
+
+/** Кнопки поверх плеєра: поки ховаються — останній вигляд із класом `hp-watch__over--out`. */
+function Leaving({ ms, children }: { ms: number; children: ReactElement<{ className: string }> | null }) {
+  const [view, out] = useLeave(children, ms);
+  return view && out ? cloneElement(view, { className: `${view.props.className} hp-watch__over--out` }) : view;
 }
 
 /* ---------- Позиція й «Пропустити» ---------- */

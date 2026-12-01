@@ -197,7 +197,7 @@ export const uaManga: ReadSource = {
       } catch (e) {
         rethrowRateLimit(e);
         if (e instanceof HttpError && e.status === 403)
-          throw new Error('Цей тайтл ліцензований — на UAManga його можна читати лише після входу на сайті.');
+          throw new Error('Цей тайтл ліцензований — на UAManga його можна читати лише після входу на сайті.', { cause: e });
         /* інша помилка — пробуємо сторінку розділу */
       }
     }

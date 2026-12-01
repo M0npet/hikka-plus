@@ -1,0 +1,11 @@
+# Згенероване й залежності
+node_modules
+.output
+.wxt
+package-lock.json
+test-results
+
+# Тексти для людей і магазинів — форматуємо вручну
+store
+public
+*.md
