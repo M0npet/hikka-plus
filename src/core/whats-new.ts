@@ -11,6 +11,13 @@ export type ChangelogEntry = { version: string; date: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.7.8',
+    date: '2026-12-01',
+    items: [
+      'Під капотом: код плеєра й читалки впорядковано й покрито тестами — усе працює як раніше, а нове додаватиметься швидше й надійніше.',
+    ],
+  },
+  {
     version: '0.7.7',
     date: '2026-12-01',
     items: [
