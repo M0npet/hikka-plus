@@ -101,6 +101,9 @@ const pub = await call(`${API}:publish`, auth, { method: 'POST', headers: { 'Con
 console.log(`publish: ${pub.status} ${pub.text}`);
 if (!pub.ok) {
   if (BUSY.test(pub.text)) warn('Пакет завантажено, але відправити на перевірку зараз не можна (попередня версія ще на перевірці) — натисніть «Submit for review» в Developer Dashboard пізніше.');
+  // Що бачить сам магазин (стан чернетки й опублікованої версії) — для розбору причини.
+  const st = await call(`${API}:fetchStatus`, auth).catch(() => null);
+  if (st) console.log(`fetchStatus: ${st.status} ${st.text}`);
   if (/INVALID_ITEM_METADATA/.test(pub.text))
     // 0.7.4 (2026-12-01): API відмовив, а кнопка в Dashboard відправила без жодних зауважень — тож лише попередження.
     warn(`Пакет ${process.env.GITHUB_REF_NAME || ''} завантажено в чернетку, але API не відправив на перевірку (INVALID_ITEM_METADATA) — натисніть «Submit for review» у Developer Dashboard.`);
