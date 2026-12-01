@@ -70,7 +70,7 @@ async function dropTokenWithoutConsent() {
 
 export default defineBackground(() => {
   // Лише при встановленні/оновленні: get(null) читає ВСЕ сховище (обкладинки, прогрес, розклад), а фон у Chrome MV3
-  // засинає за ~30 с і прокидається на кожне повідомлення — раніше це читання було на кожному пробудженні (2026-11-27).
+  // засинає за ~30 с і прокидається на кожне повідомлення — раніше це читання було на кожному пробудженні.
   browser.runtime.onInstalled.addListener((d) => {
     void dropOldFingerprints();
     // «Що нового» — з якої версії оновились (src/core/whats-new.ts).

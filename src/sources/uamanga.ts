@@ -4,7 +4,7 @@ import type { Chapter, ReadSource, RemoteTitle } from './types';
 
 // UAManga: JSON API (UAManga дозволили ним користуватись): пошук /api/suggest, тайтл /api/titles/<slug>
 // (з `trackers` — посилання на Hikka й MAL, тож тайтл знаходимо точно), розділи /api/titles/<slug>/chapters,
-// сторінки — /api/titles/<slug>/chapters/<номер> (UAManga додали й задокументували 2026-11-25: https://uamanga.com/api/docs/;
+// сторінки — /api/titles/<slug>/chapters/<номер> (документація — https://uamanga.com/api/docs/;
 // ліцензовані тайтли анонімно — 403). Запасне — base64 у #reader-image-data, далі розбір HTML.
 const SITE = 'https://uamanga.com';
 
@@ -117,7 +117,7 @@ export const uaManga: ReadSource = {
   },
 
   async autoMatch(title) {
-    // Найточніше — пошук UAManga за id трекера (/api/titles/source/hikka|mal/<id>, додали 2026-11-25; невідомий — 404).
+    // Найточніше — пошук UAManga за id трекера (/api/titles/source/hikka|mal/<id>, перевірено 2026-11-25; невідомий — 404).
     const bySource = [
       `hikka/${encodeURIComponent(title.slug)}`,
       ...(title.mal_id != null ? [`mal/${title.mal_id}`] : []),

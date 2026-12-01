@@ -1,6 +1,6 @@
 // Парсер manga.in.ua (рушій DLE). Логіка запитів частково взята з Hikka Features
 // (rosset-nocpes/hikka-features, MIT) і переписана на DOMParser.
-// 0.6.1 (2026-11-25): сайт перейшов на новий шаблон MangaNew — розділи JSON-ом (POST mod=mgchapters, news_id),
+// З 0.6.1 (перевірено 2026-11-25): сайт перейшов на новий шаблон MangaNew — розділи JSON-ом (POST mod=mgchapters, news_id),
 // сторінки розділу — прямо в HTML (main.rd-pages figure.rp img), пошук — article.card. Старий спосіб лишився запасним.
 // 2026-11-27: news_id — число на початку адреси тайтлу (= data-chapters на сторінці, перевірено на живому сайті), тож розділи —
 // одним POST без завантаження сторінки (getChapters і getLatest — для фонової перевірки «Нові розділи»). Без DOMParser
