@@ -4,47 +4,23 @@
  * «Ширше» — увесь блок на ширину сітки сторінки (wide-layout.ts); блок не переїжджає в DOM, iframe не перезавантажується.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { Button, Header, btn, cx } from '../ui/kit';
-import {
-  IconExpand,
-  IconExternal,
-  IconHeart,
-  IconLeft,
-  IconRight,
-  IconShrink,
-  IconTv,
-  IconBulb,
-  IconMoveH,
-  IconMoveV,
-  IconMoveBack,
-  IconScan,
-} from '../ui/icons';
+import { Header, btn, cx } from '../ui/kit';
+import { IconExternal } from '../ui/icons';
 import { useLightsOff } from './lights-off';
 import { usePlayerSize } from './player-size';
 import type { EpKinds } from './fillers';
 import { EpisodeGrid, EpisodeNav, type HikkaLine } from './episode-grid';
-import {
-  PLAYER_NAMES,
-  SITE_NAMES,
-  teamEpisodes,
-  type EdInfo,
-  type EpisodeState,
-  type WatchPlayer,
-  type WatchTeam,
-} from './types';
+import { teamEpisodes, type EdInfo, type EpisodeState, type WatchPlayer, type WatchTeam } from './types';
 import { DEFAULT_AMBIENT_BRIGHT, DEFAULT_AMBIENT_LEVEL, DEFAULT_MENU_LEVEL, type WatchPrefs } from './watch-store';
 import type { Seg } from './skip-marks';
 import type { UaLicense } from './providers';
 import type { MarksInfo } from './watch-root';
-import { EpisodeMenu } from './episode-menu';
-import { MarksTool } from './marks-tool';
 import { useNextUp } from './next-up';
-import { SettingsTool } from './settings-tool';
 import { PlayerFrame, type BarSeg } from './player-iframe';
-import { Avatar, Picker, TeamLine } from './team-picker';
 import { Leaving, createPosStore } from './over-state';
 import { OverButtons } from './over-buttons';
 import { ToolsPanel } from './tools-panel';
+import { LeftTools, RightTools } from './player-tools';
 import { useSkip } from './skip';
 import { usePlayerHold, useStill, useToolsIdle } from './overlay-hold';
 
@@ -212,21 +188,8 @@ export function WatchBlock(p: WatchBlockProps) {
     go: goEp,
   });
 
-  const {
-    wide,
-    noWide,
-    moonWide,
-    effWide,
-    effSize,
-    nextSize,
-    sizeLabel,
-    cycleSize,
-    fitScreen,
-    toggleWide,
-    full,
-    toggleFull,
-    canFull,
-  } = usePlayerSize({ prefs: p.prefs, onPrefs: p.onPrefs, kind: player?.kind, viewRef, stageRef, stageEl });
+  const size = usePlayerSize({ prefs: p.prefs, onPrefs: p.onPrefs, kind: player?.kind, viewRef, stageRef, stageEl });
+  const { effWide, effSize, full } = size;
   // «Вимкнути світло» — не запам'ятовуємо: щоразу вмикає сам користувач.
   const [dark, setDark] = useState(false);
   useLightsOff(viewRef, dark && !full, () => setDark(false));
@@ -306,28 +269,6 @@ export function WatchBlock(p: WatchBlockProps) {
     );
 
   const ed = p.edInfo && p.edInfo.ep === ep ? p.edInfo : null;
-  // Пункт списку плеєрів (ліва панель поверх плеєра).
-  const playerItem = (x: WatchPlayer) => (
-    <>
-      <span className="hp-grow hp-ellipsis">{x.label || PLAYER_NAMES[x.kind]}</span>
-      <span className="hp-option__hint">
-        {[x.noAds && 'Без реклами', dupKind(x) && SITE_NAMES[x.site]].filter(Boolean).join(' · ')}
-      </span>
-      <button
-        type="button"
-        className={cx('hp-watch__fav', p.prefs.favPlayer === x.kind && 'hp-watch__fav--on')}
-        aria-label="Улюблений плеєр"
-        aria-pressed={p.prefs.favPlayer === x.kind}
-        title="Улюблений плеєр — обирати першим"
-        onClick={(e) => {
-          e.stopPropagation();
-          p.onPrefs({ favPlayer: p.prefs.favPlayer === x.kind ? undefined : x.kind });
-        }}
-      >
-        <IconHeart />
-      </button>
-    </>
-  );
   const pickPlayer = (x: WatchPlayer) => {
     startAt.current = p.resumeAt?.() ?? 0;
     setPlayerId(x.id);
@@ -454,174 +395,59 @@ export function WatchBlock(p: WatchBlockProps) {
       можна було гортати серії й міняти озвучку, і плеєр; рядка над плеєром і Dawn більше немає.
     */}
       <ToolsPanel left kind={player.kind} on={toolsOn || teamOpen || epOpen || playerOpen} ctl={ctl} onHover={toolsHov}>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon
-          className="hp-watch__tool hp-watch__tool--arrow"
-          aria-label="Попередня серія"
-          title="Попередня серія"
-          disabled={ep <= 1}
-          onClick={() => goEp(ep - 1)}
-        >
-          <IconLeft />
-        </Button>
-        <EpisodeMenu
+        <LeftTools
           ep={ep}
           count={count}
           episodes={p.episodes}
           titles={p.epTitles}
           kinds={p.epKinds}
           teamHas={teamHas}
-          onPick={goEp}
-          onOpen={setEpOpen}
+          onEp={goEp}
+          onEpOpen={setEpOpen}
           canUnwatch={p.canUnwatch}
           onMark={p.onMark}
           onUnwatch={p.onUnwatch}
-        />
-        <Button
-          variant="ghost"
-          size="sm"
-          icon
-          className="hp-watch__tool hp-watch__tool--arrow"
-          aria-label="Наступна серія"
-          title="Наступна серія (клавіша N у плеєрі)"
-          disabled={ep >= count || !teamHas(ep + 1)}
-          onClick={() => goEp(ep + 1)}
-        >
-          <IconRight />
-        </Button>
-        {p.teams.length > 0 && (
-          <>
-            <span className="hp-watch__toolsep" aria-hidden="true" />
-            <Picker
-              className="hp-watch__toolteam"
-              triggerClass="hp-watch__tool hp-watch__tool--team"
-              label="Озвучка"
-              items={p.teams}
-              value={team}
-              keyOf={(t) => t.id}
-              trigger={
-                <>
-                  <Avatar t={team} />
-                  <span className="hp-ellipsis">{team.name}</span>
-                </>
-              }
-              item={(t, close) => (
-                <TeamLine
-                  t={t}
-                  full
-                  cur={t.id === team.id ? player : undefined}
-                  onPlayer={(x) => {
-                    close();
-                    if (t.id === team.id) {
-                      if (x.id !== player.id) pickPlayer(x);
-                      return;
-                    }
-                    startAt.current = 0;
-                    setTeamId(t.id);
-                    setPlayerId(x.id);
-                  }}
-                />
-              )}
-              onOpen={setTeamOpen}
-              onPick={(t) => {
-                startAt.current = 0;
-                setTeamId(t.id);
-                setPlayerId(undefined);
-              }}
-            />
-          </>
-        )}
-        {/* Плеєр — на панелі, видно завжди (не ховаємо; у ⚙ його більше немає). */}
-        <span className="hp-watch__toolsep" aria-hidden="true" />
-        <Picker
-          className="hp-watch__toolteam hp-watch__toolplayer"
-          triggerClass="hp-watch__tool hp-watch__tool--team"
-          label="Плеєр"
-          items={players}
-          value={player}
-          keyOf={(x) => x.id}
-          trigger={
-            <span className="hp-ellipsis">{player.kind === 'custom' ? player.label : PLAYER_NAMES[player.kind]}</span>
-          }
-          item={playerItem}
-          onOpen={setPlayerOpen}
-          onPick={(x) => x.id !== player.id && pickPlayer(x)}
+          teams={p.teams}
+          team={team}
+          players={players}
+          player={player}
+          dupKind={dupKind}
+          favPlayer={p.prefs.favPlayer}
+          onFav={(k) => p.onPrefs({ favPlayer: p.prefs.favPlayer === k ? undefined : k })}
+          onTeam={(t) => {
+            startAt.current = 0;
+            setTeamId(t.id);
+            setPlayerId(undefined);
+          }}
+          onTeamPlayer={(t, x) => {
+            if (t.id === team.id) {
+              if (x.id !== player.id) pickPlayer(x);
+              return;
+            }
+            startAt.current = 0;
+            setTeamId(t.id);
+            setPlayerId(x.id);
+          }}
+          onPlayer={pickPlayer}
+          onTeamOpen={setTeamOpen}
+          onPlayerOpen={setPlayerOpen}
         />
       </ToolsPanel>
       {/* Кнопки блоку — панеллю поверх плеєра, справа вгорі; стиль — як у кнопок «Пропустити» (.hp-ob). */}
       <ToolsPanel kind={player.kind} on={toolsOn || menu || marksOpen} ctl={ctl} onHover={toolsHov}>
-        {mk && (mk.m.op || mk.m.ed) && (
-          <MarksTool key={ep} info={mk} onSeek={(sec) => seekRef.current?.(sec)} onOpen={setMarksOpen} />
-        )}
-        <SettingsTool prefs={p.prefs} onPrefs={p.onPrefs} onOpen={setMenu} />
-        <Button
-          variant="ghost"
-          size="sm"
-          icon
-          className="hp-watch__tool hp-watch__tool--lights"
-          aria-pressed={dark}
-          aria-label={dark ? 'Увімкнути світло' : 'Вимкнути світло'}
-          title={dark ? 'Увімкнути світло' : 'Вимкнути світло — затемнити все навколо плеєра'}
-          onClick={() => setDark((x) => !x)}
-        >
-          <IconBulb />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon
-          className="hp-watch__tool hp-watch__wide"
-          aria-pressed={effWide}
-          aria-label={wide ? 'Звичайний розмір' : 'Ширше'}
-          title={
-            moonWide ? 'Moon завжди ширше: у вузькому блоці його панель блимає' : wide ? 'Звичайний розмір' : 'Ширше'
-          }
-          disabled={player.kind === 'moon' && !noWide}
-          onClick={() => toggleWide(!wide)}
-        >
-          <IconTv />
-        </Button>
-        {effWide && effSize === 'screen' && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon
-            className="hp-watch__tool"
-            aria-label="Вирівняти плеєр по екрану"
-            title="Вирівняти плеєр по екрану"
-            onClick={fitScreen}
-          >
-            <IconScan />
-          </Button>
-        )}
-        {effWide && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon
-            className="hp-watch__tool hp-watch__wide"
-            aria-label={`Розмір плеєра: ${sizeLabel}`}
-            title={`Розмір плеєра: ${sizeLabel}`}
-            onClick={cycleSize}
-          >
-            {nextSize === 'window' ? <IconMoveH /> : nextSize === 'screen' ? <IconMoveV /> : <IconMoveBack />}
-          </Button>
-        )}
-        {canFull && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon
-            className="hp-watch__tool"
-            aria-label={full ? 'Вийти з повного екрана' : 'На весь екран'}
-            title={full ? 'Вийти з повного екрана' : 'На весь екран'}
-            onClick={toggleFull}
-          >
-            {full ? <IconShrink /> : <IconExpand />}
-          </Button>
-        )}
+        <RightTools
+          kind={player.kind}
+          mk={mk}
+          ep={ep}
+          onSeek={(sec) => seekRef.current?.(sec)}
+          onMarksOpen={setMarksOpen}
+          prefs={p.prefs}
+          onPrefs={p.onPrefs}
+          onMenu={setMenu}
+          dark={dark}
+          onDark={() => setDark((x) => !x)}
+          size={size}
+        />
       </ToolsPanel>
     </div>
   );
