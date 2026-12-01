@@ -83,10 +83,8 @@ jobs:
           fi
 
       - name: Збірка й архіви
-        env:
-          # Клієнт OAuth Hikka (Налаштування → Застосунки на hikka.io). Без них синхронізація з Hikka просто прихована.
-          WXT_HIKKA_CLIENT_REFERENCE: ${{ secrets.HIKKA_CLIENT_REFERENCE }}
-          WXT_HIKKA_CLIENT_SECRET: ${{ secrets.HIKKA_CLIENT_SECRET }}
+        # Вхід OAuth у Hikka вимкнено: Hikka вимагає секрет клієнта (PKCE немає), а без свого сервера він опинився б
+        # у зібраному розширенні. Повернути — env WXT_HIKKA_CLIENT_REFERENCE / WXT_HIKKA_CLIENT_SECRET, коли буде PKCE.
         run: |
           npm run zip
           npm run zip:firefox

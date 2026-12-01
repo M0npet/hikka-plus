@@ -277,7 +277,10 @@ function HikkaSection({ mode }: { mode: SettingsMode }) {
     <>
       <Header title="Акаунт Hikka" />
       {!hikkaConfigured() ? (
-        <p className="hp-small hp-muted hp-set__hint">Ця збірка без клієнта Hikka — вхід недоступний.</p>
+        <p className="hp-small hp-muted hp-set__hint">
+          Вхід у Hikka через Hikka Plus тимчасово вимкнено. Серії й розділи підряд і далі відмічаються в Hikka — кнопкою
+          «+1» у віджеті «у списку» на сторінці тайтлу, від вашого входу на сайті.
+        </p>
       ) : token ? (
         <>
           <div className="hp-set__item">

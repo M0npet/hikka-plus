@@ -4,7 +4,7 @@ WHAT: unofficial extension for hikka.io (Ukrainian anime/manga tracker). On titl
 
 TEST: open an anime at https://hikka.io/anime → "Перегляд" block under the description; a manga at https://hikka.io/manga → "Розділи", click a chapter → reader. Toolbar icon → settings. Hikka sign-in is optional.
 
-BUILD: Node 22, npm 10. npm ci && npm run build-for-amo → .output/firefox-mv2 (WXT 0.21, preact/compat). Hikka OAuth client from env WXT_HIKKA_CLIENT_REFERENCE / WXT_HIKKA_CLIENT_SECRET (public by nature; set them for a byte-identical build).
+BUILD: Node 22, npm 10. npm ci && npm run build-for-amo → .output/firefox-mv2 (WXT 0.21, preact/compat). Since 0.7.7 release builds have NO Hikka OAuth client (sign-in disabled, env WXT_HIKKA_CLIENT_* empty) — build with nothing set for a byte-identical result.
 
 PERMISSIONS
 - storage; alarms — every 3 h check for new episodes (api.mikai.me public API) and new chapters (same source request as opening the title) for ≤40 titles the user followed; count on the icon; toggles in settings.

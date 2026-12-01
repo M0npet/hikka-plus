@@ -7,7 +7,7 @@ HOW TO TEST
 1. Open any anime page from https://hikka.io/anime (a popular, already aired title) — the "Перегляд" (Watch) block appears below the description; pick an episode.
 2. Open any manga page from https://hikka.io/manga — the "Розділи" (Chapters) block; click a chapter — the reader opens over the page. Light novels: https://hikka.io/novel.
 3. Toolbar icon — settings window (tabs: Sources / Hikka / Reader / Player / Data).
-Signing in to Hikka is optional (OAuth on hikka.io; any free Hikka account works). Without it everything except updating the Hikka list works.
+Since 0.7.7 signing in to Hikka through the extension is DISABLED in release builds (no OAuth client is built in; a token saved by older versions is deleted at startup). The code stays for when Hikka supports PKCE. List updates now happen only by pressing the "+1" button of the Hikka list widget on the title page (the request is made by the Hikka page itself).
 
 SOURCE CODE / BUILD
 Source archive is attached (same as the public repo https://github.com/M0npet/hikka-plus at this version's tag).
@@ -15,7 +15,7 @@ Requirements: Node.js 22, npm 10 (Ubuntu 24.04 or Windows 11).
   npm ci
   npm run build-for-amo        (= wxt build -b firefox; output: .output/firefox-mv2)
 Built with WXT 0.21 (Vite/Rollup); React components are compiled against Preact (preact/compat alias in wxt.config.ts). All third-party code comes from npm via package-lock.json; no library is modified.
-The Hikka OAuth client reference/secret are injected at build time from env WXT_HIKKA_CLIENT_REFERENCE / WXT_HIKKA_CLIENT_SECRET. Without them the build is identical except these two strings in background.js; the values are visible in the submitted background.js — set them as env vars for a byte-identical build. It is the OAuth client of a browser extension, so it is public by nature (anyone can read it from the package).
+Since 0.7.7 release builds are made WITHOUT these env vars, so the submitted background.js contains no Hikka client — build with nothing set for a byte-identical result. (Previously:) The Hikka OAuth client reference/secret were injected at build time from env WXT_HIKKA_CLIENT_REFERENCE / WXT_HIKKA_CLIENT_SECRET. Without them the build is identical except these two strings in background.js; the values are visible in the submitted background.js — set them as env vars for a byte-identical build. It is the OAuth client of a browser extension, so it is public by nature (anyone can read it from the package).
 
 PERMISSIONS
 - storage — settings, reading/watching progress, Hikka token (local only); sync storage for progress across the user's devices.

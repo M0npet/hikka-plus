@@ -7,7 +7,7 @@ import { setDirectFetch, type FetchRequest, type FetchResponse } from '@/src/cor
 import { watchBadge } from '@/src/core/notify';
 import type { HikkaRequest } from '@/src/core/hikka-auth';
 import { handleHikka } from '@/src/core/hikka-api';
-import { hikkaDataOk, tokenItem } from '@/src/core/hikka-auth';
+import { hikkaConfigured, hikkaDataOk, tokenItem } from '@/src/core/hikka-auth';
 import { onLightsFrame, stopLights, watchLightsConf } from '@/src/lights/engine';
 import type { LightsMsg } from '@/src/lights/types';
 import type { DubCheckRequest } from '@/src/watch/dub-alerts';
@@ -63,9 +63,12 @@ async function dropOldFingerprints() {
   }
 }
 
-/** Згоду на передачу даних у Hikka забрали (about:addons → Дозволи) або її немає після оновлення з 0.6.0 — вийти. */
+/**
+ * Вийти з Hikka, якщо згоду на передачу даних забрали (about:addons → Дозволи), її немає після оновлення з 0.6.0
+ * або збірка без клієнта Hikka (вхід вимкнено — токен зі старої версії не тримаємо, щоб не було напівробочого стану).
+ */
 async function dropTokenWithoutConsent() {
-  if (!(await hikkaDataOk()) && (await tokenItem.getValue())) await tokenItem.setValue(null);
+  if ((!hikkaConfigured() || !(await hikkaDataOk())) && (await tokenItem.getValue())) await tokenItem.setValue(null);
 }
 
 export default defineBackground(() => {
