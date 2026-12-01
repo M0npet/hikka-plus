@@ -13,7 +13,7 @@
     "zip:firefox": "wxt zip -b firefox",
     "build-for-amo": "wxt build -b firefox",
     "compile": "tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "postinstall": "wxt prepare",

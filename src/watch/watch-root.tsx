@@ -200,7 +200,7 @@ function WatchRoot({ slug }: { slug: string }) {
     return () => {
       off = true;
     };
-  }, [slug]);
+  }, [slug, noteDub]);
 
   // Інший пристрій оновив позицію, поки сторінка відкрита — перечитати; йдемо з тайтлу — дослати своє в sync.
   useEffect(() => {

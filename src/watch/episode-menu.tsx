@@ -52,8 +52,12 @@ export function EpisodeMenu({
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
   useEffect(() => onOpenRef.current?.(open), [open]);
-  // Відкрили — сторінка з поточною серією.
+  // Відкрили — сторінка з поточною серією. Серія й кількість сторінок — на момент відкриття: поки меню відкрите,
+  // зміна серії не перегортає сторінку, яку гортає користувач.
+  const atOpen = useRef({ ep, pages });
+  atOpen.current = { ep, pages };
   useEffect(() => {
+    const { ep, pages } = atOpen.current;
     if (open) setPage(Math.min(pages - 1, Math.floor((ep - 1) / EP_PAGE)));
     setHover(0);
     setMarking(false);

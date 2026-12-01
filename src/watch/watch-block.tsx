@@ -274,7 +274,10 @@ export function WatchBlock(p: WatchBlockProps) {
     skipped.current.add(`${ep}:${kind}`);
     seekRef.current?.(to);
   };
-  useEffect(() => {
+  // Автопропуск — коли почався новий шматок OP/ED (вид, початок) або серія; решта (налаштування, позиція) — свіжа, з ref:
+  // зміна налаштувань посеред шматка сама не перемотує.
+  const autoSkipRef = useRef(() => {});
+  autoSkipRef.current = () => {
     if (!skipNow) return;
     const auto = skipNow.kind === 'op' ? p.prefs.skipOp : p.prefs.skipEd;
     // Сам — лише раз за серію і лише на початку шматка: якщо повернулися назад, щоб подивитися, — не заважаємо.
@@ -282,7 +285,10 @@ export function WatchBlock(p: WatchBlockProps) {
     if (!auto || skipped.current.has(`${ep}:${skipNow.kind}`) || !now || now.ep !== ep || now.t > skipNow.seg.s + 3)
       return;
     doSkip(skipNow.kind, skipNow.seg.e);
-  }, [skipNow?.kind, skipNow?.seg.s, ep]);
+  };
+  const skipKind = skipNow?.kind;
+  const skipStart = skipNow?.seg.s;
+  useEffect(() => autoSkipRef.current(), [skipKind, skipStart, ep]);
 
   if (p.status === 'loading')
     return (

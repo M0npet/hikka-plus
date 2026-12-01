@@ -72,5 +72,5 @@ export function useLightsOff(target: { current: HTMLElement | null }, on: boolea
       window.removeEventListener('keydown', onKey);
       host.remove();
     };
-  }, [on]);
+  }, [on, target]);
 }
