@@ -98,10 +98,14 @@ export default defineUnlistedScript(() => {
     if (!slug || (want && slug !== want)) return;
     const st = q.state;
     let n: number | null = null;
-    if (st?.status === 'success') n = Number((st.data as { chapters?: unknown } | null)?.chapters ?? 0) || 0;
-    else if (st?.status === 'error') n = 0; // тайтлу немає в списку
+    let listed = 0;
+    if (st?.status === 'success') {
+      n = Number((st.data as { chapters?: unknown } | null)?.chapters ?? 0) || 0;
+      listed = st.data ? 1 : 0;
+    } else if (st?.status === 'error') n = 0; // тайтлу немає в списку
     if (n === null) return;
-    document.dispatchEvent(new CustomEvent(READ_COUNT_EVENT, { detail: `${ct}\n${slug}\n${n}` }));
+    // listed — тайтл у списку (є віджет із «+1», src/features/site-read.ts).
+    document.dispatchEvent(new CustomEvent(READ_COUNT_EVENT, { detail: `${ct}\n${slug}\n${n}\n${listed}` }));
   }
   /* ---------- Плашки на картках аніме (src/cards/) ---------- */
 

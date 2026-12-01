@@ -17,6 +17,7 @@ import {
 } from '../core/store';
 import { getSource, sourcesFor } from '../sources/registry';
 import { autoBind, knownMiss, MATCH_VERSION, withNear } from './auto-bind';
+import { trySiteRead, watchSiteRead } from './site-read';
 import { renumberByVolume, type Chapter, type ContentFormat, type ReadSource, type RemoteTitle } from '../sources/types';
 import { loadRemoteRead, lowerHikkaChapters, queueHikkaChapters, resetRemoteRead, retryHikkaChapters } from './hikka-sync';
 import { HIKKA_LIST_EVENT } from '../core/bridge';
@@ -348,9 +349,13 @@ export async function loadTitle(page: TitlePage) {
     if (token !== loadToken || !prev) return;
     // Нові прочитані розділи → лічильник у списку Hikka.
     const newly = maxReadNumber(progress, prev.progress, scaleOf(prev));
-    if (newly > 0) void queueHikkaChapters(kind, slug, newly, prev.hikka?.chapters ?? null);
+    // Спершу — «+1» віджета Hikka на сторінці (як для аніме, без нашого входу); не вийшло — наш вхід (OAuth).
+    if (newly > 0) void trySiteRead(kind, slug, newly).then((ok) => {
+      if (!ok) void queueHikkaChapters(kind, slug, newly, prev.hikka?.chapters ?? null);
+    });
     patch(token, (s) => ({ ...s, progress }));
   });
+  watchSiteRead();
   void loadRemoteRead(kind, slug);
   // Минулого разу відмітка не дійшла до Hikka (мережа, закрита вкладка) — дослати.
   void retryHikkaChapters(kind, slug);
