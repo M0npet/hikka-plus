@@ -32,6 +32,9 @@ import { ReaderGlow } from './glow';
 import { lastAbove, pageAt, pagesRatio } from './page-math';
 import { ChaptersPanel, ZoneOverlay } from './reader-panels';
 
+// Один порожній масив на всі рендери — інакше `useMemo` від нього перераховувався б щоразу.
+const NO_CHAPTERS: Chapter[] = [];
+
 type Load = { status: 'loading' } | { status: 'error'; error: string } | { status: 'ready'; content: ChapterContent };
 
 type Images = Extract<ChapterContent, { type: 'images' }>;
@@ -99,7 +102,7 @@ export function Reader() {
   const source = getSource(sourceId);
   const srcState = s?.sources[sourceId];
   const team = s?.teams[sourceId] ?? '';
-  const all = srcState?.chapters ?? [];
+  const all = srcState?.chapters ?? NO_CHAPTERS;
   const list = team ? all.filter((c) => c.team === team) : all;
   const chapter: Chapter | undefined = all.find((c) => c.id === req?.chapterId);
   // Той самий розділ від інших команд — для вибору, у кого читати.

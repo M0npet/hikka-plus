@@ -29,6 +29,9 @@ import {
 } from './title-state';
 import { StatusRing } from '../ui/status-ring';
 
+// Один порожній масив на всі рендери — інакше `useMemo` від нього перераховувався б щоразу.
+const NO_CHAPTERS: Chapter[] = [];
+
 const dateFmt = new Intl.DateTimeFormat('uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit' });
 
 /** Блок «Розділи» в центральній колонці сторінки тайтлу. */
@@ -331,7 +334,7 @@ function ContinueElsewhere({ state: s }: { state: TitleState }) {
 function ChapterList({ state: s }: { state: TitleState }) {
   const [query, setQuery] = useState('');
   const [desc, setDesc] = useState(false);
-  const all = activeState(s)?.chapters ?? [];
+  const all = activeState(s)?.chapters ?? NO_CHAPTERS;
   const team = activeTeam(s);
   const chapters = visibleChapters(s);
 
