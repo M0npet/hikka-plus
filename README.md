@@ -226,7 +226,9 @@ npm run compile         # перевірка типів
   якщо в секретах репо є `AMO_API_KEY` / `AMO_API_SECRET` (addons.mozilla.org → Developer Hub →
   Manage API Keys), Firefox-версія ще й іде в AMO — канал у файлі `store/amo/channel`:
   `unlisted` (підпис, `.xpi` у реліз), `listed` (нова версія на сторінку AMO; `.xpi` у реліз, якщо AMO встиг перевірити)
-  або `web` (CI не підписує — версію завантажують у формі AMO). Тексти сторінки AMO й нотатки рецензенту — `store/amo/`.
+  або `web` (CI не підписує — версію завантажують у формі AMO). Тексти сторінки AMO й нотатки рецензенту — `store/amo/`;
+  якщо є `CWS_SA_KEY` (JSON-ключ сервісного акаунта Google, доданого в Chrome Web Store Developer Dashboard → Account)
+  і `CWS_PUBLISHER_ID`, `…-chrome.zip` іде в Chrome Web Store на перевірку (`scripts/cws-publish.mjs`).
 
 ```bash
 npm version patch --no-git-tag-version   # або minor / major — оновить package.json
