@@ -1,7 +1,7 @@
 /**
  * Фонова частина VOC-ALL (src/voc/voc.ts): файл каталогу (~1 МБ) — раз на добу у сховище, сторінці — лише релізи
  * її тайтлу. Формат файлу (від автора каталогу, перевірено 2026-12-03):
- * `{v, at, teams: {id: [назва, лого]}, anime: {slug: {id, r: [{id, t, n, s, e, es, d, sb, vc, w, site, fex, tor, ver, alt, u}]}}}`
+ * `{v, at, teams: {id: [назва, лого]}, anime: {slug: {id, r: [{id, t, n, s, e, es, d, sb, vc, w, site, fex, tor, tl, ver, alt, u}]}}}`
  * (схема — claude/voc-all-hikka-tiny-builder.py у claude.ai-проєкті; основні версії релізу — першими, `alt` — не основна).
  * Дані чужі — беремо лише відомі поля потрібних типів, посилання — лише https.
  */
@@ -69,6 +69,14 @@ const https = (v: unknown): string | undefined => {
   }
 };
 
+/** Роздача на Толоці — лише її сайт (поле підписане як Толока, інше туди потрапити не має). */
+const toloka = (v: unknown): string | undefined => {
+  const u = https(v);
+  if (!u) return undefined;
+  const h = new URL(u).hostname;
+  return h === 'toloka.to' || h.endsWith('.toloka.to') ? u : undefined;
+};
+
 function team(teams: Record<string, unknown> | undefined, id: unknown): VocTeam | null {
   const raw = teams?.[String(id)];
   if (!Array.isArray(raw)) return null;
@@ -105,6 +113,7 @@ function release(teams: Record<string, unknown> | undefined, r: unknown): VocRel
     site: https(o.site),
     fex: https(o.fex),
     torrents: int(o.tor),
+    toloka: [...new Set((Array.isArray(o.tl) ? o.tl : []).map(toloka).filter((u): u is string => !!u))].slice(0, 12),
     updated: typeof o.u === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.u) ? o.u : undefined,
   };
 }

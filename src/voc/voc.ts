@@ -37,6 +37,8 @@ export type VocRelease = {
   fex?: string;
   /** Скільки роздач на торентах. */
   torrents?: number;
+  /** Роздачі на Толоці (поле `tl`, лише https://toloka.to). */
+  toloka: string[];
   /** Дата останнього оновлення релізу в каталозі, YYYY-MM-DD. */
   updated?: string;
 };

@@ -3084,15 +3084,42 @@ button.hp-watch__pl {
 .hp-voc__row {
   display: flex;
   align-items: center;
-  gap: 12px;
   margin: 0 -8px;
+  border-radius: var(--hp-r-lg);
+  transition: background-color 0.15s;
+}
+.hp-voc__main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
   padding: 8px;
   border-radius: var(--hp-r-lg);
   color: inherit;
   text-decoration: none;
-  transition: background-color 0.15s;
 }
-.hp-voc__row:focus-visible,
+/* Толока — окреме посилання в рядку (src/voc/voc-block.tsx `TolokaLinks`). */
+.hp-voc__tl {
+  flex: none;
+  margin-right: 8px;
+}
+a.hp-voc__tl,
+.hp-voc__tl .hp-chip {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--hp-border);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--hp-muted-fg);
+  text-decoration: none;
+}
+.hp-voc__tl--menu .hp-popover {
+  z-index: 5;
+}
+.hp-voc__main:focus-visible,
+a.hp-voc__tl:focus-visible,
 .hp-voc__more:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--hp-ring) 50%, transparent);
@@ -3213,7 +3240,9 @@ button.hp-watch__pl {
     opacity: 1;
   }
   .hp-voc__more:hover,
-  .hp-voc__src:hover {
+  .hp-voc__src:hover,
+  a.hp-voc__tl:hover,
+  .hp-voc__tl .hp-chip:hover {
     color: var(--hp-fg);
   }
 }

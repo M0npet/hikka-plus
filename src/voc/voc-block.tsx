@@ -1,10 +1,11 @@
 /**
  * «Українською» на сторінці аніме: хто озвучив чи субтитрував, статус, скільки серій і де дивитись — з каталогу
  * VOC-ALL (src/voc/voc.ts). Вигляд — як «Посилання» самої Hikka: рядки-посилання, перші SHOWN, решта за «Показати ще».
+ * Роздачі Толоки — окремим посиланням праворуч у рядку (посилання в посиланні HTML не дозволяє), кілька — меню.
  * Тайтлу в каталозі немає або блок вимкнено — нічого не показуємо.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Header, cx } from '../ui/kit';
+import { ChipMenu, Header, cx } from '../ui/kit';
 import { IconDown, IconExternal } from '../ui/icons';
 import { animePageStore } from '../watch/watch-root';
 import { useWatchPrefs } from '../watch/watch-store';
@@ -133,7 +134,10 @@ function VocRow({ r, total }: { r: VocRelease; total: number | null }) {
     r.isDub && r.dub && `озвучка ${epsOf(r.dub, total)}`,
     r.isSub && r.subs && `субтитри ${epsOf(r.subs, total)}`,
   ].filter(Boolean);
-  const where = r.where.map((w) => (w === 'Толока' && r.torrents && r.torrents > 1 ? `Толока ×${r.torrents}` : w));
+  // Є посилання на Толоку — вона вже окремою кнопкою, у сірому рядку не повторюємо.
+  const where = r.toloka.length
+    ? r.where.filter((w) => w !== 'Толока')
+    : r.where.map((w) => (w === 'Толока' && r.torrents && r.torrents > 1 ? `Толока ×${r.torrents}` : w));
   const upd = r.updated && dayOf(r.updated);
   const tip = [
     title,
@@ -141,24 +145,64 @@ function VocRow({ r, total }: { r: VocRelease; total: number | null }) {
     upd && `оновлено ${upd}`,
   ].filter(Boolean);
   return (
-    <a
-      className="hp-voc__row"
-      href={vocReleaseUrl(r.id)}
-      target="_blank"
-      rel="noreferrer noopener"
-      title={`${tip.join(' · ')} — реліз у каталозі VOC-ALL`}
-    >
-      <span className="hp-voc__logo" aria-hidden="true">
-        {logo ? <img src={logo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : names.slice(0, 1).toUpperCase()}
-      </span>
-      <span className="hp-voc__text">
-        <span className="hp-voc__name">{title}</span>
-        <span className="hp-voc__sub">
-          <span className={cx('hp-voc__status', `hp-voc__status--${tone}`)}>{r.status}</span>
-          {[...eps, where.join(', ')].filter(Boolean).map((x) => ` · ${x}`)}
+    <div className="hp-voc__row">
+      <a
+        className="hp-voc__main"
+        href={vocReleaseUrl(r.id)}
+        target="_blank"
+        rel="noreferrer noopener"
+        title={`${tip.join(' · ')} — реліз у каталозі VOC-ALL`}
+      >
+        <span className="hp-voc__logo" aria-hidden="true">
+          {logo ? (
+            <img src={logo} alt="" loading="lazy" referrerPolicy="no-referrer" />
+          ) : (
+            names.slice(0, 1).toUpperCase()
+          )}
         </span>
-      </span>
-      <IconExternal className="hp-icon hp-voc__ext" />
-    </a>
+        <span className="hp-voc__text">
+          <span className="hp-voc__name">{title}</span>
+          <span className="hp-voc__sub">
+            <span className={cx('hp-voc__status', `hp-voc__status--${tone}`)}>{r.status}</span>
+            {[...eps, where.join(', ')].filter(Boolean).map((x) => ` · ${x}`)}
+          </span>
+        </span>
+        <IconExternal className="hp-icon hp-voc__ext" />
+      </a>
+      <TolokaLinks links={r.toloka} />
+    </div>
+  );
+}
+
+const openTab = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
+
+function TolokaLinks({ links }: { links: string[] }) {
+  if (!links.length) return null;
+  if (links.length === 1)
+    return (
+      <a
+        className="hp-chip hp-voc__tl"
+        href={links[0]}
+        target="_blank"
+        rel="noreferrer noopener"
+        title="Роздача на Толоці"
+      >
+        Толока
+      </a>
+    );
+  return (
+    <span className="hp-voc__tl hp-voc__tl--menu">
+      <ChipMenu
+        label={`Толока ×${links.length}`}
+        title="Роздачі на Толоці"
+        items={links.map((u, i) => ({
+          value: u,
+          label: `Роздача ${i + 1}`,
+          hint: new URL(u).pathname.replace(/^\//, ''),
+          title: u,
+        }))}
+        onPick={openTab}
+      />
+    </span>
   );
 }
