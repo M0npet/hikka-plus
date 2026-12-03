@@ -2,16 +2,16 @@
  * «Головна» вікна налаштувань: те, що просить уваги (стерті дані сайту, нові серії й розділи), «Що нового»
  * і кілька головних вимикачів. Решта — у своїх розділах.
  */
-import { useCardsPrefs } from '../cards/prefs';
-import { updateSettings, useSettings } from '../core/store';
-import { syncOnItem } from '../core/sync-flag';
-import { ChapPopupNews } from '../features/chapter-settings';
-import { WipeCard } from '../ui/data-wipe';
-import { Header, SwitchRow } from '../ui/kit';
-import { WhatsNewLog } from '../ui/whats-new';
-import { DubPopupNews } from '../watch/dub-settings';
-import { useWatchPrefs } from '../watch/watch-store';
-import { useItem } from './use-item';
+import { useCardsPrefs } from '../../cards/prefs';
+import { updateSettings, useSettings } from '../../core/store';
+import { syncOnItem } from '../../core/sync-flag';
+import { ChapPopupNews } from '../../features/chapter-settings';
+import { WipeCard } from '../../ui/data-wipe';
+import { Header, SwitchRow } from '../../ui/kit';
+import { WhatsNewLog } from '../../ui/whats-new';
+import { DubPopupNews } from '../../watch/dub-settings';
+import { useWatchPrefs } from '../../watch/watch-store';
+import { useItem } from '../use-item';
 
 function MainSwitches() {
   const s = useSettings();
@@ -38,7 +38,7 @@ function MainSwitches() {
   );
 }
 
-export function HomeSection() {
+export default function HomeSection() {
   return (
     <>
       <WipeCard />

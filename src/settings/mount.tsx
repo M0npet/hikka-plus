@@ -2,7 +2,8 @@ import { createRoot } from 'react-dom/client';
 import baseCss from '@/entrypoints/content/style.css?inline';
 import { siteThemeItem, type SiteTheme } from '../core/site-theme';
 import { ThemeRoot } from '../ui/kit';
-import { SettingsApp, type SettingsMode } from './app';
+import { SettingsApp } from './app';
+import type { SettingsMode } from './mode';
 import setCss from './settings.css?inline';
 
 /**
