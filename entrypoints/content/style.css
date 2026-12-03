@@ -727,7 +727,60 @@ select {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+}
+.hp-setrow__text label {
   cursor: pointer;
+}
+.hp-setrow__line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+/* Кнопка «ⓘ» біля назви: пояснення розкривається під рядком (вікно налаштувань, InfoHints у kit.tsx). */
+.hp-info {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: -3px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--hp-muted-fg);
+  cursor: pointer;
+}
+.hp-info .hp-icon {
+  width: 14px;
+  height: 14px;
+}
+.hp-info[aria-expanded='true'] {
+  color: var(--hp-primary-fg);
+}
+.hp-info:focus-visible {
+  outline: 2px solid var(--hp-ring);
+}
+@media (hover: hover) {
+  .hp-info:hover {
+    background: var(--hp-muted);
+    color: var(--hp-fg);
+  }
+}
+@media (pointer: coarse) {
+  .hp-info {
+    width: 32px;
+    height: 32px;
+    margin: -8px -4px;
+  }
+}
+.hp-header__title .hp-info {
+  align-self: center;
+}
+.hp-header__hint {
+  margin: -4px 0 0;
 }
 .hp-field > .hp-setrow__text {
   cursor: default;

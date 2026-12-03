@@ -99,3 +99,26 @@ test('бічне меню: адреса міняється, стрілки го�
   await expect(p.getByText('Показувати плеєр').first()).toBeVisible();
   await p.close();
 });
+
+test('пояснення — за кнопкою ⓘ, розкривається й описує перемикач', async () => {
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${id}/options.html#player`);
+  const row = p.locator('.hp-setrow[data-k="Показувати плеєр"]');
+  const hint = row.getByText('Блок «Перегляд» на сторінці аніме');
+  await expect(row.getByRole('switch')).toBeVisible();
+  await expect(hint).toHaveCount(0);
+  const info = row.getByRole('button', { name: 'Пояснення' });
+  await info.click();
+  await expect(info).toHaveAttribute('aria-expanded', 'true');
+  await expect(hint).toBeVisible();
+  const hid = await hint.getAttribute('id');
+  await expect(row.getByRole('switch')).toHaveAttribute('aria-describedby', hid!);
+  await info.click();
+  await expect(hint).toHaveCount(0);
+  // Заголовок з поясненням — так само.
+  await p.getByRole('tab', { name: 'Дані', exact: true }).click();
+  await expect(p.getByText('Вхід у Hikka в копію не йде', { exact: false })).toHaveCount(0);
+  await p.getByRole('heading', { name: 'Резервна копія' }).getByRole('button', { name: 'Пояснення' }).click();
+  await expect(p.getByText('Вхід у Hikka в копію не йде', { exact: false })).toBeVisible();
+  await p.close();
+});

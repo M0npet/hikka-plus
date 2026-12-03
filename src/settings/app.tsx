@@ -6,7 +6,7 @@
 import { browser } from '#imports';
 import { useEffect, useState } from 'react';
 import { IconBook, IconData, IconExternal, IconHome, IconLayers, IconPlay, IconUser } from '../ui/icons';
-import { Button } from '../ui/kit';
+import { Button, InfoHintsProvider } from '../ui/kit';
 import type { SettingsMode } from './mode';
 import { PANEL_ID, SideNav, tabId, type NavItem } from './nav';
 import DataSection from './sections/data';
@@ -78,42 +78,44 @@ export function SettingsApp({ mode }: { mode: SettingsMode }) {
   );
 
   return (
-    <div className={`hp-set hp-set--${mode}`}>
-      <SideNav
-        items={SECTIONS}
-        value={section}
-        onChange={setSection}
-        compact={popup}
-        head={popup ? null : brand}
-        foot={popup ? null : <Footer version={version} />}
-      />
-      <main className="hp-set__main">
-        {popup && (
-          <div className="hp-set__top">
-            {brand}
-            <Button
-              variant="ghost"
-              size="sm"
-              title="Відкрити налаштування в окремій вкладці"
-              onClick={() => {
-                void browser.tabs.create({ url: `${browser.runtime.getURL('/options.html')}#${section}` });
-                window.close();
-              }}
-            >
-              <IconExternal />У вкладці
-            </Button>
+    <InfoHintsProvider value>
+      <div className={`hp-set hp-set--${mode}`}>
+        <SideNav
+          items={SECTIONS}
+          value={section}
+          onChange={setSection}
+          compact={popup}
+          head={popup ? null : brand}
+          foot={popup ? null : <Footer version={version} />}
+        />
+        <main className="hp-set__main">
+          {popup && (
+            <div className="hp-set__top">
+              {brand}
+              <Button
+                variant="ghost"
+                size="sm"
+                title="Відкрити налаштування в окремій вкладці"
+                onClick={() => {
+                  void browser.tabs.create({ url: `${browser.runtime.getURL('/options.html')}#${section}` });
+                  window.close();
+                }}
+              >
+                <IconExternal />У вкладці
+              </Button>
+            </div>
+          )}
+          <div className="hp-set__body" role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(section)}>
+            {section === 'home' && <HomeSection />}
+            {section === 'sources' && <SourcesSection mode={mode} />}
+            {section === 'hikka' && <HikkaSection mode={mode} />}
+            {section === 'reader' && <ReaderSection mode={mode} />}
+            {section === 'player' && <PlayerSection mode={mode} />}
+            {section === 'data' && <DataSection mode={mode} />}
           </div>
-        )}
-        <div className="hp-set__body" role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(section)}>
-          {section === 'home' && <HomeSection />}
-          {section === 'sources' && <SourcesSection mode={mode} />}
-          {section === 'hikka' && <HikkaSection mode={mode} />}
-          {section === 'reader' && <ReaderSection mode={mode} />}
-          {section === 'player' && <PlayerSection mode={mode} />}
-          {section === 'data' && <DataSection mode={mode} />}
-        </div>
-        <Footer version={version} />
-      </main>
-    </div>
+          <Footer version={version} />
+        </main>
+      </div>
+    </InfoHintsProvider>
   );
 }

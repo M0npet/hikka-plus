@@ -70,10 +70,10 @@ export default function DataSection({ mode }: { mode: SettingsMode }) {
         {stats ? `Тайтлів із прогресом: ${stats.progress} · з вибором джерела: ${stats.bindings}` : '…'}
       </p>
 
-      <Header title="Резервна копія" />
-      <p className="hp-xs hp-muted hp-set__hint">
-        Прогрес, вибір джерел і налаштування у файлі JSON. Вхід у Hikka в копію не йде.
-      </p>
+      <Header
+        title="Резервна копія"
+        hint="Прогрес, вибір джерел і налаштування у файлі JSON. Вхід у Hikka в копію не йде."
+      />
       <div className="hp-set__actions">
         <Button variant="secondary" size="sm" onClick={() => void doExport()}>
           Зберегти копію
@@ -111,11 +111,10 @@ export default function DataSection({ mode }: { mode: SettingsMode }) {
         )}
       </div>
 
-      <Header title="Скинути" />
-      <p className="hp-xs hp-muted hp-set__hint">
-        Видаляє з цього пристрою і зі синхронізації. Якщо на іншому пристрої дані лишилися, вони можуть повернутися
-        звідти.
-      </p>
+      <Header
+        title="Скинути"
+        hint="Видаляє з цього пристрою і зі синхронізації. Якщо на іншому пристрої дані лишилися, вони можуть повернутися звідти."
+      />
       <div className="hp-set__actions">
         <ConfirmButton onConfirm={() => resetProgress().then(() => done('Прогрес скинуто'))}>
           Прогрес читання

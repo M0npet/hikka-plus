@@ -4,6 +4,8 @@
  * Кольори, радіус і тема — лише зі змінних сайту, бо користувач Hikka сам обирає акцент, радіус і тему.
  */
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -15,6 +17,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
+import { IconInfo } from './icons';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -69,16 +72,69 @@ export function Button({
 
 /* ---------- Header (заголовок блоку) ---------- */
 
-export function Header({ title, count, children }: { title: ReactNode; count?: ReactNode; children?: ReactNode }) {
-  return (
+export function Header({
+  title,
+  count,
+  hint,
+  children,
+}: {
+  title: ReactNode;
+  count?: ReactNode;
+  /** Пояснення під заголовком; у вікні налаштувань — за кнопкою ⓘ (див. InfoHints). */
+  hint?: string;
+  children?: ReactNode;
+}) {
+  const h = useHint(hint);
+  const head = (
     <div className="hp-header">
       <h2 className="hp-header__title">
         {title}
         {count != null && <span className="hp-header__count">{count}</span>}
+        {h.button}
       </h2>
       {children && <div className="hp-header__actions">{children}</div>}
     </div>
   );
+  if (!h.text) return head;
+  return (
+    <>
+      {head}
+      <p id={h.id} className="hp-xs hp-muted hp-header__hint">
+        {hint}
+      </p>
+    </>
+  );
+}
+
+/* ---------- Пояснення: текстом одразу або за кнопкою ⓘ ---------- */
+
+/**
+ * Вікно налаштувань вмикає «ⓘ»: пояснення ховаються за кнопкою, щоб розділ читався з першого погляду.
+ * На сайті (панелі плеєра й читалки) пояснення лишаються текстом — там їх мало й вони короткі.
+ */
+const InfoHints = createContext(false);
+export const InfoHintsProvider = InfoHints.Provider;
+
+/** Кнопка ⓘ (лише в режимі InfoHints) і чи показувати текст пояснення; `id` — для aria-controls/describedby. */
+function useHint(hint: string | undefined) {
+  const info = useContext(InfoHints);
+  const [open, setOpen] = useState(false);
+  const id = `${useId()}-hint`;
+  if (!hint) return { id, text: false, button: null };
+  const button = info ? (
+    <button
+      type="button"
+      className="hp-info"
+      aria-expanded={open}
+      aria-controls={id}
+      aria-label="Пояснення"
+      title="Пояснення"
+      onClick={() => setOpen((x) => !x)}
+    >
+      <IconInfo />
+    </button>
+  ) : null;
+  return { id, text: !info || open, button };
 }
 
 /* ---------- Checkbox (лише вигляд) ---------- */
@@ -278,11 +334,13 @@ export function Switch({
   onChange,
   id,
   label,
+  describedBy,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   id?: string;
   label?: string;
+  describedBy?: string;
 }) {
   return (
     <button
@@ -291,6 +349,7 @@ export function Switch({
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      aria-describedby={describedBy}
       className="hp-switch"
       onClick={() => onChange(!checked)}
     >
@@ -299,16 +358,26 @@ export function Switch({
   );
 }
 
-/** Рядок налаштування як у Hikka: назва й опис ліворуч, перемикач праворуч. */
+/** Рядок налаштування як у Hikka: назва й опис ліворуч, перемикач праворуч. `data-k` — ціль пошуку налаштувань. */
 export function SwitchRow(p: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
   const id = useId();
+  const h = useHint(p.hint);
   return (
-    <div className="hp-setrow">
-      <label className="hp-setrow__text" htmlFor={id}>
-        <span className="hp-setrow__label">{p.label}</span>
-        {p.hint && <span className="hp-setrow__hint">{p.hint}</span>}
-      </label>
-      <Switch id={id} checked={p.checked} onChange={p.onChange} />
+    <div className="hp-setrow" data-k={p.label}>
+      <div className="hp-setrow__text">
+        <span className="hp-setrow__line">
+          <label className="hp-setrow__label" htmlFor={id}>
+            {p.label}
+          </label>
+          {h.button}
+        </span>
+        {h.text && (
+          <label id={h.id} className="hp-setrow__hint" htmlFor={id}>
+            {p.hint}
+          </label>
+        )}
+      </div>
+      <Switch id={id} checked={p.checked} onChange={p.onChange} describedBy={h.text ? h.id : undefined} />
     </div>
   );
 }
@@ -327,7 +396,7 @@ export function Slider(p: {
   const id = useId();
   const fill = ((p.value - p.min) / (p.max - p.min)) * 100;
   return (
-    <div className="hp-field">
+    <div className="hp-field" data-k={p.label}>
       <div className="hp-field__head">
         <label className="hp-setrow__label" htmlFor={id}>
           {p.label}
@@ -351,11 +420,19 @@ export function Slider(p: {
 
 /** Підпис над елементом (Tabs, Select). */
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  const h = useHint(hint);
   return (
-    <div className="hp-field">
+    <div className="hp-field" data-k={label}>
       <div className="hp-setrow__text">
-        <span className="hp-setrow__label">{label}</span>
-        {hint && <span className="hp-setrow__hint">{hint}</span>}
+        <span className="hp-setrow__line">
+          <span className="hp-setrow__label">{label}</span>
+          {h.button}
+        </span>
+        {h.text && (
+          <span id={h.id} className="hp-setrow__hint">
+            {hint}
+          </span>
+        )}
       </div>
       {children}
     </div>

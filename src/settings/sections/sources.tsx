@@ -48,7 +48,11 @@ export default function SourcesSection({ mode }: { mode: SettingsMode }) {
 
   return (
     <>
-      <Header title="Читалка" count={list.length}>
+      <Header
+        title="Джерела читалки"
+        count={list.length}
+        hint="Порядок — пріоритет, коли для тайтлу ще не обрано джерело. У вимкнених джерелах тайтли не шукаються."
+      >
         <Button
           variant="ghost"
           size="sm"
@@ -59,9 +63,6 @@ export default function SourcesSection({ mode }: { mode: SettingsMode }) {
           Скинути
         </Button>
       </Header>
-      <p className="hp-xs hp-muted hp-set__hint">
-        Порядок — пріоритет, коли для тайтлу ще не обрано джерело. У вимкнених джерелах тайтли не шукаються.
-      </p>
       <ul className="hp-set__list">
         {list.map((s, i) => {
           const on = !p.off.includes(s.id);
@@ -109,10 +110,11 @@ export default function SourcesSection({ mode }: { mode: SettingsMode }) {
         })}
       </ul>
 
-      <Header title="Лише посилання" count={LINK_SOURCES.length} />
-      <p className="hp-xs hp-muted hp-set__hint">
-        Сайти із захищеною читалкою: Hikka Plus лише знаходить тайтл і показує кнопку «Відкрити на …».
-      </p>
+      <Header
+        title="Лише посилання"
+        count={LINK_SOURCES.length}
+        hint="Сайти із захищеною читалкою: Hikka Plus лише знаходить тайтл і показує кнопку «Відкрити на …»."
+      />
       <ul className="hp-set__list">
         {LINK_SOURCES.map((s) => {
           const on = !p.off.includes(s.id);
