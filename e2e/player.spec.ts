@@ -79,7 +79,9 @@ test('блок «Перегляд»: Mikai public API + назви серій', 
   await slider.focus();
   await slider.press('End'); // 90 % прозорості → непрозорість 0.1
   await expect.poll(bg).toMatch(/0\.1\)$/);
-  await watch().getByRole('button', { name: 'Налаштування плеєра' }).click();
+  // Меню закривається Esc.
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
   await page.evaluate(() =>
     (document.querySelector('hikka-plus-watch')?.shadowRoot?.activeElement as HTMLElement | null)?.blur(),
   );
