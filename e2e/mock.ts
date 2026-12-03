@@ -2,7 +2,7 @@
  * Підмінений інтернет для E2E плеєра: hikka.io (сторінка тайтлу), api.hikka.io, публічний API Mikai
  * (api.mikai.me/public/v1/anime/hikka:<slug>/player), AnimeFillerList (типи серій) і фейковий плеєр Fenix (fenixplay.xyz).
  * Тайтли: SLUG — короткий з сиквелом; LONG — 26 серій без франшизи (типи серій з AFL, «Далі з Дивлюсь»);
- * MANGA — манґа на UAManga (читалка).
+ * MANGA — манґа на UAManga (читалка); NOVEL — ранобе на Zenko (місце в тексті).
  * Усе інше — 404, у мережу тест не ходить.
  */
 import type { BrowserContext, Route } from '@playwright/test';
@@ -244,6 +244,59 @@ const uaPages = (ch: string) => ({
 const pageSvg = (name: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200"><rect width="800" height="1200" fill="#ddd"/><text x="400" y="600" font-size="120" text-anchor="middle">${name}</text></svg>`;
 
+/* ---------- Ранобе (читалка): Hikka /novel/<slug> + Zenko JSON API ---------- */
+
+export const NOVEL = 'novel-test';
+export const ZENKO_ID = 77;
+export const NOVEL_CHAPTERS = 2;
+/** Абзаців у розділі — текст на кілька екранів, щоб було що прокручувати. */
+export const NOVEL_PARAS = 120;
+
+const novel = {
+  slug: NOVEL,
+  title_ua: 'Тестове ранобе',
+  title_en: 'Test Novel',
+  title_original: 'Tesuto Noberu',
+  synonyms: [],
+  media_type: 'light_novel',
+  year: 2020,
+  chapters: NOVEL_CHAPTERS,
+  // Посилання «Читати» на Zenko — точна прив'язка без пошуку.
+  external: [{ url: `https://zenko.online/titles/${ZENKO_ID}`, text: 'Zenko', type: 'read' }],
+  mal_id: null,
+};
+
+const zenkoTitle = {
+  id: ZENKO_ID,
+  name: 'Тестове ранобе',
+  engName: 'Test Novel',
+  category: 'RANOBE',
+  releaseYear: 2020,
+};
+const zenkoChapters = Array.from({ length: NOVEL_CHAPTERS }, (_, i) => ({
+  id: 500 + i,
+  name: `1@#%&;№%#&**#!@${i + 1}@#%&;№%#&**#!@Розділ ${i + 1}`,
+  titleId: ZENKO_ID,
+  isPublished: true,
+}));
+/** Текст розділу: абзаци з номером — тест знаходить абзац, біля якого зупинився. */
+const zenkoChapter = (id: number) => ({
+  id,
+  name: '',
+  titleId: ZENKO_ID,
+  pages: [
+    {
+      id: 1,
+      order: 0,
+      content: Array.from(
+        { length: NOVEL_PARAS },
+        (_, i) =>
+          `<p data-p="${i}">Розділ ${id - 499}, абзац ${i + 1}. ${'Довгий тестовий текст ранобе. '.repeat(8)}</p>`,
+      ).join(''),
+    },
+  ],
+});
+
 /* ---------- Свої джерела (custom.spec.ts) ---------- */
 
 /** Аніме без серій на Mikai/AnimeON — для «+ Свій плеєр». */
@@ -302,6 +355,7 @@ export async function installMock(context: BrowserContext) {
       if (u.pathname === `/anime/${SLUG}/episodes`) return json(route, episodes);
       if (u.pathname === `/related/anime/${SLUG}/franchise`) return json(route, franchise);
       if (u.pathname === `/manga/${MANGA}`) return json(route, manga);
+      if (u.pathname === `/novel/${NOVEL}`) return json(route, novel);
       if (u.pathname === `/anime/${LONG}`) return json(route, long);
       if (u.pathname === `/anime/${NODUB}`) return json(route, nodub);
       if (u.pathname === `/anime/${LONG}/episodes`)
@@ -352,6 +406,13 @@ export async function installMock(context: BrowserContext) {
           body: pageSvg(img[1]!),
         });
       return json(route, { error: 'not found' }, 404);
+    }
+    if (u.host === 'api.zenko.online') {
+      if (u.pathname === `/titles/${ZENKO_ID}`) return json(route, zenkoTitle);
+      if (u.pathname === `/titles/${ZENKO_ID}/chapters`) return json(route, zenkoChapters);
+      const ch = /^\/chapters\/(\d+)$/.exec(u.pathname);
+      if (ch && zenkoChapters.some((c) => c.id === Number(ch[1]))) return json(route, zenkoChapter(Number(ch[1])));
+      return json(route, { message: 'not found' }, 404);
     }
     // Свій плеєр (custom.spec.ts): будь-яка сторінка — «плеєр».
     if (u.host === 'player.example.com')
