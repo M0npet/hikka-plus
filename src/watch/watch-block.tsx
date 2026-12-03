@@ -137,10 +137,13 @@ export function WatchBlock(p: WatchBlockProps) {
   /** Серія є хоч в одному плеєрі команди (у Moon може бути до 16, а в команди 21 — решта має вибиратися). */
   const teamHas = (n: number) => !!playerFor(n);
 
+  const teamKey = team?.id;
+  const playerKey = player?.id;
+  const onSelectRef = useRef(p.onSelect);
+  onSelectRef.current = p.onSelect;
   useEffect(() => {
-    if (team && player) p.onSelect?.({ team: team.id, player: player.id, ep });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [team?.id, player?.id, ep]);
+    if (teamKey != null && playerKey != null) onSelectRef.current?.({ team: teamKey, player: playerKey, ep });
+  }, [teamKey, playerKey, ep]);
 
   const goEp = (n: number) => {
     picked.current = true;
@@ -161,22 +164,27 @@ export function WatchBlock(p: WatchBlockProps) {
     setEp(n);
   };
   // Інший плеєр/команда — вантажимо ту серію, яку зараз видно (після самоперемикання Fenix вона новіша за frameEp).
+  const epRef = useRef(ep);
+  epRef.current = ep;
   useEffect(() => {
-    setFrameEp(ep);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [team?.id, player?.id]);
+    setFrameEp(epRef.current);
+  }, [teamKey, playerKey]);
   // Новий iframe — новий плеєр: поки він не сказав про свою панель, працює старий таймер.
   useEffect(() => setCtl(null), [player?.id, frameEp]);
   // Заходимо на тайтл: якщо поточна серія вже переглянута — стаємо на першу непереглянуту (лічильник Hikka
   // приходить не одразу). Лише доки користувач сам нічого не вибрав.
+  // Лише на прихід лічильника чи зміну плеєра — решту беремо на цей момент.
+  const autoRef = useRef({ ep, player, teamHas, episodes: p.episodes, goEp });
+  autoRef.current = { ep, player, teamHas, episodes: p.episodes, goEp };
+  const nextEp = p.nextEp;
   useEffect(() => {
-    const n = p.nextEp;
+    const { ep, player, teamHas, episodes, goEp } = autoRef.current;
+    const n = nextEp;
     if (picked.current || !n || n === ep || !player || !teamHas(n)) return;
-    if (!p.episodes[ep]?.watched) return; // почата й не дограна — лишаємо
+    if (!episodes[ep]?.watched) return; // почата й не дограна — лишаємо
     picked.current = true;
     goEp(n);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.nextEp, player?.id]);
+  }, [nextEp, playerKey]);
   const goEpRef = useRef(goEp);
   goEpRef.current = goEp;
   // Остання серія сезону — лише коли Hikka знає кількість серій (в онгоінгу команда може просто відставати).
