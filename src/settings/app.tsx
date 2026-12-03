@@ -4,19 +4,14 @@
  * (Головна, Джерела, Hikka, Читалка, Плеєр, Дані). Компоненти — ті самі, що на сайті (ui/kit).
  */
 import { browser } from '#imports';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
 import { IconBook, IconData, IconExternal, IconHome, IconLayers, IconPlay, IconUser } from '../ui/icons';
 import { Button, InfoHintsProvider } from '../ui/kit';
 import type { Section, SettingsMode } from './types';
 import { PANEL_ID, SideNav, tabId, type NavItem } from './nav';
 import { revealSetting, SearchField, SearchResults, useSettingsSearch } from './search';
 import type { SearchEntry } from './search-index';
-import DataSection from './sections/data';
-import HikkaSection from './sections/hikka';
 import HomeSection from './sections/home';
-import PlayerSection from './sections/player';
-import ReaderSection from './sections/reader';
-import SourcesSection from './sections/sources';
 
 /** Репозиторій розширення: посилання, версія й розробник у вікні налаштувань. */
 const REPO_URL = 'https://github.com/M0npet/hikka-plus';
@@ -29,6 +24,39 @@ const SECTIONS: NavItem<Section>[] = [
   { id: 'player', label: 'Плеєр', Icon: IconPlay },
   { id: 'data', label: 'Дані', Icon: IconData },
 ];
+
+/**
+ * Розділи, крім «Головної», — окремими чанками: вікно по іконці відкривається з оболонкою й «Головною», решта
+ * довантажується після першого кадру (`preloadSections`), тож перемикання лишається миттєвим.
+ */
+type SectionView = ComponentType<{ mode: SettingsMode }>;
+const LOADERS = {
+  sources: () => import('./sections/sources'),
+  hikka: () => import('./sections/hikka'),
+  reader: () => import('./sections/reader'),
+  player: () => import('./sections/player'),
+  data: () => import('./sections/data'),
+} satisfies Record<Exclude<Section, 'home'>, () => Promise<{ default: SectionView }>>;
+const LAZY: Record<keyof typeof LOADERS, SectionView> = {
+  sources: lazy(LOADERS.sources),
+  hikka: lazy(LOADERS.hikka),
+  reader: lazy(LOADERS.reader),
+  player: lazy(LOADERS.player),
+  data: lazy(LOADERS.data),
+};
+const preloadSections = () => {
+  for (const load of Object.values(LOADERS)) void load();
+};
+
+function SectionView({ section, mode }: { section: Section; mode: SettingsMode }) {
+  if (section === 'home') return <HomeSection />;
+  const View = LAZY[section];
+  return (
+    <Suspense fallback={null}>
+      <View mode={mode} />
+    </Suspense>
+  );
+}
 
 const sectionLabel = (s: Section) => SECTIONS.find((x) => x.id === s)?.label ?? s;
 
@@ -82,6 +110,10 @@ export function SettingsApp({ mode }: { mode: SettingsMode }) {
     if (root instanceof ShadowRoot || root instanceof Document) revealSetting(root, e);
   };
   const searching = query.trim() !== '';
+  useEffect(() => {
+    const t = setTimeout(preloadSections, 400);
+    return () => clearTimeout(t);
+  }, []);
   const version = browser.runtime.getManifest().version;
   const popup = mode === 'popup';
   const brand = (
@@ -127,12 +159,7 @@ export function SettingsApp({ mode }: { mode: SettingsMode }) {
             id={PANEL_ID}
             aria-labelledby={tabId(section)}
           >
-            {section === 'home' && <HomeSection />}
-            {section === 'sources' && <SourcesSection mode={mode} />}
-            {section === 'hikka' && <HikkaSection mode={mode} />}
-            {section === 'reader' && <ReaderSection mode={mode} />}
-            {section === 'player' && <PlayerSection mode={mode} />}
-            {section === 'data' && <DataSection mode={mode} />}
+            <SectionView section={section} mode={mode} />
           </div>
           <Footer version={version} />
         </main>
