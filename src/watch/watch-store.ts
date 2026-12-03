@@ -56,6 +56,8 @@ export type WatchPrefs = {
   fillers?: boolean;
   /** Непрозорість фону меню над плеєром (⚙, серії, озвучка, плеєр), 10–100 % (у налаштуваннях — «Прозорість» = 100 − це). undefined — DEFAULT_MENU_LEVEL. */
   menuLevel?: number;
+  /** Блок «Українською» (хто озвучив / субтитрував, з каталогу VOC-ALL — src/voc/). undefined — увімкнено. */
+  voc?: boolean;
 };
 
 /** Скільки секунд перегляду ендингу до самостійного переходу на наступну серію (WatchPrefs.nextCountdown). */

@@ -3,7 +3,6 @@
  * Тут же: збереження позиції, зарахування серії з початку ендингу, лічильник у Hikka.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { getJson } from '../core/net';
 import { hikkaConfigured, watchScopeItem, tokenItem } from '../core/hikka-auth';
 import { startHikkaLogin } from '../features/hikka-sync';
 import { animeonTeams, mergeTeams, mikaiTeamsFor, parseWatchLinks, type UaLicense } from './providers';
@@ -34,18 +33,7 @@ import { WatchBlock, type HikkaLine } from './watch-block';
 import { titleTeams, templateTeams } from './custom-players';
 import { AddPlayerButton, TitlePlayersPanel, useTemplates, useTitlePlayers } from './custom-ui';
 import type { EdInfo, EpisodeState, WatchTeam } from './types';
-
-type HikkaAnime = {
-  slug: string;
-  title_ua?: string | null;
-  title_en?: string | null;
-  title_ja?: string | null;
-  mal_id: number | null;
-  episodes_total: number | null;
-  episodes_released: number | null;
-  status?: string | null;
-  external: { url: string; type: string }[] | null;
-};
+import { fetchHikkaAnime, type HikkaAnime } from './hikka-anime';
 
 /* ---------- Поточна сторінка аніме (оновлює content script при навігації SPA) ---------- */
 
@@ -175,7 +163,7 @@ function WatchRoot({ slug }: { slug: string }) {
     setSaved(null);
     void (async () => {
       try {
-        const anime = await getJson<HikkaAnime>(`https://api.hikka.io/anime/${slug}`);
+        const anime = await fetchHikkaAnime(slug);
         const links = parseWatchLinks(anime.external ?? []);
         const [mk, ao] = await Promise.all([
           mikaiTeamsFor(slug, links.mikai).catch(() => ({ teams: [] as WatchTeam[], license: undefined })),

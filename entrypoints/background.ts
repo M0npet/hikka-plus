@@ -14,6 +14,8 @@ import type { DubCheckRequest } from '@/src/watch/dub-alerts';
 import { checkDubs, startDubAlerts } from '@/src/watch/dub-check';
 import type { ChapCheckRequest } from '@/src/features/chapter-alerts';
 import { checkChaps, startChapAlerts } from '@/src/features/chapter-check';
+import type { VocRequest } from '@/src/voc/voc';
+import { vocFor } from '@/src/voc/voc-bg';
 
 const TIMEOUT_MS = 20_000;
 const MAX_FORM = 32_768;
@@ -104,8 +106,9 @@ export default defineBackground(() => {
         void browser.tabs.create({ url: browser.runtime.getURL('/options.html#data') });
       return;
     }
-    const msg = raw as FetchRequest | HikkaRequest | LightsMsg;
-    if (msg?.type !== 'hp-fetch' && msg?.type !== 'hp-hikka' && msg?.type !== 'hp-lights') return;
+    const msg = raw as FetchRequest | HikkaRequest | LightsMsg | VocRequest;
+    if (msg?.type !== 'hp-fetch' && msg?.type !== 'hp-hikka' && msg?.type !== 'hp-lights' && msg?.type !== 'hp-voc')
+      return;
     // Приймаємо запити лише від нашого content script на hikka.io.
     const from = sender.url ? new URL(sender.url).host : '';
     const trusted = sender.id === browser.runtime.id && /(^|\.)hikka\.io$/.test(from);
@@ -118,7 +121,9 @@ export default defineBackground(() => {
       sendResponse({ ok: false, status: 0, body: '', error: 'Заборонене джерело' });
       return;
     }
-    if (msg.type === 'hp-hikka') handleHikka(msg).then(sendResponse);
+    // Релізи тайтлу з каталогу VOC-ALL (src/voc/voc-bg.ts); недоступний файл — просто null.
+    if (msg.type === 'hp-voc') vocFor(msg.slug).then(sendResponse, () => sendResponse(null));
+    else if (msg.type === 'hp-hikka') handleHikka(msg).then(sendResponse);
     else handle(msg).then(sendResponse);
     return true; // відповідь асинхронна
   });

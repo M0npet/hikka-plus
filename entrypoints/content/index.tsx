@@ -7,6 +7,7 @@ import { checkSiteWipe } from '@/src/core/data-wipe';
 import { onBodyMutations } from '@/src/core/dom-watch';
 import { parseAnimePage, parseTitlePage } from '@/src/core/page';
 import { AnimeWatch, animePageStore } from '@/src/watch/watch-root';
+import { VocBlock } from '@/src/voc/voc-block';
 import { ChaptersBlock } from '@/src/features/chapters-block';
 import { ReadButton } from '@/src/features/read-button';
 import { Reader } from '@/src/features/reader/reader';
@@ -92,6 +93,17 @@ export default defineContentScript({
           { selector: '#content-center', append: 'first' },
         ],
         render: () => <AnimeWatch />,
+      },
+      {
+        // «Українською» (хто озвучив / субтитрував, VOC-ALL): одразу під плеєром; без плеєра — перед персонажами.
+        name: 'hikka-plus-voc',
+        shouldMount: () => !!parseAnimePage(),
+        anchors: [
+          { selector: 'hikka-plus-watch', append: 'after' },
+          { selector: '#content-characters', append: 'before' },
+          { selector: '#content-center', append: 'last' },
+        ],
+        render: () => <VocBlock />,
       },
     ]);
 

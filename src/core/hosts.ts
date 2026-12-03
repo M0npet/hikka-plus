@@ -25,6 +25,8 @@ export const API_HOSTS = [
   // Типи серій (філер / змішаний / канон аніме) — src/watch/fillers.ts; сайт переадресовує www → без www.
   'https://www.animefillerlist.com',
   'https://animefillerlist.com',
+  // Хто озвучив / субтитрував аніме українською — каталог VOC-ALL (src/voc/), лише файл JSON на GitHub Pages.
+  'https://drbryanman.github.io',
   // Джерела-посилання (лише пошук тайтлу, без читання).
   'https://mangra.app',
   'https://faust-web.com',

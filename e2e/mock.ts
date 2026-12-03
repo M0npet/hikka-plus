@@ -219,6 +219,8 @@ export const mockState = {
   hikkaPuts: [] as Record<string, unknown>[],
   /** Ендинг з AniSkip для 1-ї серії SLUG [початок, кінець] (без нього — міток немає, як у player.spec). */
   aniskipEd: null as [number, number] | null,
+  /** Файл каталогу VOC-ALL (null — 404, ще не викладено). */
+  voc: null as unknown,
 };
 
 const uaChapters = () => ({
@@ -406,6 +408,10 @@ export async function installMock(context: BrowserContext) {
           body: pageSvg(img[1]!),
         });
       return json(route, { error: 'not found' }, 404);
+    }
+    if (u.host === 'drbryanman.github.io') {
+      if (u.pathname === '/VOC-ALL/data/fallback/hikka_tiny.json' && mockState.voc) return json(route, mockState.voc);
+      return route.fulfill({ status: 404, body: '' });
     }
     if (u.host === 'api.zenko.online') {
       if (u.pathname === `/titles/${ZENKO_ID}`) return json(route, zenkoTitle);
