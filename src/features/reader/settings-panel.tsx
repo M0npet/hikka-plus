@@ -322,11 +322,27 @@ export function SettingsPanel({
           checked={s.autoHideBars}
           onChange={(autoHideBars) => updateSettings((x) => ({ ...x, autoHideBars }))}
         />
-        <p className="hp-xs hp-muted hp-p">
-          Клавіші: ← → — сторінка або розділ, Пробіл — пауза автопрокрутки, F — повний екран, Esc — закрити. На
-          телефоні: два пальці — масштаб, подвійний тап — скинути.
-        </p>
+        <ReaderHelp zoom={format !== 'novel'} />
       </div>
     </aside>
+  );
+}
+
+/** Підказка внизу панелі: на дотику — жести масштабу, з мишею — клавіші й Ctrl + колесо. Масштаб — лише для картинок. */
+function ReaderHelp({ zoom }: { zoom: boolean }) {
+  const touch = matchMedia('(pointer: coarse)').matches;
+  if (touch)
+    return zoom ? (
+      <p className="hp-xs hp-muted hp-p" data-help="touch">
+        Масштаб: розведіть два пальці на сторінці, збільшену — тягніть пальцем. Назад до 100 % — плашка «N %» внизу
+        праворуч (посторінково — ще й подвійний тап).
+      </p>
+    ) : null;
+  return (
+    <p className="hp-xs hp-muted hp-p" data-help="mouse">
+      Клавіші: ← → — сторінка або розділ, Пробіл — пауза автопрокрутки, F — повний екран, Esc — закрити.
+      {zoom &&
+        ' Масштаб: Ctrl + коліщатко миші (або щипок на тачпаді) біля курсора, клавіші + − і 0 — назад до 100 %; збільшену сторінку можна тягнути мишею.'}
+    </p>
   );
 }

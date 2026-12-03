@@ -132,6 +132,11 @@ test('стрічка: Ctrl + колесо, «+» / «−», плашка — 100
   await pill().click();
   await expect(scroll()).not.toHaveClass(/hp-reader__scroll--zoomed/);
   await expect.poll(async () => Math.round((await pg.boundingBox())!.width)).toBe(Math.round(w0));
+  // Підказка в налаштуваннях читалки — для миші.
+  await reader().getByRole('button', { name: 'Налаштування', exact: true }).dispatchEvent('click');
+  const help = reader().locator('[data-help]');
+  await expect(help).toHaveAttribute('data-help', 'mouse');
+  await expect(help).toContainText('Ctrl + коліщатко');
 });
 
 test.describe('телефон', () => {
@@ -200,5 +205,11 @@ test.describe('телефон', () => {
     await page.waitForTimeout(400);
     await swipe(cdp, 320, 60, 420);
     await expect(reader().locator('.hp-pagenum')).toHaveText('2 / 3');
+
+    // Підказка в налаштуваннях читалки — жести, без Ctrl.
+    await reader().getByRole('button', { name: 'Налаштування', exact: true }).dispatchEvent('click');
+    const help = reader().locator('[data-help]');
+    await expect(help).toHaveAttribute('data-help', 'touch');
+    await expect(help).toContainText('два пальці');
   });
 });
