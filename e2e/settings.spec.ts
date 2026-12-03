@@ -1,0 +1,85 @@
+/*
+ * E2E вікна налаштувань (popup і вкладка): перехід між розділами, відкриття розділу за #hash
+ * (так його відкривають фон і кнопки на hikka.io), перемикач зберігається у сховищі.
+ */
+import { chromium, expect, test, type BrowserContext, type Page, type Worker } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+
+const EXT = fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
+
+test.describe.configure({ mode: 'serial' });
+
+let context: BrowserContext;
+let sw: Worker;
+let id: string;
+
+test.beforeAll(async () => {
+  context = await chromium.launchPersistentContext('', {
+    executablePath: process.env.HP_CHROME || undefined,
+    channel: process.env.HP_CHROME ? undefined : 'chromium',
+    headless: true,
+    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+  });
+  sw = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  id = new URL(sw.url()).host;
+});
+
+test.afterAll(async () => {
+  await context?.close();
+});
+
+/** Кнопка розділу — і в бічному меню (tab), і в старих вкладках (radio). */
+const sectionBtn = (p: Page, name: string) =>
+  p.getByRole('tab', { name, exact: true }).or(p.getByRole('radio', { name, exact: true }));
+
+/** Чим упізнати розділ: заголовок, який є лише в ньому. */
+const MARK: [string, string][] = [
+  ['Джерела', 'Лише посилання'],
+  ['Hikka', 'Між пристроями'],
+  ['Читалка', 'Показувати читалку'],
+  ['Плеєр', 'Показувати плеєр'],
+  ['Дані', 'Резервна копія'],
+];
+
+test('popup: кожен розділ відкривається кнопкою меню', async () => {
+  const p = await context.newPage();
+  await p.setViewportSize({ width: 400, height: 600 });
+  await p.goto(`chrome-extension://${id}/popup.html`);
+  for (const [name, mark] of MARK) {
+    await sectionBtn(p, name).click();
+    await expect(p.getByText(mark).first()).toBeVisible();
+  }
+  await p.close();
+});
+
+test('вкладка: розділ за #hash (так відкривають фон і hikka.io)', async () => {
+  const p = await context.newPage();
+  for (const [hash, mark] of [
+    ['data', 'Резервна копія'],
+    ['player', 'Показувати плеєр'],
+    ['hikka', 'Між пристроями'],
+    ['reader', 'Показувати читалку'],
+  ]) {
+    await p.goto(`chrome-extension://${id}/options.html#${hash}`);
+    await p.reload();
+    await expect(p.getByText(mark).first()).toBeVisible();
+  }
+  await p.close();
+});
+
+test('перемикач у розділі пишеться у сховище', async () => {
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${id}/options.html#player`);
+  const sw1 = p.getByRole('switch', { name: 'Підсвітка', exact: true });
+  const row = p
+    .locator('.hp-setrow')
+    .filter({ hasText: /^Підсвітка/ })
+    .first();
+  const sw2 = sw1.or(row.getByRole('switch'));
+  await expect(sw2.first()).toHaveAttribute('aria-checked', 'true');
+  await sw2.first().click();
+  await expect
+    .poll(() => sw.evaluate(() => chrome.storage.local.get('hp:watchPrefs').then((r) => r['hp:watchPrefs']?.ambient)))
+    .toBe(false);
+  await p.close();
+});
