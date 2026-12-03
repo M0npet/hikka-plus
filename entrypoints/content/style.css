@@ -3029,3 +3029,42 @@ button.hp-watch__pl {
     animation: none;
   }
 }
+/* Масштаб Ctrl + колесом: збільшена сторінка починається від лівого верхнього кута (інакше flex-центрування
+   виносить її за межі прокрутки), поки менша за екран — по центру завдяки margin: auto. */
+.hp-page--zoomed {
+  width: max-content;
+  min-width: 100%;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.hp-page--zoomed img {
+  margin: auto;
+}
+.hp-reader__scroll--grab {
+  cursor: grab;
+}
+.hp-reader__scroll--dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+.hp-zoompill {
+  position: absolute;
+  right: 16px;
+  bottom: 76px;
+  z-index: 3;
+  padding: 2px 8px;
+  border: 1px solid var(--hp-border);
+  border-radius: var(--hp-r-sm);
+  background: var(--hp-glass);
+  backdrop-filter: blur(24px);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.hp-bars-hidden .hp-zoompill {
+  transform: translateY(60px);
+}

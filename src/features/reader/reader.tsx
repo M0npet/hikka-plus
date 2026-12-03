@@ -116,7 +116,10 @@ export function Reader() {
   const isNovel = format === 'novel';
   const paged = !isNovel && (format === 'manga' ? settings.manga.modeManga : settings.manga.modeWebtoon) === 'paged';
   useRestoreScroll({ load, paged, scrollRef, restoreRef, restorePageRef, programmaticTop });
-  const { zoom, holdRef, resetZoom, touch } = usePinchZoom(scrollRef, !paged && !isNovel);
+  const { zoom, holdRef, resetZoom, zoomStep, touch, drag } = usePinchZoom(scrollRef, {
+    pinch: !paged && !isNovel,
+    wheel: !isNovel,
+  });
   const feed = !paged && !isNovel && settings.manga.endless;
   const curSeg = feed ? segs.find((x) => x.chapter.id === chapter?.id) : undefined;
   const pageCount = curSeg
@@ -223,6 +226,8 @@ export function Reader() {
     next,
     prev,
     toggleFullscreen,
+    zoomStep: isNovel ? undefined : zoomStep,
+    resetZoom,
   });
 
   if (!s || !req) return null;
@@ -319,13 +324,18 @@ export function Reader() {
           'hp-reader__scroll',
           !paged && !isNovel && 'hp-reader__scroll--touch',
           zoom > 1 && 'hp-reader__scroll--zoomed',
+          zoom > 1 && !isNovel && 'hp-reader__scroll--grab',
         ]
           .filter(Boolean)
           .join(' ')}
         tabIndex={-1}
         onScroll={onScroll}
-        onPointerDown={(e) => (ptrType.current = e.pointerType)}
         {...touch}
+        {...drag}
+        onPointerDown={(e) => {
+          ptrType.current = e.pointerType;
+          drag.onPointerDown(e);
+        }}
         onClick={(e) => {
           if (paged || (e.target as HTMLElement).closest('a,button,input')) return;
           if (panel !== 'none') return setPanel('none');
@@ -424,6 +434,7 @@ export function Reader() {
             content={load.content}
             page={page}
             s={settings.manga}
+            zoom={zoom}
             onZone={(d) => (d === 0 ? setBarsHidden((v) => !v) : goPage(d))}
           />
         )}
@@ -494,6 +505,16 @@ export function Reader() {
         </div>
       )}
       {!paged && !isNovel && settings.manga.pageNumbers && pageInfo && <div className="hp-pagenum">{pageInfo}</div>}
+      {zoom > 1 && !isNovel && (
+        <button
+          type="button"
+          className="hp-zoompill hp-tnum"
+          title="Масштаб · натисніть, щоб повернути 100 % (клавіша 0)"
+          onClick={resetZoom}
+        >
+          {Math.round(zoom * 100)} %
+        </button>
+      )}
 
       {/* Нижня панель */}
       <nav className="hp-bar hp-bar--bottom" aria-label="Навігація по розділах">

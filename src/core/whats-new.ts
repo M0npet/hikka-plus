@@ -11,6 +11,13 @@ export type ChangelogEntry = { version: string; date: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.7.9',
+    date: '2026-12-03',
+    items: [
+      'Манґу й манхву в читалці можна збільшувати: Ctrl + коліщатко миші (або щипок на тачпаді) — до 400 % біля курсора, збільшену сторінку можна тягнути мишею, клавіші «+», «−» і «0», а 100 % — клік по плашці масштабу.',
+    ],
+  },
+  {
     version: '0.7.8',
     date: '2026-12-01',
     items: [

@@ -188,15 +188,33 @@ export function PagedView({
   content,
   page,
   s,
+  zoom = 1,
   onZone,
 }: {
   content: Images;
   page: number;
   s: ReaderSettings['manga'];
+  /** Масштаб (Ctrl + колесо, клавіші). 1 — як задає «Вписати». */
+  zoom?: number;
   /** -1 — назад, 1 — вперед, 0 — середина (показати/сховати панелі). */
   onZone: (dir: -1 | 0 | 1) => void;
 }) {
   const cur = content.pages[page];
+  // Розмір картинки при 1× (з природного розміру й екрана — так само, як вписують стилі .hp-page): від нього
+  // рахуємо збільшену ширину, щоб нова сторінка відразу мала той самий масштаб.
+  const [nat, setNat] = useState<{ id: string; nw: number; nh: number; cw: number } | null>(null);
+  const measure = (img: HTMLImageElement) => {
+    const cw = img.closest('.hp-page')?.parentElement?.clientWidth ?? window.innerWidth;
+    if (img.naturalWidth && img.naturalHeight && cur)
+      setNat({ id: cur.id, nw: img.naturalWidth, nh: img.naturalHeight, cw });
+  };
+  const fitW = (n: { nw: number; nh: number; cw: number }) =>
+    s.fit === 'width'
+      ? Math.min(n.cw, s.width)
+      : s.fit === 'height'
+        ? n.nw * Math.min(1, n.cw / n.nw, (window.innerHeight - 128) / n.nh)
+        : n.nw * Math.min(1, n.cw / n.nw);
+  const zw = zoom > 1 && nat && nat.id === cur?.id ? fitW(nat) * zoom : 0;
 
   // Попереднє завантаження наступних сторінок.
   useEffect(() => {
@@ -237,7 +255,7 @@ export function PagedView({
   const fitCls = s.fit === 'height' ? 'hp-page--fit-height' : s.fit === 'width' ? 'hp-page--fit-width' : '';
   return (
     <div
-      className={`hp-page ${fitCls}`}
+      className={`hp-page ${fitCls} ${zw ? 'hp-page--zoomed' : ''}`}
       onClick={s.clickArea === 'screen' ? (e) => zone(e, e.currentTarget) : undefined}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
@@ -250,7 +268,14 @@ export function PagedView({
           src={cur.url(s.quality)}
           alt={`Сторінка ${page + 1}`}
           referrerPolicy="no-referrer"
-          style={s.fit === 'width' ? { maxWidth: s.width } : undefined}
+          style={
+            zw
+              ? { width: zw, height: 'auto', maxWidth: 'none', maxHeight: 'none' }
+              : s.fit === 'width'
+                ? { maxWidth: s.width }
+                : undefined
+          }
+          onLoad={(e) => measure(e.currentTarget)}
           onClick={
             s.clickArea === 'image'
               ? (e) => {

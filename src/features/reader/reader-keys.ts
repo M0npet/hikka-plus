@@ -1,4 +1,4 @@
-/** Клавіші читалки: Esc, ← →, пробіл (автопрокрутка), F — повний екран (з reader.tsx). */
+/** Клавіші читалки: Esc, ← →, пробіл (автопрокрутка), F — повний екран, + − 0 — масштаб (з reader.tsx). */
 import { useEffect, type RefObject } from 'react';
 import type { Chapter } from '../../sources/types';
 import { closeReader } from '../reader-url';
@@ -20,6 +20,8 @@ export function useReaderKeys({
   next,
   prev,
   toggleFullscreen,
+  zoomStep,
+  resetZoom,
 }: {
   rootRef: RefObject<HTMLElement | null>;
   panel: 'none' | 'chapters' | 'settings';
@@ -33,6 +35,9 @@ export function useReaderKeys({
   next?: Chapter;
   prev?: Chapter;
   toggleFullscreen: () => void;
+  /** Немає — масштабу немає (ранобе). */
+  zoomStep?: (dir: -1 | 1) => void;
+  resetZoom: () => void;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -69,6 +74,14 @@ export function useReaderKeys({
           if (typing) return;
           toggleFullscreen();
           break;
+        case '+':
+        case '=':
+        case '-':
+        case '0':
+          if (typing || !zoomStep) return;
+          if (e.key === '0') resetZoom();
+          else zoomStep(e.key === '-' ? -1 : 1);
+          break;
         default:
           handled = false;
       }
@@ -79,5 +92,20 @@ export function useReaderKeys({
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [panel, paged, auto, rtl, goPage, goChapter, next, prev, toggleFullscreen, rootRef, setPanel, setAuto]);
+  }, [
+    panel,
+    paged,
+    auto,
+    rtl,
+    goPage,
+    goChapter,
+    next,
+    prev,
+    toggleFullscreen,
+    rootRef,
+    setPanel,
+    setAuto,
+    zoomStep,
+    resetZoom,
+  ]);
 }
