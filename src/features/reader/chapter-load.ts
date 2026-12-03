@@ -79,8 +79,16 @@ export function useChapterLoad({
     [saveFor, chapter],
   );
 
+  // Розділ вантажимо лише при зміні розділу чи джерела — решту беремо з ref на момент зміни.
+  const argsRef = useRef({ s, source, chapter, save, takeOwnMove, resetFeed, beginFeed, setPage, setPos, setPageInfo });
+  argsRef.current = { s, source, chapter, save, takeOwnMove, resetFeed, beginFeed, setPage, setPos, setPageInfo };
+  const chapterId = chapter?.id;
+  const sourceId = source?.id;
+
   // Завантаження розділу.
   useEffect(() => {
+    const { s, source, chapter, save, takeOwnMove, resetFeed, beginFeed, setPage, setPos, setPageInfo } =
+      argsRef.current;
     if (!s || !source || !chapter) return;
     // Перейшли на цей розділ самі, прокручуючи стрічку, — він уже на екрані.
     if (takeOwnMove(chapter.id)) return;
@@ -135,8 +143,7 @@ export function useChapterLoad({
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapter?.id, source?.id]);
+  }, [chapterId, sourceId, scrollRef]);
 
   return { load, saveFor, save, restoreRef, restorePageRef, programmaticTop, atEndRef, finishedRef };
 }
