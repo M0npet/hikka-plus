@@ -363,7 +363,11 @@ function ChapterList({ state: s }: { state: TitleState }) {
   const listRef = useRef<HTMLDivElement>(null);
   const focusKey = lastKey ?? (target ? chapterKey(target.number) : null);
   const ready = shown.length > 0;
+  const focusRef = useRef({ focusKey, query });
+  focusRef.current = { focusKey, query };
+  const activeId = s.activeId;
   useLayoutEffect(() => {
+    const { focusKey, query } = focusRef.current;
     const list = listRef.current;
     if (!list || !focusKey || query) return;
     const row = list.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`);
@@ -371,8 +375,7 @@ function ChapterList({ state: s }: { state: TitleState }) {
     const lr = list.getBoundingClientRect();
     const rr = row.getBoundingClientRect();
     list.scrollTop += rr.top - lr.top - (list.clientHeight - rr.height) / 2;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.activeId, team, desc, ready]);
+  }, [activeId, team, desc, ready]);
 
   if (!all.length) return <div className="hp-state">Розділів поки немає.</div>;
 
@@ -526,10 +529,11 @@ function BindSearch({ state: s, sourceId, onDone }: { state: TitleState; sourceI
     }
   };
 
-  // Одразу шукаємо за назвою з Hikka.
+  // Одразу шукаємо за назвою з Hikka — лише при відкритті пошуку на цьому джерелі, не на кожну зміну запиту.
+  const runRef = useRef(run);
+  runRef.current = run;
   useEffect(() => {
-    void run();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void runRef.current();
   }, [srcId]);
 
   return (
