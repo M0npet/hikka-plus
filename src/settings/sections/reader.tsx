@@ -6,7 +6,7 @@ import { ChapFields } from '../../features/chapter-settings';
 import { MangaFields, NovelFields } from '../../features/reader/settings-panel';
 import { IconReset } from '../../ui/icons';
 import { Button, Header, SwitchRow, Tabs } from '../../ui/kit';
-import type { SettingsMode } from '../mode';
+import type { SettingsMode } from '../types';
 
 /** «▶ N нових розділів» на картках манґи й ранобе (src/cards/released.ts, 0.6.1). */
 function ReadCardsField() {

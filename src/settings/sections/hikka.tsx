@@ -15,7 +15,7 @@ import {
 import { syncOnItem } from '../../core/sync-flag';
 import { autoSyncItem } from '../../features/hikka-sync';
 import { Button, Header, SwitchRow } from '../../ui/kit';
-import type { SettingsMode } from '../mode';
+import type { SettingsMode } from '../types';
 import { useItem } from '../use-item';
 
 /** Українські постери аніме, манґи й ранобе — загальний вимикач (src/cards/covers.ts). */

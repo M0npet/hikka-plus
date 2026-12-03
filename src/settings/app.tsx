@@ -4,11 +4,13 @@
  * (Головна, Джерела, Hikka, Читалка, Плеєр, Дані). Компоненти — ті самі, що на сайті (ui/kit).
  */
 import { browser } from '#imports';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { IconBook, IconData, IconExternal, IconHome, IconLayers, IconPlay, IconUser } from '../ui/icons';
 import { Button, InfoHintsProvider } from '../ui/kit';
-import type { SettingsMode } from './mode';
+import type { Section, SettingsMode } from './types';
 import { PANEL_ID, SideNav, tabId, type NavItem } from './nav';
+import { revealSetting, SearchField, SearchResults, useSettingsSearch } from './search';
+import type { SearchEntry } from './search-index';
 import DataSection from './sections/data';
 import HikkaSection from './sections/hikka';
 import HomeSection from './sections/home';
@@ -18,7 +20,6 @@ import SourcesSection from './sections/sources';
 
 /** Репозиторій розширення: посилання, версія й розробник у вікні налаштувань. */
 const REPO_URL = 'https://github.com/M0npet/hikka-plus';
-type Section = 'home' | 'sources' | 'hikka' | 'reader' | 'player' | 'data';
 
 const SECTIONS: NavItem<Section>[] = [
   { id: 'home', label: 'Головна', Icon: IconHome },
@@ -28,6 +29,8 @@ const SECTIONS: NavItem<Section>[] = [
   { id: 'player', label: 'Плеєр', Icon: IconPlay },
   { id: 'data', label: 'Дані', Icon: IconData },
 ];
+
+const sectionLabel = (s: Section) => SECTIONS.find((x) => x.id === s)?.label ?? s;
 
 /** Розділ з адреси: `options.html#player` відкривають фон, hikka.io і popup. */
 const sectionFromHash = (): Section => {
@@ -69,6 +72,16 @@ function Footer({ version }: { version: string }) {
 
 export function SettingsApp({ mode }: { mode: SettingsMode }) {
   const [section, setSection] = useSection();
+  const [query, setQuery] = useState('');
+  const results = useSettingsSearch(query, sectionLabel);
+  const mainRef = useRef<HTMLElement>(null);
+  const pick = (e: SearchEntry) => {
+    setQuery('');
+    setSection(e.s);
+    const root = mainRef.current?.getRootNode();
+    if (root instanceof ShadowRoot || root instanceof Document) revealSetting(root, e);
+  };
+  const searching = query.trim() !== '';
   const version = browser.runtime.getManifest().version;
   const popup = mode === 'popup';
   const brand = (
@@ -88,7 +101,7 @@ export function SettingsApp({ mode }: { mode: SettingsMode }) {
           head={popup ? null : brand}
           foot={popup ? null : <Footer version={version} />}
         />
-        <main className="hp-set__main">
+        <main className="hp-set__main" ref={mainRef}>
           {popup && (
             <div className="hp-set__top">
               {brand}
@@ -105,7 +118,15 @@ export function SettingsApp({ mode }: { mode: SettingsMode }) {
               </Button>
             </div>
           )}
-          <div className="hp-set__body" role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(section)}>
+          <SearchField value={query} onChange={setQuery} onEnter={() => results?.[0] && pick(results[0])} />
+          {searching && <SearchResults results={results} query={query} sectionLabel={sectionLabel} onPick={pick} />}
+          <div
+            className="hp-set__body"
+            hidden={searching}
+            role="tabpanel"
+            id={PANEL_ID}
+            aria-labelledby={tabId(section)}
+          >
             {section === 'home' && <HomeSection />}
             {section === 'sources' && <SourcesSection mode={mode} />}
             {section === 'hikka' && <HikkaSection mode={mode} />}

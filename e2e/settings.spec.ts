@@ -4,6 +4,7 @@
  */
 import { chromium, expect, test, type BrowserContext, type Page, type Worker } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { SEARCH_INDEX } from '../src/settings/search-index';
 
 const EXT = fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
 
@@ -120,5 +121,55 @@ test('пояснення — за кнопкою ⓘ, розкривається
   await expect(p.getByText('Вхід у Hikka в копію не йде', { exact: false })).toHaveCount(0);
   await p.getByRole('heading', { name: 'Резервна копія' }).getByRole('button', { name: 'Пояснення' }).click();
   await expect(p.getByText('Вхід у Hikka в копію не йде', { exact: false })).toBeVisible();
+  await p.close();
+});
+
+test('пошук: результат відкриває розділ, прокручує й підсвічує рядок', async () => {
+  const p = await context.newPage();
+  await p.setViewportSize({ width: 400, height: 600 });
+  await p.goto(`chrome-extension://${id}/popup.html`);
+  const box = p.getByRole('searchbox', { name: 'Пошук налаштувань' });
+  await box.fill('пристро');
+  const hit = p.locator('.hp-find__item', { hasText: 'Підсвітка пристроїв (експериментально)' });
+  await expect(hit).toContainText('Плеєр');
+  await hit.click();
+  await expect(box).toHaveValue('');
+  await expect(p.getByRole('tab', { name: 'Плеєр', exact: true })).toHaveAttribute('aria-selected', 'true');
+  const row = p.locator('[data-k="Підсвітка пристроїв (експериментально)"]');
+  await expect(row).toHaveAttribute('data-flash', '');
+  await expect(row).toBeInViewport();
+  await expect(row.getByRole('switch')).toBeFocused();
+  // Поле лише однієї вкладки читалки — відкривається й вкладка.
+  await box.fill('напрям гортання');
+  await box.press('Enter');
+  await expect(p.getByRole('radio', { name: 'Манґа', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect(p.locator('[data-k="Напрям гортання"]')).toBeInViewport();
+  // Нічого не знайдено й Esc.
+  await box.fill('щоцьогонемає');
+  await expect(p.getByText('нічого немає')).toBeVisible();
+  await box.press('Escape');
+  await expect(box).toHaveValue('');
+  await expect(p.locator('#hp-panel')).toBeVisible();
+  await p.close();
+});
+
+test('індекс пошуку знає кожен рядок кожного розділу', async () => {
+  const p = await context.newPage();
+  const known = new Set(SEARCH_INDEX.map((e) => `${e.s}|${e.k}`));
+  const missing: string[] = [];
+  for (const s of ['sources', 'hikka', 'reader', 'player', 'data']) {
+    await p.goto(`chrome-extension://${id}/options.html#${s}`);
+    await p.reload();
+    await expect(p.locator('#hp-panel [data-k]').first()).toBeVisible();
+    const tabs = s === 'reader' ? ['Ранобе', 'Манґа', 'Манхва'] : [null];
+    for (const tab of tabs) {
+      if (tab) await p.locator('#hp-panel').getByRole('radio', { name: tab, exact: true }).click();
+      for (const k of await p
+        .locator('#hp-panel [data-k]')
+        .evaluateAll((els) => els.map((e) => e.getAttribute('data-k')!)))
+        if (!known.has(`${s}|${k}`)) missing.push(`${s}|${k}`);
+    }
+  }
+  expect(missing, 'додайте в src/settings/search-index.ts').toEqual([]);
   await p.close();
 });

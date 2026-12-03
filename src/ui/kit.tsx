@@ -86,7 +86,7 @@ export function Header({
 }) {
   const h = useHint(hint);
   const head = (
-    <div className="hp-header">
+    <div className="hp-header" data-k={typeof title === 'string' ? title : undefined}>
       <h2 className="hp-header__title">
         {title}
         {count != null && <span className="hp-header__count">{count}</span>}

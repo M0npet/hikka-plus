@@ -5,7 +5,7 @@ import { IconExternal } from '../../ui/icons';
 import { Button, Header } from '../../ui/kit';
 import { WhatsNewSection } from '../../ui/whats-new';
 import { dataStats, exportData, importData, resetAll, resetBindings, resetProgress, type DataStats } from '../data';
-import type { SettingsMode } from '../mode';
+import type { SettingsMode } from '../types';
 
 /** Кнопка небезпечної дії: перше натискання — «Точно?», друге — виконати. */
 function ConfirmButton({ children, onConfirm }: { children: ReactNode; onConfirm: () => Promise<void> }) {

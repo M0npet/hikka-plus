@@ -6,7 +6,7 @@ import { AmbientFields, MenuOpacityField } from '../../watch/ambient-fields';
 import { DubFields } from '../../watch/dub-settings';
 import { DEFAULT_WIDE_ANIM, NEXT_COUNTDOWN, useWatchPrefs } from '../../watch/watch-store';
 import { TemplateFields } from '../custom-settings';
-import type { SettingsMode } from '../mode';
+import type { SettingsMode } from '../types';
 
 /** Плашки на картках аніме (src/cards/): «▶ N нових»; блок у віконці картки (src/cards/popup.ts) і в трекері на головній (tracker.ts); «Серія N через X дн.». */
 function CardsFields() {

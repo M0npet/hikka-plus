@@ -3,7 +3,7 @@ import baseCss from '@/entrypoints/content/style.css?inline';
 import { siteThemeItem, type SiteTheme } from '../core/site-theme';
 import { ThemeRoot } from '../ui/kit';
 import { SettingsApp } from './app';
-import type { SettingsMode } from './mode';
+import type { SettingsMode } from './types';
 import setCss from './settings.css?inline';
 
 /**

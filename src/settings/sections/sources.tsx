@@ -12,7 +12,7 @@ import { SOURCES } from '../../sources/registry';
 import { IconLeft, IconReset, IconRight } from '../../ui/icons';
 import { Button, Header, Switch } from '../../ui/kit';
 import { CustomSources, useCustom } from '../custom-settings';
-import type { SettingsMode } from '../mode';
+import type { SettingsMode } from '../types';
 
 const KIND: Record<string, string> = { manga: 'Манґа', novel: 'Ранобе' };
 
