@@ -1,6 +1,6 @@
 /*
- * «Що нового» (src/core/whats-new.ts): картка вгорі вікна по іконці, плашка на hikka.io (одна, доки не закриють)
- * і повний список змін у налаштуваннях («Дані»).
+ * «Що нового» (src/core/whats-new.ts): стрічка версій на «Головній» налаштувань (нові — з позначкою «Нове»
+ * до «Зрозуміло»), плашка на hikka.io (одна, доки не закриють) і вимикач у «Дані».
  */
 import { browser } from '#imports';
 import { useEffect, useState } from 'react';
@@ -15,9 +15,9 @@ import {
   type WhatsNew,
 } from '../core/whats-new';
 import { Button, Header, SwitchRow } from './kit';
-import { IconClose } from './icons';
+import { IconClose, IconDown } from './icons';
 
-function useWhatsNew(): { v: WhatsNew | null; on: boolean; ready: boolean } {
+export function useWhatsNew(): { v: WhatsNew | null; on: boolean; ready: boolean } {
   const [v, setV] = useState<WhatsNew | null>(null);
   const [on, setOn] = useState(true);
   const [ready, setReady] = useState(false);
@@ -42,7 +42,7 @@ const fmtDate = (d: string) => {
   return y && m && day ? `${day}.${m}.${y}` : d;
 };
 
-export function ChangeList({ entries, max }: { entries: ChangelogEntry[]; max?: number }) {
+function ChangeList({ entries, max }: { entries: ChangelogEntry[]; max?: number }) {
   let left = max ?? Infinity;
   return (
     <div className="hp-news">
@@ -71,48 +71,103 @@ export function ChangeList({ entries, max }: { entries: ChangelogEntry[]; max?: 
   );
 }
 
-/** Вікно по іконці: «Оновлено до X — що нового», доки не натиснуть «Зрозуміло». */
-export function WhatsNewCard() {
+/** Дата релізу словами: «3 грудня», інший рік — з роком. */
+const fmtDay = (d: string) => {
+  const t = new Date(`${d}T12:00:00`);
+  if (Number.isNaN(t.getTime())) return d;
+  const year = t.getFullYear() !== new Date().getFullYear();
+  return t.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) });
+};
+
+/** Скільки версій видно, поки не натиснули «Усі версії» (після розгорнутих). */
+const PEEK = 3;
+
+/**
+ * Налаштування → «Головна»: зміни стрічкою версій. Нові після оновлення (ще не бачені) — розгорнуті з позначкою «Нове»
+ * і кнопкою «Зрозуміло»; інакше розгорнута лише остання, старші — одним рядком, розгортаються кліком.
+ */
+export function WhatsNewLog() {
   const { v, on } = useWhatsNew();
-  if (!on || !v || v.seen) return null;
-  const list = newSince(v.from, v.to);
-  if (!list.length) return null;
+  const unseen = on && v && !v.seen ? newSince(v.from, v.to) : [];
+  const fresh = new Set(unseen.map((e) => e.version));
+  const [all, setAll] = useState(false);
+  const [toggled, setToggled] = useState<Set<string>>(() => new Set());
+  // Розгорнуті за замовчуванням — нові після оновлення, а якщо таких немає — остання версія.
+  const openByDefault = (ver: string, i: number) => (fresh.size ? fresh.has(ver) : i === 0);
+  const lastOpen = CHANGELOG.reduce((n, e, i) => (openByDefault(e.version, i) ? i : n), 0);
+  const shown = all ? CHANGELOG : CHANGELOG.slice(0, lastOpen + 1 + PEEK);
+  const toggle = (ver: string) =>
+    setToggled((x) => {
+      const n = new Set(x);
+      if (!n.delete(ver)) n.add(ver);
+      return n;
+    });
+
   return (
-    <div className="hp-dub-news hp-news-card">
-      <Header title={`Оновлено до ${v.to}: що нового`} />
-      <ChangeList entries={list} />
-      <div className="hp-set__actions">
-        <Button size="sm" onClick={() => void markWhatsNewSeen()}>
-          Зрозуміло
+    <section className="hp-log-wrap" aria-label="Що нового">
+      <Header title="Що нового" />
+      {unseen.length > 0 && v && (
+        <div className="hp-news-card hp-log__update" role="status">
+          <span className="hp-grow hp-small">
+            Оновлено до {v.to}
+            <span className="hp-muted"> з {v.from}</span>
+          </span>
+          <Button size="sm" onClick={() => void markWhatsNewSeen()}>
+            Зрозуміло
+          </Button>
+        </div>
+      )}
+      <ol className="hp-log">
+        {shown.map((e, i) => {
+          // Клік по заголовку перемикає стан, заданий за замовчуванням.
+          const open = openByDefault(e.version, i) !== toggled.has(e.version);
+          return (
+            <li
+              key={e.version}
+              className="hp-log__ver"
+              data-open={open || undefined}
+              data-new={fresh.has(e.version) || undefined}
+            >
+              <button type="button" className="hp-log__head" aria-expanded={open} onClick={() => toggle(e.version)}>
+                <span className="hp-log__num">{e.version}</span>
+                <span className="hp-log__date">{fmtDay(e.date)}</span>
+                {fresh.has(e.version) && <span className="hp-log__new">Нове</span>}
+                <IconDown className="hp-icon hp-log__chev" />
+              </button>
+              {open ? (
+                <ul className="hp-log__items">
+                  {e.items.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="hp-log__peek">{e.items[0]}</p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {!all && CHANGELOG.length > shown.length && (
+        <Button variant="ghost" size="sm" className="hp-log__more" onClick={() => setAll(true)}>
+          Усі версії (ще {CHANGELOG.length - shown.length})
         </Button>
-      </div>
-    </div>
+      )}
+    </section>
   );
 }
 
-/** Налаштування → «Дані»: вимикач і всі зміни. */
+/** Налаштування → «Дані»: вимикач показу після оновлення (самі зміни — на «Головній»). */
 export function WhatsNewSection() {
   const { on } = useWhatsNew();
-  const [all, setAll] = useState(false);
   return (
     <>
       <Header title="Що нового" />
-      <div className="hp-set__fields">
-        <SwitchRow
-          label="Показувати після оновлення"
-          hint="Картка у вікні по іконці й плашка на hikka.io — один раз на оновлення"
-          checked={on}
-          onChange={(v) => void whatsNewOnItem.setValue(v)}
-        />
-        <ChangeList entries={all ? CHANGELOG : CHANGELOG.slice(0, 1)} />
-        {CHANGELOG.length > 1 && (
-          <div className="hp-set__actions">
-            <Button variant="ghost" size="sm" onClick={() => setAll((x) => !x)}>
-              {all ? 'Лише остання версія' : 'Усі версії'}
-            </Button>
-          </div>
-        )}
-      </div>
+      <SwitchRow
+        label="Показувати після оновлення"
+        hint="Позначка «Нове» на головній налаштувань і плашка на hikka.io — один раз на оновлення"
+        checked={on}
+        onChange={(x) => void whatsNewOnItem.setValue(x)}
+      />
     </>
   );
 }

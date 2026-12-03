@@ -1,6 +1,6 @@
 /**
  * Вікно налаштувань Hikka Plus: по іконці розширення (popup) і окремою вкладкою (options).
- * Розділи: Джерела, Hikka (вхід і синхронізація), Читалка, Плеєр, Дані. Компоненти — ті самі, що на сайті (ui/kit).
+ * Розділи: Головна, Джерела, Hikka (вхід і синхронізація), Читалка, Плеєр, Дані. Компоненти — ті самі, що на сайті (ui/kit).
  */
 import { browser } from '#imports';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -28,18 +28,19 @@ import { autoSyncItem } from '../features/hikka-sync';
 import { DEFAULT_WIDE_ANIM, NEXT_COUNTDOWN, useWatchPrefs } from '../watch/watch-store';
 import { useCardsPrefs } from '../cards/prefs';
 import { AmbientFields, MenuOpacityField } from '../watch/ambient-fields';
-import { DubFields, DubPopupNews } from '../watch/dub-settings';
-import { ChapFields, ChapPopupNews } from '../features/chapter-settings';
+import { DubFields } from '../watch/dub-settings';
+import { ChapFields } from '../features/chapter-settings';
 import { DeviceLights } from '../lights/settings';
 import { CustomSources, TemplateFields, useCustom } from './custom-settings';
-import { WhatsNewCard, WhatsNewSection } from '../ui/whats-new';
-import { WipeCard } from '../ui/data-wipe';
+import { WhatsNewSection } from '../ui/whats-new';
+import { HomeSection } from './home';
 import { LINK_SOURCES } from '../sources/links';
 import { SOURCES } from '../sources/registry';
 import {
   IconBook,
   IconData,
   IconExternal,
+  IconHome,
   IconLayers,
   IconLeft,
   IconPlay,
@@ -48,6 +49,7 @@ import {
   IconUser,
 } from '../ui/icons';
 import { Button, Header, Slider, Switch, SwitchRow, Tabs } from '../ui/kit';
+import { useItem } from './use-item';
 import { PANEL_ID, SideNav, tabId, type NavItem } from './nav';
 import { dataStats, exportData, importData, resetAll, resetBindings, resetProgress, type DataStats } from './data';
 
@@ -55,9 +57,10 @@ export type SettingsMode = 'popup' | 'page';
 
 /** Репозиторій розширення: посилання, версія й розробник у вікні налаштувань. */
 const REPO_URL = 'https://github.com/M0npet/hikka-plus';
-type Section = 'sources' | 'hikka' | 'reader' | 'player' | 'data';
+type Section = 'home' | 'sources' | 'hikka' | 'reader' | 'player' | 'data';
 
 const SECTIONS: NavItem<Section>[] = [
+  { id: 'home', label: 'Головна', Icon: IconHome },
   { id: 'sources', label: 'Джерела', Icon: IconLayers },
   { id: 'hikka', label: 'Hikka', Icon: IconUser },
   { id: 'reader', label: 'Читалка', Icon: IconBook },
@@ -68,7 +71,7 @@ const SECTIONS: NavItem<Section>[] = [
 /** Розділ з адреси: `options.html#player` відкривають фон, hikka.io і popup. */
 const sectionFromHash = (): Section => {
   const h = location.hash.slice(1);
-  return SECTIONS.find((s) => s.id === h)?.id ?? 'sources';
+  return SECTIONS.find((s) => s.id === h)?.id ?? 'home';
 };
 
 function useSection(): [Section, (s: Section) => void] {
@@ -84,15 +87,6 @@ function useSection(): [Section, (s: Section) => void] {
     history.replaceState(null, '', `#${s}`);
   };
   return [section, go];
-}
-
-function useItem<T>(item: { getValue(): Promise<T>; watch(cb: (v: T) => void): () => void }, fallback: T): T {
-  const [v, setV] = useState<T>(fallback);
-  useEffect(() => {
-    void item.getValue().then(setV);
-    return item.watch(setV);
-  }, [item]);
-  return v;
 }
 
 function Footer({ version }: { version: string }) {
@@ -149,11 +143,8 @@ export function SettingsApp({ mode }: { mode: SettingsMode }) {
             </Button>
           </div>
         )}
-        {popup && <WipeCard />}
-        {popup && <WhatsNewCard />}
-        {popup && <DubPopupNews />}
-        {popup && <ChapPopupNews />}
         <div className="hp-set__body" role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(section)}>
+          {section === 'home' && <HomeSection />}
           {section === 'sources' && <SourcesSection mode={mode} />}
           {section === 'hikka' && <HikkaSection mode={mode} />}
           {section === 'reader' && <ReaderSection mode={mode} />}

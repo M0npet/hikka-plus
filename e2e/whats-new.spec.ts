@@ -47,15 +47,38 @@ test('hikka.io: плашка «оновлено до 0.7.1» і «×» — бі�
   await page.close();
 });
 
-test('вікно по іконці: картка «що нового» до «Зрозуміло»', async () => {
+test('вікно по іконці: «Головна» — нові версії розгорнуті з «Нове» до «Зрозуміло»', async () => {
   const id = new URL(sw.url()).host;
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${id}/popup.html`);
   const card = popup.locator('.hp-news-card');
   await expect(card).toContainText('Оновлено до 0.7.1');
-  await expect(card).toContainText('Свій плеєр');
+  const v071 = popup.locator('.hp-log__ver', { has: popup.locator('.hp-log__num', { hasText: /^0\.7\.1$/ }) });
+  await expect(v071).toHaveAttribute('data-new', 'true');
+  // 0.7.0 вийшла без «Що нового» (SILENT) — її зміни теж нові.
+  const v070 = popup.locator('.hp-log__ver', { has: popup.locator('.hp-log__num', { hasText: /^0\.7\.0$/ }) });
+  await expect(v070).toHaveAttribute('data-new', 'true');
+  await expect(v070).toContainText('Свій плеєр');
+  await expect(popup.locator('.hp-log__ver[data-new]')).toHaveCount(2);
   await card.getByRole('button', { name: 'Зрозуміло' }).click();
   await expect(card).toHaveCount(0);
+  await expect(popup.locator('.hp-log__ver[data-new]')).toHaveCount(0);
   await expect.poll(state).toMatchObject({ seen: true });
   await popup.close();
+});
+
+test('«Головна»: старші версії одним рядком, клік розгортає, «Усі версії» показує решту', async () => {
+  const id = new URL(sw.url()).host;
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${id}/options.html`);
+  const vers = p.locator('.hp-log__ver');
+  await expect(vers).toHaveCount(4);
+  await expect(vers.first()).toHaveAttribute('data-open', 'true');
+  const second = vers.nth(1);
+  await expect(second.locator('.hp-log__items')).toHaveCount(0);
+  await second.locator('.hp-log__head').click();
+  await expect(second.locator('.hp-log__items li').first()).toBeVisible();
+  await p.getByRole('button', { name: /^Усі версії/ }).click();
+  await expect(p.locator('.hp-log__num', { hasText: /^0\.6\.1$/ })).toBeVisible();
+  await p.close();
 });

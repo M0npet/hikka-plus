@@ -100,10 +100,10 @@ export default defineBackground(() => {
       (check === 'hp-dubs' ? checkDubs(true) : checkChaps(true)).then(sendResponse);
       return true;
     }
-    // Плашка «Що нового» на hikka.io → «Усі зміни»: сторінка налаштувань (content script сам її не відкриє).
+    // Плашка «Що нового» на hikka.io → «Усі зміни»: «Головна» налаштувань (content script сам її не відкриє).
     if ((raw as { type?: string })?.type === 'hp-whats-new') {
       if (sender.id === browser.runtime.id)
-        void browser.tabs.create({ url: browser.runtime.getURL('/options.html#data') });
+        void browser.tabs.create({ url: browser.runtime.getURL('/options.html#home') });
       return;
     }
     const msg = raw as FetchRequest | HikkaRequest | LightsMsg | VocRequest;

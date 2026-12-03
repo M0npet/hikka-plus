@@ -315,3 +315,184 @@
 .hp-dub[data-new] {
   border-color: color-mix(in oklab, var(--hp-primary-fg) 50%, transparent);
 }
+
+/* Група рядків-перемикачів однією карткою (головні вимикачі на «Головній»). */
+.hp-set__group {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 14px;
+  border: 1px solid var(--hp-border);
+  border-radius: var(--hp-r-lg);
+  background: var(--hp-surface);
+}
+.hp-set__group > .hp-setrow {
+  padding: 10px 0;
+}
+.hp-set__group > .hp-setrow + .hp-setrow {
+  border-top: 1px solid var(--hp-border);
+}
+
+/* ---------- «Що нового» стрічкою версій (ui/whats-new.tsx → WhatsNewLog) ---------- */
+.hp-log-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hp-log__update {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--hp-tint-border);
+  border-radius: var(--hp-r-lg);
+  background: var(--hp-tint-bg);
+}
+.hp-log {
+  --hp-log-x: 7px;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Вісь часу: тонка лінія через вузли версій. */
+.hp-log::before {
+  content: '';
+  position: absolute;
+  left: var(--hp-log-x);
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--hp-border);
+}
+.hp-log__ver {
+  position: relative;
+  padding: 0 0 16px 28px;
+}
+.hp-log__ver:last-child {
+  padding-bottom: 0;
+}
+.hp-log__ver::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--hp-log-x) - 4px);
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border: 2px solid var(--hp-muted-fg);
+  border-radius: 50%;
+  background: var(--hp-bg);
+}
+.hp-log__ver[data-open]::before {
+  border-color: var(--hp-primary-fg);
+}
+/* Остання версія — головний вузол: суцільний, з ореолом. */
+.hp-log__ver:first-child::before {
+  left: calc(var(--hp-log-x) - 6px);
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border: 0;
+  background: var(--hp-primary-fg);
+  box-shadow: 0 0 0 4px var(--hp-tint-bg);
+}
+.hp-log__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hp-log__head:focus-visible {
+  outline: 2px solid var(--hp-ring);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.hp-log__num {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.hp-log__ver:first-child .hp-log__num {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.hp-log__date {
+  color: var(--hp-muted-fg);
+  font-size: 12px;
+}
+.hp-log__new {
+  align-self: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--hp-primary);
+  color: var(--hp-primary-fg);
+  font-size: 11px;
+  font-weight: 600;
+}
+.hp-log__chev {
+  align-self: center;
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  color: var(--hp-muted-fg);
+  transition: transform 0.2s;
+}
+.hp-log__ver[data-open] .hp-log__chev {
+  transform: rotate(180deg);
+}
+.hp-log__items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hp-log__items li {
+  position: relative;
+  padding-left: 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.hp-log__items li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--hp-primary-fg);
+}
+.hp-log__peek {
+  margin: 3px 0 0;
+  overflow: hidden;
+  color: var(--hp-muted-fg);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hp-log__more {
+  align-self: flex-start;
+  margin-left: 20px;
+}
+@media (hover: hover) {
+  .hp-log__head:hover .hp-log__num {
+    color: var(--hp-primary-fg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-log__chev,
+  .hp-nav__item {
+    transition: none;
+  }
+}
