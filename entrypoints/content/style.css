@@ -3071,145 +3071,86 @@ button.hp-watch__pl {
   transform: translateY(60px);
 }
 
-/* ---------- «Українською» (VOC-ALL, src/voc/voc-block.tsx): смужка, клік — список ---------- */
+/* ---------- «Українською» (VOC-ALL, src/voc/voc-block.tsx): як «Посилання» Hikka ---------- */
 
-.hp-voc {
-  border: 1px solid var(--hp-border);
-  border-radius: var(--hp-r-lg);
-  background: var(--hp-surface);
-  overflow: hidden;
-}
-.hp-voc__bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 12px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.hp-voc__bar:focus-visible {
-  outline: 2px solid var(--hp-ring);
-  outline-offset: -2px;
-  border-radius: var(--hp-r-lg);
-}
-.hp-voc__title {
-  flex: none;
-  font-weight: 700;
-}
-.hp-voc__sum {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  color: var(--hp-muted-fg);
-}
-.hp-voc__chev {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--hp-muted-fg);
-  transition: transform 0.2s ease;
-}
-.hp-voc--open .hp-voc__chev {
-  transform: rotate(180deg);
-}
-/* Розкриття — висота 0fr → 1fr, без замірів. */
-.hp-voc__drop {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.22s ease;
-}
-.hp-voc--open .hp-voc__drop {
-  grid-template-rows: 1fr;
-}
-.hp-voc__inner {
-  min-height: 0;
-  overflow: hidden;
+.hp-voc__card {
+  gap: 4px;
 }
 .hp-voc__list {
   display: flex;
   flex-direction: column;
-  max-height: 360px;
-  margin: 0;
-  padding: 4px 0;
-  list-style: none;
-  overflow-y: auto;
-  border-top: 1px solid var(--hp-border);
-  scrollbar-width: thin;
+  gap: 4px;
 }
 .hp-voc__row {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 7px 12px;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: var(--hp-r-lg);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s;
 }
-.hp-voc__logos {
+.hp-voc__row:focus-visible,
+.hp-voc__more:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--hp-ring) 50%, transparent);
+}
+.hp-voc__logo {
   display: flex;
   flex: none;
-}
-.hp-voc__logos > * {
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  box-shadow: 0 0 0 2px var(--hp-card);
-  background: var(--hp-muted);
-  object-fit: cover;
-}
-.hp-voc__logos > * + * {
-  margin-left: -8px;
-}
-.hp-voc__row .hp-voc__logos {
-  margin-top: 1px;
-}
-.hp-voc__initial {
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 700;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border: 1px solid var(--hp-border);
+  border-radius: var(--hp-r-md);
+  background: color-mix(in oklab, var(--hp-secondary) 40%, transparent);
+  font-size: 15px;
+  font-weight: 600;
   color: var(--hp-muted-fg);
 }
-.hp-voc__body {
+.hp-voc__logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hp-voc__text {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.hp-voc__top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   min-width: 0;
 }
 .hp-voc__name {
-  flex: 1;
-  min-width: 0;
+  overflow: hidden;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
-  color: inherit;
-  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hp-voc__sub {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--hp-muted-fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .hp-voc__status {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--hp-muted-fg);
+  font-weight: 500;
 }
 .hp-voc__status::before {
   content: '';
+  display: inline-block;
   width: 6px;
   height: 6px;
+  margin-right: 5px;
   border-radius: 999px;
   background: currentColor;
+  vertical-align: 1px;
 }
 .hp-voc__status--progress {
   color: var(--hp-primary-fg);
@@ -3217,62 +3158,62 @@ button.hp-watch__pl {
 .hp-voc__status--done {
   color: oklch(72% 0.15 150);
 }
-.hp-voc__status--dropped {
-  opacity: 0.7;
-}
-.hp-voc__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  font-size: 12px;
-  line-height: 18px;
+.hp-voc__ext {
+  flex: none;
+  width: 16px;
+  height: 16px;
   color: var(--hp-muted-fg);
+  opacity: 0;
+  transition: opacity 0.15s;
 }
-.hp-voc__meta > span:first-child:not(.hp-voc__place) {
-  margin-right: 2px;
-}
-.hp-voc__place {
+.hp-voc__more {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 0 6px;
-  border-radius: var(--hp-r-sm);
-  background: var(--hp-muted);
-  color: var(--hp-secondary-fg);
-  text-decoration: none;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--hp-r-md);
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--hp-muted-fg);
+  cursor: pointer;
 }
-.hp-voc__place svg,
-.hp-voc__src svg {
-  width: 11px;
-  height: 11px;
+.hp-voc__more .hp-icon {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s;
+}
+.hp-voc__chev--up {
+  transform: rotate(180deg);
 }
 .hp-voc__src {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  margin: 0;
-  padding: 8px 12px 10px;
-  border-top: 1px solid var(--hp-border);
-  font-size: 12px;
-  color: var(--hp-muted-fg);
-}
-.hp-voc__src a {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  color: inherit;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--hp-muted-fg);
+  text-decoration: none;
+}
+.hp-voc__src svg {
+  width: 14px;
+  height: 14px;
 }
 @media (hover: hover) {
-  .hp-voc__bar:hover {
+  .hp-voc__row:hover,
+  .hp-voc__more:hover {
     background: var(--hp-ghost-hover);
   }
-  .hp-voc__name:hover,
-  .hp-voc__src a:hover {
-    text-decoration: underline;
+  .hp-voc__row:hover .hp-voc__ext {
+    opacity: 1;
   }
-  .hp-voc__place--link:hover {
-    background: var(--hp-accent);
+  .hp-voc__more:hover,
+  .hp-voc__src:hover {
+    color: var(--hp-fg);
   }
 }
