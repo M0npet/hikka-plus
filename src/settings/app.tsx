@@ -36,8 +36,19 @@ import { WhatsNewCard, WhatsNewSection } from '../ui/whats-new';
 import { WipeCard } from '../ui/data-wipe';
 import { LINK_SOURCES } from '../sources/links';
 import { SOURCES } from '../sources/registry';
-import { IconExternal, IconLeft, IconReset, IconRight } from '../ui/icons';
+import {
+  IconBook,
+  IconData,
+  IconExternal,
+  IconLayers,
+  IconLeft,
+  IconPlay,
+  IconReset,
+  IconRight,
+  IconUser,
+} from '../ui/icons';
 import { Button, Header, Slider, Switch, SwitchRow, Tabs } from '../ui/kit';
+import { PANEL_ID, SideNav, tabId, type NavItem } from './nav';
 import { dataStats, exportData, importData, resetAll, resetBindings, resetProgress, type DataStats } from './data';
 
 export type SettingsMode = 'popup' | 'page';
@@ -46,13 +57,34 @@ export type SettingsMode = 'popup' | 'page';
 const REPO_URL = 'https://github.com/M0npet/hikka-plus';
 type Section = 'sources' | 'hikka' | 'reader' | 'player' | 'data';
 
-const SECTIONS: [Section, string][] = [
-  ['sources', 'Джерела'],
-  ['hikka', 'Hikka'],
-  ['reader', 'Читалка'],
-  ['player', 'Плеєр'],
-  ['data', 'Дані'],
+const SECTIONS: NavItem<Section>[] = [
+  { id: 'sources', label: 'Джерела', Icon: IconLayers },
+  { id: 'hikka', label: 'Hikka', Icon: IconUser },
+  { id: 'reader', label: 'Читалка', Icon: IconBook },
+  { id: 'player', label: 'Плеєр', Icon: IconPlay },
+  { id: 'data', label: 'Дані', Icon: IconData },
 ];
+
+/** Розділ з адреси: `options.html#player` відкривають фон, hikka.io і popup. */
+const sectionFromHash = (): Section => {
+  const h = location.hash.slice(1);
+  return SECTIONS.find((s) => s.id === h)?.id ?? 'sources';
+};
+
+function useSection(): [Section, (s: Section) => void] {
+  const [section, setSection] = useState(sectionFromHash);
+  useEffect(() => {
+    const on = () => setSection(sectionFromHash());
+    addEventListener('hashchange', on);
+    return () => removeEventListener('hashchange', on);
+  }, []);
+  const go = (s: Section) => {
+    setSection(s);
+    // replaceState — щоб «Назад» у вкладці не гортав розділи, а F5 лишав той самий розділ.
+    history.replaceState(null, '', `#${s}`);
+  };
+  return [section, go];
+}
 
 function useItem<T>(item: { getValue(): Promise<T>; watch(cb: (v: T) => void): () => void }, fallback: T): T {
   const [v, setV] = useState<T>(fallback);
@@ -63,55 +95,73 @@ function useItem<T>(item: { getValue(): Promise<T>; watch(cb: (v: T) => void): (
   return v;
 }
 
+function Footer({ version }: { version: string }) {
+  return (
+    <p className="hp-xs hp-muted hp-set__foot">
+      Hikka Plus v{version} · розробник M0npet ·{' '}
+      <a className="hp-link" href={REPO_URL} target="_blank" rel="noreferrer noopener">
+        GitHub
+      </a>{' '}
+      ·{' '}
+      <a className="hp-link" href={`${REPO_URL}/blob/main/PRIVACY.md`} target="_blank" rel="noreferrer noopener">
+        Політика приватності
+      </a>
+      <br />
+      Неофіційне розширення для hikka.io. Не пов'язане з командою Hikka.
+    </p>
+  );
+}
+
 export function SettingsApp({ mode }: { mode: SettingsMode }) {
-  const initial = (location.hash.slice(1) as Section) || 'sources';
-  const [section, setSection] = useState<Section>(SECTIONS.some(([s]) => s === initial) ? initial : 'sources');
+  const [section, setSection] = useSection();
   const version = browser.runtime.getManifest().version;
+  const popup = mode === 'popup';
+  const brand = (
+    <div className="hp-set__brand">
+      Hikka Plus <span className="hp-xs hp-muted">v{version}</span>
+    </div>
+  );
 
   return (
     <div className={`hp-set hp-set--${mode}`}>
-      <div className="hp-set__top">
-        <div className="hp-set__brand">
-          Hikka Plus <span className="hp-xs hp-muted">v{version}</span>
-        </div>
-        {mode === 'popup' && (
-          <Button
-            variant="ghost"
-            size="sm"
-            title="Відкрити налаштування в окремій вкладці"
-            onClick={() => {
-              void browser.runtime.openOptionsPage();
-              window.close();
-            }}
-          >
-            <IconExternal />У вкладці
-          </Button>
+      <SideNav
+        items={SECTIONS}
+        value={section}
+        onChange={setSection}
+        compact={popup}
+        head={popup ? null : brand}
+        foot={popup ? null : <Footer version={version} />}
+      />
+      <main className="hp-set__main">
+        {popup && (
+          <div className="hp-set__top">
+            {brand}
+            <Button
+              variant="ghost"
+              size="sm"
+              title="Відкрити налаштування в окремій вкладці"
+              onClick={() => {
+                void browser.tabs.create({ url: `${browser.runtime.getURL('/options.html')}#${section}` });
+                window.close();
+              }}
+            >
+              <IconExternal />У вкладці
+            </Button>
+          </div>
         )}
-      </div>
-      {mode === 'popup' && <WipeCard />}
-      {mode === 'popup' && <WhatsNewCard />}
-      {mode === 'popup' && <DubPopupNews />}
-      {mode === 'popup' && <ChapPopupNews />}
-      <Tabs value={section} options={SECTIONS} onChange={setSection} label="Розділ налаштувань" />
-      <div className="hp-set__body">
-        {section === 'sources' && <SourcesSection mode={mode} />}
-        {section === 'hikka' && <HikkaSection mode={mode} />}
-        {section === 'reader' && <ReaderSection mode={mode} />}
-        {section === 'player' && <PlayerFields mode={mode} />}
-        {section === 'data' && <DataSection mode={mode} />}
-      </div>
-      <p className="hp-xs hp-muted hp-set__foot">
-        Hikka Plus v{version} · розробник M0npet ·{' '}
-        <a className="hp-link" href={REPO_URL} target="_blank" rel="noreferrer noopener">
-          GitHub
-        </a>{' '}
-        ·{' '}
-        <a className="hp-link" href={`${REPO_URL}/blob/main/PRIVACY.md`} target="_blank" rel="noreferrer noopener">
-          Політика приватності
-        </a>
-        <br />
-        Неофіційне розширення для hikka.io. Не пов'язане з командою Hikka.
-      </p>
+        {popup && <WipeCard />}
+        {popup && <WhatsNewCard />}
+        {popup && <DubPopupNews />}
+        {popup && <ChapPopupNews />}
+        <div className="hp-set__body" role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(section)}>
+          {section === 'sources' && <SourcesSection mode={mode} />}
+          {section === 'hikka' && <HikkaSection mode={mode} />}
+          {section === 'reader' && <ReaderSection mode={mode} />}
+          {section === 'player' && <PlayerFields mode={mode} />}
+          {section === 'data' && <DataSection mode={mode} />}
+        </div>
+        <Footer version={version} />
+      </main>
     </div>
   );
 }

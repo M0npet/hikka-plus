@@ -1,22 +1,37 @@
 /* Вікно налаштувань (popup і вкладка). Базові стилі й змінні — з content/style.css (той самий Shadow DOM). */
 .hp-set {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px;
+  display: grid;
   background: var(--hp-bg);
   color: var(--hp-fg);
 }
-.hp-set--popup {
-  width: 380px;
-  max-height: 590px;
-  overflow-y: auto;
+.hp-set__main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
+/* Popup: колонка іконок ліворуч, праворуч — розділ зі своєю прокруткою (меню завжди на місці). */
+.hp-set--popup {
+  grid-template-columns: 52px minmax(0, 1fr);
+  width: 400px;
+  height: 600px;
+  overflow: hidden;
+}
+.hp-set--popup .hp-set__main {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px 14px;
+}
+/* Вкладка: бічне меню з назвами, розділ — колонкою до 680 px. */
 .hp-set--page {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 32px 16px;
+  grid-template-columns: 216px minmax(0, 680px);
+  justify-content: center;
+  column-gap: 48px;
   min-height: 100vh;
+  padding: 0 24px;
+}
+.hp-set--page .hp-set__main {
+  padding: 40px 0 64px;
 }
 .hp-set__top {
   display: flex;
@@ -28,16 +43,135 @@
   font-weight: 700;
   font-size: 17px;
 }
-.hp-set .hp-tabs {
-  width: 100%;
-}
-.hp-set .hp-tabs__item {
-  flex: 1;
-}
 .hp-set__body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* ---------- Бічне меню (nav.tsx) ---------- */
+.hp-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.hp-nav__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hp-nav__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--hp-r-md);
+  background: none;
+  color: var(--hp-muted-fg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.hp-nav__item .hp-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.hp-nav__item[aria-selected='true'] {
+  background: var(--hp-tint-bg);
+  color: var(--hp-primary-fg);
+}
+/* Риска обраного розділу — на краю меню, як закладка. */
+.hp-nav__item[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--hp-primary-fg);
+}
+.hp-nav__item:focus-visible {
+  outline: 2px solid var(--hp-ring);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .hp-nav__item:not([aria-selected='true']):hover {
+    background: var(--hp-muted);
+    color: var(--hp-fg);
+  }
+}
+.hp-set--popup .hp-nav {
+  align-items: center;
+  padding: 12px 0;
+  border-right: 1px solid var(--hp-border);
+  background: var(--hp-card);
+}
+.hp-set--popup .hp-nav__item {
+  justify-content: center;
+  width: 38px;
+  padding: 0;
+}
+.hp-set--popup .hp-nav__label {
+  display: none;
+}
+.hp-set--page .hp-nav {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 40px 0 24px 8px;
+}
+.hp-set--page .hp-nav .hp-set__brand {
+  padding: 0 12px;
+}
+.hp-set--page .hp-nav .hp-set__foot {
+  margin-top: auto;
+  padding: 0 12px;
+  text-align: left;
+}
+/* У вкладці підвал — унизу меню; у розділі — лише на вузькому екрані. */
+.hp-set--page .hp-set__main > .hp-set__foot {
+  display: none;
+}
+/* Вузьке вікно (телефон, вузька вкладка): меню — колонкою іконок, як у popup. */
+@media (max-width: 760px) {
+  .hp-set--page {
+    grid-template-columns: 52px minmax(0, 1fr);
+    column-gap: 16px;
+    padding: 0 16px 0 0;
+  }
+  .hp-set--page .hp-nav {
+    align-items: center;
+    padding: 16px 0;
+    border-right: 1px solid var(--hp-border);
+    background: var(--hp-card);
+  }
+  .hp-set--page .hp-nav__item {
+    justify-content: center;
+    width: 38px;
+    padding: 0;
+  }
+  .hp-set--page .hp-nav__label,
+  .hp-set--page .hp-nav .hp-set__brand,
+  .hp-set--page .hp-nav .hp-set__foot {
+    display: none;
+  }
+  .hp-set--page .hp-set__main {
+    padding-top: 20px;
+  }
+  .hp-set--page .hp-set__main > .hp-set__foot {
+    display: block;
+  }
 }
 .hp-set__hint {
   margin: -4px 0 0;

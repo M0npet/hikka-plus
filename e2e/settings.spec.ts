@@ -83,3 +83,18 @@ test('перемикач у розділі пишеться у сховище', 
     .toBe(false);
   await p.close();
 });
+
+test('бічне меню: адреса міняється, стрілки гортають розділи', async () => {
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${id}/options.html#hikka`);
+  await p.getByRole('tab', { name: 'Дані', exact: true }).click();
+  await expect(p).toHaveURL(/#data$/);
+  await expect(p.getByText('Резервна копія').first()).toBeVisible();
+  await p.keyboard.press('ArrowUp');
+  await expect(p.getByRole('tab', { name: 'Плеєр', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(p.getByRole('tab', { name: 'Плеєр', exact: true })).toBeFocused();
+  await expect(p).toHaveURL(/#player$/);
+  await p.reload();
+  await expect(p.getByText('Показувати плеєр').first()).toBeVisible();
+  await p.close();
+});
