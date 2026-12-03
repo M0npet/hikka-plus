@@ -116,10 +116,7 @@ export function Reader() {
   const isNovel = format === 'novel';
   const paged = !isNovel && (format === 'manga' ? settings.manga.modeManga : settings.manga.modeWebtoon) === 'paged';
   useRestoreScroll({ load, paged, scrollRef, restoreRef, restorePageRef, programmaticTop });
-  const { zoom, holdRef, resetZoom, zoomStep, touch, drag } = usePinchZoom(scrollRef, {
-    pinch: !paged && !isNovel,
-    wheel: !isNovel,
-  });
+  const { zoom, holdRef, resetZoom, zoomStep, touch, drag } = usePinchZoom(scrollRef, !isNovel);
   const feed = !paged && !isNovel && settings.manga.endless;
   const curSeg = feed ? segs.find((x) => x.chapter.id === chapter?.id) : undefined;
   const pageCount = curSeg
@@ -322,7 +319,7 @@ export function Reader() {
         ref={setScroll}
         className={[
           'hp-reader__scroll',
-          !paged && !isNovel && 'hp-reader__scroll--touch',
+          !isNovel && 'hp-reader__scroll--touch',
           zoom > 1 && 'hp-reader__scroll--zoomed',
           zoom > 1 && !isNovel && 'hp-reader__scroll--grab',
         ]
@@ -337,7 +334,9 @@ export function Reader() {
           drag.onPointerDown(e);
         }}
         onClick={(e) => {
-          if (paged || (e.target as HTMLElement).closest('a,button,input')) return;
+          if ((e.target as HTMLElement).closest('a,button,input')) return;
+          // Посторінково зони гортання — у PagedView; тут лише збільшена сторінка (подвійний тап — 1×).
+          if (paged && zoom <= 1) return;
           if (panel !== 'none') return setPanel('none');
           // Дотик під час автопрокрутки — пауза.
           if (auto === 'run') {
@@ -349,7 +348,7 @@ export function Reader() {
           const el = e.currentTarget;
           if (!isNovel) {
             const now = Date.now();
-            // Збільшено щипком: подвійний тап — скинути масштаб, зони не працюють.
+            // Збільшено: подвійний тап — скинути масштаб, зони не працюють (щоб, роздивляючись, не гортати).
             if (zoom > 1) {
               if (ptrType.current === 'touch' && now - lastTapRef.current < 320) {
                 resetZoom();

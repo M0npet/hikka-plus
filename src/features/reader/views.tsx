@@ -226,6 +226,8 @@ export function PagedView({
   }, [content, page, s.quality]);
 
   const zone = (e: MouseEvent<HTMLElement>, el: HTMLElement) => {
+    // Збільшену сторінку роздивляються й тягнуть — кліки й тапи не гортають (подвійний тап — 1× у reader.tsx).
+    if (zoom > 1) return;
     // Лише видима частина (сторінка може бути вищою за екран).
     const r = el.getBoundingClientRect();
     const top = Math.max(r.top, 0);
@@ -244,7 +246,7 @@ export function PagedView({
     const st = swipe.current;
     const t = e.changedTouches[0];
     swipe.current = null;
-    if (!st || !t || e.touches.length) return;
+    if (!st || !t || e.touches.length || zoom > 1) return;
     const dx = t.clientX - st.x;
     const dy = t.clientY - st.y;
     if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx) * 0.6 || Date.now() - st.t > 800) return;
@@ -279,6 +281,8 @@ export function PagedView({
           onClick={
             s.clickArea === 'image'
               ? (e) => {
+                  // Збільшено — клік іде далі, до подвійного тапу в reader.tsx.
+                  if (zoom > 1) return;
                   e.stopPropagation();
                   zone(e, e.currentTarget);
                 }

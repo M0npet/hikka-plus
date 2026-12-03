@@ -1,4 +1,4 @@
-/** Масштаб манґи/манхви: щипок у стрічці, Ctrl + колесо (і щипок тачпада) у стрічці й посторінково. */
+/** Масштаб манґи/манхви у стрічці й посторінково: щипок, Ctrl + колесо (і щипок тачпада), клавіші, перетягування. */
 import {
   useCallback,
   useEffect,
@@ -33,16 +33,12 @@ const touchDist = (e: TouchEvent) => {
 /** Що лишається під курсором: точка всередині картинки (частка ширини/висоти) і де курсор на екрані. */
 type Anchor = { el: Element; fx: number; fy: number; x: number; y: number };
 
-/** pinch — щипок двома пальцями (стрічка; посторінково масштабує сам браузер). wheel — Ctrl + колесо, клавіші,
- *  перетягування мишею (манґа/манхва). holdRef — палець на екрані (автопрокрутка тоді на паузі). */
-export function usePinchZoom(
-  scrollRef: RefObject<HTMLDivElement | null>,
-  { pinch, wheel }: { pinch: boolean; wheel: boolean },
-) {
+/** enabled — манґа/манхва (не ранобе). holdRef — палець на екрані (автопрокрутка тоді на паузі). */
+export function usePinchZoom(scrollRef: RefObject<HTMLDivElement | null>, enabled: boolean) {
   const [zoom, setZoom] = useState(1);
   const zoomRef = useRef(1);
   const holdRef = useRef(false);
-  const pinchRef = useRef<{ d0: number; z0: number; cx: number; cy: number; sl: number; st: number } | null>(null);
+  const pinchRef = useRef<{ d0: number; z0: number } | null>(null);
   const anchorRef = useRef<Anchor | null>(null);
   const dragRef = useRef<{ x: number; y: number; sl: number; st: number; moved: boolean; id: number } | null>(null);
   const draggedRef = useRef(false);
@@ -63,13 +59,7 @@ export function usePinchZoom(
       const r = a.el.getBoundingClientRect();
       el.scrollLeft += r.left + a.fx * r.width - a.x;
       el.scrollTop += r.top + a.fy * r.height - a.y;
-      return;
     }
-    const p = pinchRef.current;
-    if (!p) return;
-    const k = zoom / p.z0;
-    el.scrollLeft = (p.sl + p.cx) * k - p.cx;
-    el.scrollTop = (p.st + p.cy) * k - p.cy;
   }, [zoom, scrollRef]);
 
   /** Змінити масштаб, тримаючи на місці точку (x, y) екрана — над картинкою, якщо вона там є. */
@@ -95,7 +85,6 @@ export function usePinchZoom(
           };
         }
       }
-      pinchRef.current = null;
       apply(next);
     },
     [scrollRef, apply],
@@ -105,7 +94,7 @@ export function usePinchZoom(
   // масштабуватиме всю сторінку hikka.io.
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el || !wheel) return;
+    if (!el || !enabled) return;
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
@@ -114,7 +103,7 @@ export function usePinchZoom(
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [scrollRef, wheel, zoomAt]);
+  }, [scrollRef, enabled, zoomAt]);
 
   /** Клавіші «+» / «−»: відносно центру екрана. */
   const zoomStep = useCallback(
@@ -126,28 +115,19 @@ export function usePinchZoom(
     [scrollRef, zoomAt],
   );
 
+  // Щипок — свій і в стрічці, і посторінково: інакше браузер збільшує весь hikka.io разом із панелями читалки.
+  // Точку між пальцями тримаємо на місці тим самим якорем, що й для колеса; тягнути збільшене — одним пальцем
+  // (звичайна прокрутка контейнера).
   const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     holdRef.current = true;
-    if (e.touches.length === 2 && pinch) {
-      const el = e.currentTarget;
-      const box = el.getBoundingClientRect();
-      const [a, b] = [e.touches[0]!, e.touches[1]!];
-      anchorRef.current = null;
-      pinchRef.current = {
-        d0: touchDist(e),
-        z0: zoom,
-        cx: (a.clientX + b.clientX) / 2 - box.left,
-        cy: (a.clientY + b.clientY) / 2 - box.top,
-        sl: el.scrollLeft,
-        st: el.scrollTop,
-      };
-    }
+    if (e.touches.length === 2 && enabled) pinchRef.current = { d0: touchDist(e), z0: zoomRef.current };
   };
   const onTouchMove = (e: TouchEvent<HTMLDivElement>) => {
     const p = pinchRef.current;
     if (!p || e.touches.length !== 2) return;
-    const z = Math.max(1, Math.min(MAX_ZOOM, (p.z0 * touchDist(e)) / Math.max(1, p.d0)));
-    if (Math.abs(z - zoom) > 0.01) apply(z);
+    const [a, b] = [e.touches[0]!, e.touches[1]!];
+    const z = (p.z0 * touchDist(e)) / Math.max(1, p.d0);
+    if (Math.abs(z - zoomRef.current) > 0.01) zoomAt(z, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
   };
   const onTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
     if (e.touches.length < 2) pinchRef.current = null;
@@ -157,7 +137,7 @@ export function usePinchZoom(
   // Збільшено — сторінку тягнемо мишею, як у переглядачах картинок.
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     draggedRef.current = false;
-    if (!wheel || zoomRef.current <= 1 || e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (!enabled || zoomRef.current <= 1 || e.pointerType !== 'mouse' || e.button !== 0) return;
     if ((e.target as HTMLElement).closest('a,button,input,select,textarea')) return;
     const el = e.currentTarget;
     dragRef.current = {

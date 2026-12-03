@@ -2,9 +2,11 @@
  * E2E масштабу манґи на комп'ютері (pinch-zoom.ts):
  * посторінково — Ctrl + колесо збільшує сторінку (плашка «N %», сам hikka.io не масштабується), точка під курсором
  * лишається на місці, перетягування мишею зсуває сторінку й не гортає її, «0» — назад до 100 %, Ctrl + колесо вниз — теж;
- * стрічка — Ctrl + колесо збільшує, клавіша «+» / «−», плашка — 100 %.
+ * стрічка — Ctrl + колесо збільшує, клавіша «+» / «−», плашка — 100 %;
+ * телефон, посторінково — свій щипок (сам hikka.io не збільшується), збільшену сторінку свайп не гортає,
+ * подвійний тап — 100 %, після цього свайп знову гортає.
  */
-import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { chromium, expect, test, type BrowserContext, type CDPSession, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { MANGA, installMock } from './mock';
 
@@ -130,4 +132,73 @@ test('стрічка: Ctrl + колесо, «+» / «−», плашка — 100
   await pill().click();
   await expect(scroll()).not.toHaveClass(/hp-reader__scroll--zoomed/);
   await expect.poll(async () => Math.round((await pg.boundingBox())!.width)).toBe(Math.round(w0));
+});
+
+test.describe('телефон', () => {
+  let phone: BrowserContext;
+  test.beforeAll(async () => {
+    phone = await chromium.launchPersistentContext('', {
+      executablePath: process.env.HP_CHROME || undefined,
+      channel: process.env.HP_CHROME ? undefined : 'chromium',
+      headless: true,
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+    });
+    await installMock(phone);
+    if (!phone.serviceWorkers().length) await phone.waitForEvent('serviceworker');
+  });
+  test.afterAll(async () => {
+    await phone?.close();
+  });
+
+  const touch = async (cdp: CDPSession, type: string, pts: { x: number; y: number }[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, id) => ({ ...p, id })) });
+  const pinch = async (cdp: CDPSession, cx: number, cy: number, d0: number, d1: number) => {
+    const pts = (d: number) => [
+      { x: cx - d / 2, y: cy },
+      { x: cx + d / 2, y: cy },
+    ];
+    await touch(cdp, 'touchStart', pts(d0));
+    for (let i = 1; i <= 8; i++) await touch(cdp, 'touchMove', pts(d0 + ((d1 - d0) * i) / 8));
+    await touch(cdp, 'touchEnd', []);
+  };
+  const swipe = async (cdp: CDPSession, x0: number, x1: number, y: number) => {
+    await touch(cdp, 'touchStart', [{ x: x0, y }]);
+    for (let i = 1; i <= 6; i++) await touch(cdp, 'touchMove', [{ x: x0 + ((x1 - x0) * i) / 6, y }]);
+    await touch(cdp, 'touchEnd', []);
+  };
+
+  test('посторінково: щипок збільшує, свайп не гортає, подвійний тап — 100 %', async () => {
+    page = await phone.newPage();
+    await page.goto(`https://hikka.io/manga/${MANGA}`);
+    const btn = page.locator('hikka-plus-read-button .hp-read');
+    await expect(btn).toBeEnabled({ timeout: 20_000 });
+    await btn.tap();
+    const img = reader().locator('.hp-page img');
+    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+    await expect(reader().locator('.hp-pagenum')).toHaveText('1 / 3');
+    const w0 = (await img.boundingBox())!.width;
+    const cdp = await phone.newCDPSession(page);
+    await pinch(cdp, 195, 420, 80, 260);
+    await expect(pill()).toBeVisible();
+    expect((await img.boundingBox())!.width).toBeGreaterThan(w0 * 2);
+    expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(1);
+
+    await page.waitForTimeout(400);
+    await swipe(cdp, 320, 60, 420);
+    await page.waitForTimeout(300);
+    await expect(reader().locator('.hp-pagenum')).toHaveText('1 / 3');
+
+    await page.waitForTimeout(400);
+    await page.touchscreen.tap(195, 420);
+    await page.waitForTimeout(120);
+    await page.touchscreen.tap(195, 420);
+    await expect(pill()).toHaveCount(0);
+
+    await page.waitForTimeout(400);
+    await swipe(cdp, 320, 60, 420);
+    await expect(reader().locator('.hp-pagenum')).toHaveText('2 / 3');
+  });
 });
