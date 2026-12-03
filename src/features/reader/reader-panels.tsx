@@ -93,24 +93,29 @@ export function ZoneOverlay({
   const m = settings.manga;
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number; clip?: [number, number] } | null>(null);
   const first = useRef(true);
+  // Підсвічуємо лише на зміну схеми чи області зон — розмітку беремо ту, що є в цей момент.
+  const domRef = useRef({ root, scroll, paged });
+  domRef.current = { root, scroll, paged };
+  const { tapScheme, clickArea } = m;
   useEffect(() => {
+    const { root, scroll, paged } = domRef.current;
     if (first.current) {
       first.current = false;
       return;
     }
-    if (!root || !scroll || m.tapScheme === 'off') return setBox(null);
+    if (!root || !scroll || tapScheme === 'off') return setBox(null);
     const rr = root.getBoundingClientRect();
     let r: DOMRect;
     let clip: [number, number] | undefined;
     if (paged) {
-      const el = scroll.querySelector<HTMLElement>(m.clickArea === 'image' ? '.hp-page img' : '.hp-page');
+      const el = scroll.querySelector<HTMLElement>(clickArea === 'image' ? '.hp-page img' : '.hp-page');
       if (!el) return;
       const b = el.getBoundingClientRect();
       const top = Math.max(b.top, rr.top);
       r = new DOMRect(b.left, top, b.width, Math.min(b.bottom, rr.bottom) - top);
     } else {
       r = scroll.getBoundingClientRect();
-      if (m.clickArea === 'image') {
+      if (clickArea === 'image') {
         const pg = scroll.querySelector<HTMLElement>('.hp-strip__pg');
         if (pg) {
           const b = pg.getBoundingClientRect();
@@ -121,8 +126,7 @@ export function ZoneOverlay({
     setBox({ x: r.left - rr.left, y: r.top - rr.top, w: r.width, h: r.height, clip });
     const t = window.setTimeout(() => setBox(null), 2200);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m.tapScheme, m.clickArea]);
+  }, [tapScheme, clickArea]);
   if (!box) return null;
   const rtl = paged && m.rtl;
   const cells = [1 / 6, 1 / 2, 5 / 6].flatMap((y) => [1 / 6, 1 / 2, 5 / 6].map((x) => tapZone(m.tapScheme, x, y, rtl)));
