@@ -506,6 +506,12 @@ function PlayerFields({ mode }: { mode: SettingsMode }) {
           onChange={(fillers) => setW({ fillers })}
         />
         <SwitchRow
+          label="Українською"
+          hint="Хто озвучив чи субтитрував аніме, статус і де дивитись — під плеєром, з каталогу VOC-ALL"
+          checked={w.voc !== false}
+          onChange={(voc) => setW({ voc })}
+        />
+        <SwitchRow
           label="Далі з «Дивлюсь»"
           hint="На останній серії без наступного сезону — інший тайтл з вашого списку на Hikka (потрібен вхід на hikka.io)"
           checked={w.upNext !== false}

@@ -10,7 +10,7 @@ PERMISSIONS
 - storage; alarms — every 3 h check for new episodes (api.mikai.me public API) and new chapters (same source request as opening the title) for ≤40 titles the user followed; count on the icon; toggles in settings.
 - optional notifications — only if the user enables them.
 - hikka.io content script; api.hikka.io — title data, public schedule/episodes/franchise; list updates only with the user's OAuth consent.
-- Ukrainian manga/novel sources (allowlist in src/core/hosts.ts), api.mikai.me, animeon.club, api.aniskip.com, animefillerlist.com — requests from background, credentials: 'omit'.
+- Ukrainian manga/novel sources (allowlist in src/core/hosts.ts), api.mikai.me, animeon.club, api.aniskip.com, animefillerlist.com, drbryanman.github.io (VOC-ALL JSON, daily) — requests from background, credentials: 'omit'.
 - Content script in player iframes (ashdi, moonanime, fenixplay) — only in our iframe (name "hikka-plus"), only on request from hikka.io: 32×18 frame colours for the ambient glow; changes only video.currentTime on "Skip". No stream extraction, no UI changes.
 - hikka-bridge.js (web_accessible, hikka.io only) — reads/invalidates Hikka's own React Query cache; no DOM changes.
 - optional http/https host permissions, requested per origin by a click: (a) device lighting (user-entered local TV/WLED/Hue/Razer, + websiteContent); (b) user-defined reading sources — the user enters a site + CSS selectors (data, not code); background fetches only origins from that list that were granted. User-added player URLs: iframes with sandbox (no top navigation, no popups).

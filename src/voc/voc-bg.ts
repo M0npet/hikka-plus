@@ -1,7 +1,8 @@
 /**
  * Фонова частина VOC-ALL (src/voc/voc.ts): файл каталогу (~1 МБ) — раз на добу у сховище, сторінці — лише релізи
  * її тайтлу. Формат файлу (від автора каталогу, перевірено 2026-12-03):
- * `{v, at, teams: {id: [назва, лого]}, anime: {slug: {id, r: [{id, t, n, s, e, es, d, sb, vc, w, site, fex, tor, u}]}}}`.
+ * `{v, at, teams: {id: [назва, лого]}, anime: {slug: {id, r: [{id, t, n, s, e, es, d, sb, vc, w, site, fex, tor, ver, alt, u}]}}}`
+ * (схема — claude/voc-all-hikka-tiny-builder.py у claude.ai-проєкті; основні версії релізу — першими, `alt` — не основна).
  * Дані чужі — беремо лише відомі поля потрібних типів, посилання — лише https.
  */
 import { storage } from '#imports';
@@ -82,13 +83,15 @@ function release(teams: Record<string, unknown> | undefined, r: unknown): VocRel
   const status = str(o.s, 40);
   if (id == null || !status) return null;
   const ts = (Array.isArray(o.t) ? o.t : []).map((t) => team(teams, t)).filter((t): t is VocTeam => !!t);
-  // Без команди в довіднику — назва з самого релізу.
+  // `n` — як команду підписано в самому релізі (інша назва, ніж у довіднику); без команди в довіднику — лише вона.
   const n = str(o.n, 80);
   if (!ts.length && n) ts.push({ name: n });
   if (!ts.length) return null;
   return {
     id,
     teams: ts.slice(0, 6),
+    shownName: n,
+    version: str(o.ver, 60),
     status,
     dub: str(o.e, 20),
     subs: str(o.es, 20),

@@ -124,7 +124,9 @@ function VocTitleBlock({ slug }: { slug: string }) {
 }
 
 function VocRow({ r, total }: { r: VocRelease; total: number | null }) {
-  const names = r.teams.map((t) => t.name).join(' · ');
+  // Одна команда — як вона підписана в релізі; кілька — назви з довідника (невідомо, котру з них перейменовано).
+  const names = (r.teams.length === 1 && r.shownName) || r.teams.map((t) => t.name).join(' · ');
+  const title = r.version ? `${names} (${r.version})` : names;
   const logo = r.teams.find((t) => t.logo)?.logo;
   const tone = statusTone(r.status);
   const eps = [
@@ -134,7 +136,7 @@ function VocRow({ r, total }: { r: VocRelease; total: number | null }) {
   const where = r.where.map((w) => (w === 'Толока' && r.torrents && r.torrents > 1 ? `Толока ×${r.torrents}` : w));
   const upd = r.updated && dayOf(r.updated);
   const tip = [
-    names,
+    title,
     r.voices && `${r.voices} ${plural(r.voices, 'голос', 'голоси', 'голосів')}`,
     upd && `оновлено ${upd}`,
   ].filter(Boolean);
@@ -150,7 +152,7 @@ function VocRow({ r, total }: { r: VocRelease; total: number | null }) {
         {logo ? <img src={logo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : names.slice(0, 1).toUpperCase()}
       </span>
       <span className="hp-voc__text">
-        <span className="hp-voc__name">{names}</span>
+        <span className="hp-voc__name">{title}</span>
         <span className="hp-voc__sub">
           <span className={cx('hp-voc__status', `hp-voc__status--${tone}`)}>{r.status}</span>
           {[...eps, where.join(', ')].filter(Boolean).map((x) => ` · ${x}`)}
