@@ -28,6 +28,7 @@ export const IconBook = base([
 ]);
 export const IconClose = base(['M18 6 6 18', 'm6 6 12 12']);
 export const IconLeft = base(['m15 18-6-6 6-6']);
+export const IconDown = base(['m6 9 6 6 6-6']);
 export const IconRight = base(['m9 18 6-6-6-6']);
 /** «Наступна серія» (Lucide skip-forward). */
 export const IconSkipFwd = base(['M5 4l10 8-10 8z', 'M19 5v14']);

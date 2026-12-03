@@ -1,17 +1,15 @@
 /**
- * Блок «Українською» на сторінці аніме: хто озвучив чи субтитрував, статус, скільки серій і де дивитись —
- * з каталогу VOC-ALL (src/voc/voc.ts). Тайтлу в каталозі немає або блок вимкнено — нічого не показуємо.
+ * «Українською» на сторінці аніме: хто озвучив чи субтитрував, статус, скільки серій і де дивитись — з каталогу
+ * VOC-ALL (src/voc/voc.ts). Згорнута смужка (логотипи, скільки релізів і скільки триває), клік — список.
+ * Тайтлу в каталозі немає або блок вимкнено — нічого не показуємо.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Header, btn, cx } from '../ui/kit';
-import { IconExternal } from '../ui/icons';
+import { cx } from '../ui/kit';
+import { IconDown, IconExternal } from '../ui/icons';
 import { animePageStore } from '../watch/watch-root';
 import { useWatchPrefs } from '../watch/watch-store';
 import { fetchHikkaAnime } from '../watch/hikka-anime';
-import { getVocTitle, vocAnimeUrl, vocReleaseUrl, type VocRelease, type VocTitle } from './voc';
-
-/** Скільки релізів видно одразу (решта — за кнопкою). */
-const SHOWN = 4;
+import { getVocTitle, vocAnimeUrl, vocReleaseUrl, type VocRelease, type VocTeam, type VocTitle } from './voc';
 
 /** Порядок статусів: спершу те, що йде зараз, потім готове, наприкінці — покинуте. */
 const STATUS_RANK: Record<string, number> = {
@@ -60,7 +58,7 @@ export function VocBlock() {
 function VocTitleBlock({ slug }: { slug: string }) {
   const [data, setData] = useState<VocTitle | null>(null);
   const [total, setTotal] = useState<number | null>(null);
-  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let off = false;
@@ -88,110 +86,114 @@ function VocTitleBlock({ slug }: { slug: string }) {
     [data],
   );
   if (!data || !rels.length) return null;
-  const shown = all ? rels : rels.slice(0, SHOWN);
+  const going = rels.filter((r) => statusTone(r.status) === 'progress').length;
+  const dubs = rels.filter((r) => r.isDub).length;
+  const subs = rels.filter((r) => !r.isDub && r.isSub).length;
+  const summary = [
+    dubs && `${dubs} ${plural(dubs, 'озвучка', 'озвучки', 'озвучок')}`,
+    subs && `${subs} ${plural(subs, 'субтитри', 'субтитри', 'субтитрів')}`,
+    going && `${going} в процесі`,
+  ].filter(Boolean);
+  const logos = rels.flatMap((r) => r.teams).filter((t, i, a) => a.findIndex((x) => x.name === t.name) === i);
   const at = dayOf(data.at);
 
   return (
-    <section className="hp-section hp-voc">
-      <Header title="Українською" count={rels.length}>
-        <a
-          className={btn('ghost', 'sm')}
-          href={vocAnimeUrl(data.id)}
-          target="_blank"
-          rel="noreferrer noopener"
-          title="Тайтл у каталозі VOC-ALL"
-        >
-          VOC-ALL
-          <IconExternal />
-        </a>
-      </Header>
-      <div className="hp-card hp-voc__card">
-        <ul className="hp-voc__list">
-          {shown.map((r) => (
-            <VocRow key={r.id} r={r} total={total} />
-          ))}
-        </ul>
-        {rels.length > SHOWN && (
-          <button type="button" className={btn('secondary', 'sm', false, 'hp-voc__more')} onClick={() => setAll(!all)}>
-            {all ? 'Згорнути' : `Показати всі (${rels.length})`}
-          </button>
-        )}
-        <p className="hp-xs hp-muted hp-voc__src">
-          Дані: каталог українського фандабу{' '}
-          <a href={vocAnimeUrl(data.id)} target="_blank" rel="noreferrer noopener">
-            VOC-ALL
-          </a>
-          {at && `, оновлено ${at}`}
-        </p>
+    <section className={cx('hp-voc', open && 'hp-voc--open')}>
+      <button type="button" className="hp-voc__bar" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Logos teams={logos.slice(0, 5)} />
+        <span className="hp-voc__title">Українською</span>
+        <span className="hp-voc__sum hp-ellipsis">{summary.join(' · ')}</span>
+        <IconDown className="hp-icon hp-voc__chev" />
+      </button>
+      <div className="hp-voc__drop" inert={!open}>
+        <div className="hp-voc__inner">
+          <ul className="hp-voc__list">
+            {rels.map((r) => (
+              <VocRow key={r.id} r={r} total={total} />
+            ))}
+          </ul>
+          <p className="hp-voc__src">
+            Дані:{' '}
+            <a href={vocAnimeUrl(data.id)} target="_blank" rel="noreferrer noopener">
+              каталог VOC-ALL
+              <IconExternal />
+            </a>
+            {at && ` · оновлено ${at}`}
+          </p>
+        </div>
       </div>
     </section>
+  );
+}
+
+function Logos({ teams }: { teams: VocTeam[] }) {
+  return (
+    <span className="hp-voc__logos" aria-hidden="true">
+      {teams.map((t) =>
+        t.logo ? (
+          <img key={t.name} src={t.logo} alt="" loading="lazy" referrerPolicy="no-referrer" />
+        ) : (
+          <span key={t.name} className="hp-voc__initial">
+            {t.name.slice(0, 1).toUpperCase()}
+          </span>
+        ),
+      )}
+    </span>
   );
 }
 
 function VocRow({ r, total }: { r: VocRelease; total: number | null }) {
   const names = r.teams.map((t) => t.name).join(' · ');
   const meta = [
-    r.isDub && r.dub && `Озвучення: ${eps(r.dub, total)} сер.`,
-    r.isSub && r.subs && `Субтитри: ${eps(r.subs, total)} сер.`,
+    r.isDub && r.dub && `озвучка ${eps(r.dub, total)}`,
+    r.isSub && r.subs && `субтитри ${eps(r.subs, total)}`,
     r.voices ? `${r.voices} ${plural(r.voices, 'голос', 'голоси', 'голосів')}` : null,
-    r.updated && dayOf(r.updated) && `оновлено ${dayOf(r.updated)}`,
   ].filter(Boolean);
+  const upd = r.updated && dayOf(r.updated);
+  const places = r.where.map((w) => ({
+    w,
+    href: w === 'FEX' ? r.fex : w === 'Сайт' || (!!r.site && siteOf(r.site, w)) ? r.site : undefined,
+    label: w === 'Толока' && r.torrents && r.torrents > 1 ? `Толока ×${r.torrents}` : w,
+  }));
+  if (r.site && !places.some((p) => p.href === r.site)) places.push({ w: 'Сайт', href: r.site, label: 'Сайт' });
   return (
     <li className="hp-voc__row">
-      <div className="hp-voc__top">
-        <span className="hp-voc__logos" aria-hidden="true">
-          {r.teams.slice(0, 3).map((t) =>
-            t.logo ? (
-              <img key={t.name} src={t.logo} alt="" loading="lazy" referrerPolicy="no-referrer" />
-            ) : (
-              <span key={t.name} className="hp-voc__initial">
-                {t.name.slice(0, 1).toUpperCase()}
-              </span>
-            ),
-          )}
-        </span>
-        <a
-          className="hp-voc__name hp-ellipsis"
-          href={vocReleaseUrl(r.id)}
-          target="_blank"
-          rel="noreferrer noopener"
-          title={`${names} — реліз у каталозі VOC-ALL`}
-        >
-          {names}
-        </a>
-        <span className={cx('hp-voc__status', `hp-voc__status--${statusTone(r.status)}`)}>{r.status}</span>
-      </div>
-      {meta.length > 0 && <div className="hp-xs hp-muted hp-voc__meta">{meta.join(' · ')}</div>}
-      {r.where.length > 0 && (
-        <div className="hp-voc__where">
-          {r.where.map((w) => {
-            const href = w === 'FEX' ? r.fex : w === 'Сайт' || (!!r.site && siteOf(r.site, w)) ? r.site : undefined;
-            const label = w === 'Толока' && r.torrents && r.torrents > 1 ? `Толока ×${r.torrents}` : w;
-            return href ? (
+      <Logos teams={r.teams.slice(0, 2)} />
+      <div className="hp-voc__body">
+        <div className="hp-voc__top">
+          <a
+            className="hp-voc__name hp-ellipsis"
+            href={vocReleaseUrl(r.id)}
+            target="_blank"
+            rel="noreferrer noopener"
+            title={`${names} — реліз у каталозі VOC-ALL${upd ? ` (оновлено ${upd})` : ''}`}
+          >
+            {names}
+          </a>
+          <span className={cx('hp-voc__status', `hp-voc__status--${statusTone(r.status)}`)}>{r.status}</span>
+        </div>
+        <div className="hp-voc__meta">
+          {meta.length > 0 && <span>{meta.join(' · ')}</span>}
+          {places.map((p) =>
+            p.href ? (
               <a
-                key={w}
+                key={p.w}
                 className="hp-voc__place hp-voc__place--link"
-                href={href}
+                href={p.href}
                 target="_blank"
                 rel="noreferrer noopener"
               >
-                {label}
+                {p.label}
                 <IconExternal />
               </a>
             ) : (
-              <span key={w} className="hp-voc__place">
-                {label}
+              <span key={p.w} className="hp-voc__place">
+                {p.label}
               </span>
-            );
-          })}
-          {r.site && !r.where.some((w) => w === 'Сайт' || siteOf(r.site!, w)) && (
-            <a className="hp-voc__place hp-voc__place--link" href={r.site} target="_blank" rel="noreferrer noopener">
-              Сайт
-              <IconExternal />
-            </a>
+            ),
           )}
         </div>
-      )}
+      </div>
     </li>
   );
 }
