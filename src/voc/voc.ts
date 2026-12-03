@@ -37,11 +37,13 @@ export type VocRelease = {
   fex?: string;
   /** Скільки роздач на торентах. */
   torrents?: number;
-  /** Роздачі на Толоці (поле `tl`, лише https://toloka.to). */
-  toloka: string[];
+  /** Роздачі на Толоці (поле `tl`, лише https://toloka.to): посилання й назва роздачі («BDRip 1080p»), якщо є. */
+  toloka: VocTorrent[];
   /** Дата останнього оновлення релізу в каталозі, YYYY-MM-DD. */
   updated?: string;
 };
+
+export type VocTorrent = { url: string; label?: string };
 
 export type VocTitle = {
   /** id тайтлу в каталозі — для посилання на його сторінку. */

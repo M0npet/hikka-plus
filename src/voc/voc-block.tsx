@@ -1,7 +1,8 @@
 /**
  * «Українською» на сторінці аніме: хто озвучив чи субтитрував, статус, скільки серій і де дивитись — з каталогу
  * VOC-ALL (src/voc/voc.ts). Вигляд — як «Посилання» самої Hikka: рядки-посилання, перші SHOWN, решта за «Показати ще».
- * Роздачі Толоки — окремим посиланням праворуч у рядку (посилання в посиланні HTML не дозволяє), кілька — меню.
+ * Роздачі Толоки — окремим посиланням праворуч у рядку (посилання в посиланні HTML не дозволяє) з назвою роздачі
+ * («BDRip 1080p»), кілька — меню; вимикаються в налаштуваннях (WatchPrefs.vocTl). Місце блоку — content/index.tsx.
  * Тайтлу в каталозі немає або блок вимкнено — нічого не показуємо.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
@@ -10,7 +11,7 @@ import { IconDown, IconExternal } from '../ui/icons';
 import { animePageStore } from '../watch/watch-root';
 import { useWatchPrefs } from '../watch/watch-store';
 import { fetchHikkaAnime } from '../watch/hikka-anime';
-import { getVocTitle, vocAnimeUrl, vocReleaseUrl, type VocRelease, type VocTitle } from './voc';
+import { getVocTitle, vocAnimeUrl, vocReleaseUrl, type VocRelease, type VocTitle, type VocTorrent } from './voc';
 
 /** Скільки релізів видно одразу (як у «Посилання» Hikka — 3). */
 const SHOWN = 3;
@@ -56,10 +57,10 @@ export function VocBlock() {
   const slug = useSyncExternalStore(animePageStore.subscribe, animePageStore.get);
   const [prefs] = useWatchPrefs();
   if (!slug || prefs.voc === false) return null;
-  return <VocTitleBlock key={slug} slug={slug} />;
+  return <VocTitleBlock key={slug} slug={slug} torrents={prefs.vocTl !== false} />;
 }
 
-function VocTitleBlock({ slug }: { slug: string }) {
+function VocTitleBlock({ slug, torrents }: { slug: string; torrents: boolean }) {
   const [data, setData] = useState<VocTitle | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -110,7 +111,7 @@ function VocTitleBlock({ slug }: { slug: string }) {
       <div className="hp-card hp-voc__card">
         <div className="hp-voc__list">
           {(open ? rels : rels.slice(0, SHOWN)).map((r) => (
-            <VocRow key={r.id} r={r} total={total} />
+            <VocRow key={r.id} r={r} total={total} torrents={torrents} />
           ))}
           {rest > 0 && (
             <button type="button" className="hp-voc__more" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -124,7 +125,8 @@ function VocTitleBlock({ slug }: { slug: string }) {
   );
 }
 
-function VocRow({ r, total }: { r: VocRelease; total: number | null }) {
+function VocRow({ r, total, torrents }: { r: VocRelease; total: number | null; torrents: boolean }) {
+  const tl = torrents ? r.toloka : [];
   // Одна команда — як вона підписана в релізі; кілька — назви з довідника (невідомо, котру з них перейменовано).
   const names = (r.teams.length === 1 && r.shownName) || r.teams.map((t) => t.name).join(' · ');
   const title = r.version ? `${names} (${r.version})` : names;
@@ -135,7 +137,7 @@ function VocRow({ r, total }: { r: VocRelease; total: number | null }) {
     r.isSub && r.subs && `субтитри ${epsOf(r.subs, total)}`,
   ].filter(Boolean);
   // Є посилання на Толоку — вона вже окремою кнопкою, у сірому рядку не повторюємо.
-  const where = r.toloka.length
+  const where = tl.length
     ? r.where.filter((w) => w !== 'Толока')
     : r.where.map((w) => (w === 'Толока' && r.torrents && r.torrents > 1 ? `Толока ×${r.torrents}` : w));
   const upd = r.updated && dayOf(r.updated);
@@ -169,37 +171,40 @@ function VocRow({ r, total }: { r: VocRelease; total: number | null }) {
         </span>
         <IconExternal className="hp-icon hp-voc__ext" />
       </a>
-      <TolokaLinks links={r.toloka} />
+      <TolokaLinks links={tl} />
     </div>
   );
 }
 
 const openTab = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
-function TolokaLinks({ links }: { links: string[] }) {
+function TolokaLinks({ links }: { links: VocTorrent[] }) {
   if (!links.length) return null;
-  if (links.length === 1)
+  if (links.length === 1) {
+    const [t] = links as [VocTorrent];
     return (
       <a
         className="hp-chip hp-voc__tl"
-        href={links[0]}
+        href={t.url}
         target="_blank"
         rel="noreferrer noopener"
-        title="Роздача на Толоці"
+        title={t.label ? `Роздача на Толоці: ${t.label}` : 'Роздача на Толоці'}
       >
         Толока
+        {t.label && <span className="hp-voc__q">{t.label}</span>}
       </a>
     );
+  }
   return (
     <span className="hp-voc__tl hp-voc__tl--menu">
       <ChipMenu
         label={`Толока ×${links.length}`}
         title="Роздачі на Толоці"
-        items={links.map((u, i) => ({
-          value: u,
-          label: `Роздача ${i + 1}`,
-          hint: new URL(u).pathname.replace(/^\//, ''),
-          title: u,
+        items={links.map((t, i) => ({
+          value: t.url,
+          label: t.label ?? `Роздача ${i + 1}`,
+          hint: new URL(t.url).pathname.replace(/^\//, ''),
+          title: t.url,
         }))}
         onPick={openTab}
       />

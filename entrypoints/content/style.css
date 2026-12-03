@@ -3171,6 +3171,28 @@ a.hp-voc__tl,
 .hp-voc__tl--menu .hp-popover {
   z-index: 5;
 }
+/* Назва роздачі («BDRip 1080p») — у тій самій кнопці після «Толока». */
+.hp-voc__q {
+  margin-left: 6px;
+  padding-left: 6px;
+  border-left: 1px solid var(--hp-border);
+  color: var(--hp-fg);
+}
+/* Права колонка Hikka вузька (~280 px): кнопка Толоки переходить під назву, на рівні тексту (після лого 40 + 12). */
+.hp-voc {
+  container: hp-voc / inline-size;
+}
+@container hp-voc (max-width: 420px) {
+  .hp-voc__row {
+    flex-wrap: wrap;
+  }
+  .hp-voc__main {
+    flex-basis: 100%;
+  }
+  .hp-voc__tl {
+    margin: -6px 8px 8px 60px;
+  }
+}
 .hp-voc__main:focus-visible,
 a.hp-voc__tl:focus-visible,
 .hp-voc__more:focus-visible {

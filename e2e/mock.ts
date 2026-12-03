@@ -34,9 +34,11 @@ const hikkaPage = (
   window.__nav = [];
   window.__TSR_ROUTER__ = { navigate: (o) => { window.__nav.push(o.to); history.pushState({}, '', o.to); return Promise.resolve(); } };
 </script><style>
-  /* Як у Hikka: на широкому — дві колонки, на телефоні (< lg) — одна, на всю ширину з відступами 16 px. */
+  /* Як у Hikka: на широкому — дві колонки, на телефоні (< lg) — одна, на всю ширину з відступами 16 px. Права колонка
+     Hikka («Посилання») у моку — рядком під центром, щоб не міняти ширину плеєра в інших спеках. */
+  #content-right-side { grid-column: 2; }
   main { display: grid; grid-template-columns: 1fr 3fr; gap: 16px; max-width: 1280px; margin: auto; padding: 0 16px; }
-  @media (max-width: 1023px) { main { grid-template-columns: 1fr; } }
+  @media (max-width: 1023px) { main { grid-template-columns: 1fr; } #content-right-side { grid-column: auto; } }
 </style><main>
   <div id="content-left-side"><div><button>Додати у список</button></div></div>
   <div id="content-center">
@@ -44,6 +46,7 @@ const hikkaPage = (
     <div id="content-description"><h3>Опис</h3><p>Мок сторінки тайтлу для E2E.</p></div>
     <div id="content-characters"><h3>Головні персонажі</h3></div>
   </div>
+  <div id="content-right-side"><div>Оцінки</div><div>Деталі</div><div id="content-links"><h3>Посилання</h3></div></div>
 </main></body></html>`;
 
 /** Фейковий Fenix: шле {fenix:true, event, time, duration}; тест керує часом через window.__tick(t). */

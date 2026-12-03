@@ -7,6 +7,7 @@ import { checkSiteWipe } from '@/src/core/data-wipe';
 import { onBodyMutations } from '@/src/core/dom-watch';
 import { parseAnimePage, parseTitlePage } from '@/src/core/page';
 import { AnimeWatch, animePageStore } from '@/src/watch/watch-root';
+import { getWatchPrefs, vocSide, watchWatchPrefs } from '@/src/watch/watch-store';
 import { VocBlock } from '@/src/voc/voc-block';
 import { ChaptersBlock } from '@/src/features/chapters-block';
 import { ReadButton } from '@/src/features/read-button';
@@ -49,6 +50,7 @@ export default defineContentScript({
     setCustomSources((await initCustom()).sources);
     // Читалку можна вимкнути у вікні налаштувань — тоді ні кнопки, ні блоку, ні запитів до джерел.
     let readerOn = (await getSettings()).enabled;
+    let vocOnSide = vocSide(await getWatchPrefs());
     // Стан тайтлу береться з поточного шляху. Перевіряємо його ідемпотентно: після мутацій DOM (спільний
     // спостерігач, src/core/dom-watch.ts) і на popstate — див. нижче.
     let lastPath: string | null = null;
@@ -95,9 +97,20 @@ export default defineContentScript({
         render: () => <AnimeWatch />,
       },
       {
-        // «Українською» (хто озвучив / субтитрував, VOC-ALL): одразу під плеєром; без плеєра — перед персонажами.
+        // «Українською» (хто озвучив / субтитрував, VOC-ALL), за замовчуванням: права колонка, над «Посилання» Hikka
+        // (наш блок зроблено в їхньому стилі). На вузькому екрані права колонка йде після центральної.
+        name: 'hikka-plus-voc-side',
+        shouldMount: () => vocOnSide && !!parseAnimePage(),
+        anchors: [
+          { selector: '#content-links', append: 'before' },
+          { selector: '#content-right-side', append: 'last' },
+        ],
+        render: () => <VocBlock />,
+      },
+      {
+        // Те саме під плеєром (WatchPrefs.vocAt = 'player'); без плеєра — перед персонажами.
         name: 'hikka-plus-voc',
-        shouldMount: () => !!parseAnimePage(),
+        shouldMount: () => !vocOnSide && !!parseAnimePage(),
         anchors: [
           { selector: 'hikka-plus-watch', append: 'after' },
           { selector: '#content-characters', append: 'before' },
@@ -150,6 +163,13 @@ export default defineContentScript({
         resetTitle();
         lastPath = null;
         syncPage();
+      }),
+    );
+    ctx.onInvalidated(
+      watchWatchPrefs((p) => {
+        if (vocSide(p) === vocOnSide) return;
+        vocOnSide = vocSide(p);
+        mounter.schedule();
       }),
     );
     ctx.onInvalidated(

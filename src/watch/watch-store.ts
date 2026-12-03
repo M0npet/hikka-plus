@@ -58,7 +58,14 @@ export type WatchPrefs = {
   menuLevel?: number;
   /** Блок «Українською» (хто озвучив / субтитрував, з каталогу VOC-ALL — src/voc/). undefined — увімкнено. */
   voc?: boolean;
+  /** Де блок «Українською»: праворуч (над «Посилання» Hikka) чи під плеєром. undefined — праворуч. */
+  vocAt?: 'side' | 'player';
+  /** Посилання на роздачі Толоки в рядках «Українською». undefined — увімкнено. */
+  vocTl?: boolean;
 };
+
+/** Блок «Українською» — у правій колонці (WatchPrefs.vocAt). */
+export const vocSide = (p: Pick<WatchPrefs, 'vocAt'>) => p.vocAt !== 'player';
 
 /** Скільки секунд перегляду ендингу до самостійного переходу на наступну серію (WatchPrefs.nextCountdown). */
 export const NEXT_COUNTDOWN = 5;
@@ -72,6 +79,13 @@ export const DEFAULT_WIDE_ANIM = 320;
 const DEFAULT_WATCH_PREFS: WatchPrefs = { enabled: true, autoNext: true, hikkaSync: true };
 
 const watchPrefsItem = storage.defineItem<WatchPrefs>('local:hp:watchPrefs', { fallback: DEFAULT_WATCH_PREFS });
+/** Налаштування плеєра без хука (content script: де монтувати блоки). */
+export async function getWatchPrefs(): Promise<WatchPrefs> {
+  return { ...DEFAULT_WATCH_PREFS, ...(await watchPrefsItem.getValue()) };
+}
+export function watchWatchPrefs(cb: (p: WatchPrefs) => void) {
+  return watchPrefsItem.watch((x) => cb({ ...DEFAULT_WATCH_PREFS, ...x }));
+}
 
 const key = (slug: string) => `local:hp:watch:${slug}` as const;
 

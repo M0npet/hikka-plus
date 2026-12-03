@@ -1,10 +1,10 @@
 /** Розділ «Плеєр»: блок «Перегляд» на сторінці аніме, плашки на картках, нові серії, підсвітка, свої плеєри. */
 import { useCardsPrefs } from '../../cards/prefs';
 import { DeviceLights } from '../../lights/settings';
-import { Header, Slider, SwitchRow } from '../../ui/kit';
+import { Field, Header, Slider, SwitchRow, Tabs } from '../../ui/kit';
 import { AmbientFields, MenuOpacityField } from '../../watch/ambient-fields';
 import { DubFields } from '../../watch/dub-settings';
-import { DEFAULT_WIDE_ANIM, NEXT_COUNTDOWN, useWatchPrefs } from '../../watch/watch-store';
+import { DEFAULT_WIDE_ANIM, NEXT_COUNTDOWN, useWatchPrefs, vocSide } from '../../watch/watch-store';
 import { TemplateFields } from '../custom-settings';
 import type { SettingsMode } from '../types';
 
@@ -91,10 +91,34 @@ export default function PlayerSection({ mode }: { mode: SettingsMode }) {
         />
         <SwitchRow
           label="Українською"
-          hint="Хто озвучив чи субтитрував аніме, статус і де дивитись — під плеєром, з каталогу VOC-ALL"
+          hint="Хто озвучив чи субтитрував аніме, статус і де дивитись — з каталогу VOC-ALL"
           checked={w.voc !== false}
           onChange={(voc) => setW({ voc })}
         />
+        {w.voc !== false && (
+          <>
+            <Field
+              label="Де показувати «Українською»"
+              hint="Праворуч — над «Посилання» Hikka; на телефоні це нижче опису"
+            >
+              <Tabs
+                value={vocSide(w) ? 'side' : 'player'}
+                options={[
+                  ['side', 'Праворуч'],
+                  ['player', 'Під плеєром'],
+                ]}
+                onChange={(vocAt) => setW({ vocAt })}
+                label="Де показувати «Українською»"
+              />
+            </Field>
+            <SwitchRow
+              label="Посилання на роздачі"
+              hint="Кнопка «Толока» з назвою роздачі в рядку релізу"
+              checked={w.vocTl !== false}
+              onChange={(vocTl) => setW({ vocTl })}
+            />
+          </>
+        )}
         <SwitchRow
           label="Далі з «Дивлюсь»"
           hint="На останній серії без наступного сезону — інший тайтл з вашого списку на Hikka (потрібен вхід на hikka.io)"

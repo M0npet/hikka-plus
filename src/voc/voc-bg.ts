@@ -1,13 +1,14 @@
 /**
  * Фонова частина VOC-ALL (src/voc/voc.ts): файл каталогу (~1 МБ) — раз на добу у сховище, сторінці — лише релізи
  * її тайтлу. Формат файлу (від автора каталогу, перевірено 2026-12-03):
- * `{v, at, teams: {id: [назва, лого]}, anime: {slug: {id, r: [{id, t, n, s, e, es, d, sb, vc, w, site, fex, tor, tl, ver, alt, u}]}}}`
+ * `{v, at, teams: {id: [назва, лого]}, anime: {slug: {id, r: [{id, t, n, s, e, es, d, sb, vc, w, site, fex, tor, tl, ver, alt, u}`; `tl` — посилання або
+ * `[посилання, назва роздачі]`]}}}`
  * (схема — claude/voc-all-hikka-tiny-builder.py у claude.ai-проєкті; основні версії релізу — першими, `alt` — не основна).
  * Дані чужі — беремо лише відомі поля потрібних типів, посилання — лише https.
  */
 import { storage } from '#imports';
 import { getText } from '../core/net';
-import { VOC_URL, type VocRelease, type VocTeam, type VocTitle } from './voc';
+import { VOC_URL, type VocRelease, type VocTeam, type VocTitle, type VocTorrent } from './voc';
 
 type RawFile = {
   at?: unknown;
@@ -77,6 +78,17 @@ const toloka = (v: unknown): string | undefined => {
   return h === 'toloka.to' || h.endsWith('.toloka.to') ? u : undefined;
 };
 
+/** Роздача з `tl`: рядок-посилання або `[посилання, назва]` / `{href, text}` (назва — якість, «BDRip 1080p»). */
+function torrent(v: unknown): VocTorrent | null {
+  const [href, text] = Array.isArray(v)
+    ? [v[0], v[1]]
+    : v && typeof v === 'object'
+      ? [(v as { href?: unknown }).href, (v as { text?: unknown }).text]
+      : [v, undefined];
+  const url = toloka(href);
+  return url ? { url, label: str(text, 40) } : null;
+}
+
 function team(teams: Record<string, unknown> | undefined, id: unknown): VocTeam | null {
   const raw = teams?.[String(id)];
   if (!Array.isArray(raw)) return null;
@@ -113,7 +125,10 @@ function release(teams: Record<string, unknown> | undefined, r: unknown): VocRel
     site: https(o.site),
     fex: https(o.fex),
     torrents: int(o.tor),
-    toloka: [...new Set((Array.isArray(o.tl) ? o.tl : []).map(toloka).filter((u): u is string => !!u))].slice(0, 12),
+    toloka: (Array.isArray(o.tl) ? o.tl : [])
+      .map(torrent)
+      .filter((t, i, all): t is VocTorrent => !!t && all.findIndex((x) => x?.url === t.url) === i)
+      .slice(0, 12),
     updated: typeof o.u === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.u) ? o.u : undefined,
   };
 }

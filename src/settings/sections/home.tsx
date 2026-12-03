@@ -26,7 +26,7 @@ function MainSwitches() {
         onChange={(enabled) => void updateSettings((x) => ({ ...x, enabled }))}
       />
       <SwitchRow label="Плеєр аніме" checked={w.enabled} onChange={(enabled) => setW({ enabled })} />
-      <SwitchRow label="«Українською» під плеєром" checked={w.voc !== false} onChange={(voc) => setW({ voc })} />
+      <SwitchRow label="Блок «Українською»" checked={w.voc !== false} onChange={(voc) => setW({ voc })} />
       <SwitchRow
         label="Підсвітка навколо плеєра"
         checked={w.ambient !== false}
