@@ -63,6 +63,8 @@ export function useWideLayout(
   sizeRef.current = size;
   const sized = useRef(onSized);
   sized.current = onSized;
+  const unavailable = useRef(onUnavailable);
+  unavailable.current = onUnavailable;
   const relayout = useRef<(() => void) | null>(null);
   useEffect(() => relayout.current?.(), [size]);
   useLayoutEffect(() => {
@@ -105,7 +107,7 @@ export function useWideLayout(
       const left = document.querySelector<HTMLElement>(SIDES[0].sel);
       // Вузький екран: колонки складаються в одну — «Ширше» не має сенсу.
       if (!left || getComputedStyle(left).display === 'none') {
-        onUnavailable();
+        unavailable.current();
         return;
       }
       const center = host.parentElement;
@@ -240,6 +242,5 @@ export function useWideLayout(
       delete host.dataset.hpSize;
       if (host.isConnected) flip(host, was, anim.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, stage]);
 }

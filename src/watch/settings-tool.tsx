@@ -44,9 +44,7 @@ export function SettingsTool({
       window.removeEventListener('keydown', onEsc, true);
       window.removeEventListener('blur', close);
     };
-    // onOpen — сеттер useState з батька, стабільний.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, onOpen]);
   return (
     <div className="hp-select" ref={wrap}>
       <Button
