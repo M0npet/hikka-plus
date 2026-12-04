@@ -1,0 +1,137 @@
+/*
+ * Українські постери аніме з каталогу VOC-ALL (поле `p` у hikka_tiny.json, src/cards/covers.ts + src/voc/voc-bg.ts):
+ * у Mikai постера немає — показуємо перший з VOC-ALL (картинка з github.io каталогу, шлях закодований), у меню «UA» —
+ * кожен постер VOC-ALL з автором, вибір перемикає картинку; «Невідсортовані» й шляхи з `..` відкидаємо.
+ * У Mikai постер є — за замовчуванням Mikai, VOC-ALL — пунктами меню нижче.
+ */
+import { chromium, expect, test, type BrowserContext, type Page, type Worker } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+import { SLUG, installMock, mockState } from './mock';
+
+const EXT = fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
+const IMAGES = 'https://drbryanman.github.io/VOC-ALL/images/';
+const MAIN = 'Постери/Авторські/uaposters/Перший постер.webp';
+const TEAM = 'Постери/Від команд/Команда/Другий.webp';
+const url = (path: string) => IMAGES + path.split('/').map(encodeURIComponent).join('/');
+const svg = (fill: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="14"><rect width="10" height="14" fill="${fill}"/></svg>`;
+
+test.describe.configure({ mode: 'serial' });
+
+let context: BrowserContext;
+let page: Page;
+let sw: Worker;
+/** Чи віддає Mikai український постер цього тайтлу. */
+let mikaiHas = false;
+
+test.beforeAll(async () => {
+  mockState.voc = {
+    v: 1,
+    at: '2026-12-04T07:26:00',
+    teams: { '1': ['Команда', null] },
+    anime: {
+      [SLUG]: {
+        id: 900,
+        p: [
+          [MAIN, 'uaposters'],
+          [TEAM, 'Команда'],
+          ['Постери/Невідсортовані/сирий.webp', 'ні'],
+          ['Постери/../../../evil.webp', 'ні'],
+          ['https://evil.example/x.webp', 'ні'],
+        ],
+        r: [{ id: 11, t: [1], s: 'Завершено', e: '2', d: 1 }],
+      },
+    },
+  };
+  context = await chromium.launchPersistentContext('', {
+    executablePath: process.env.HP_CHROME || undefined,
+    channel: process.env.HP_CHROME ? undefined : 'chromium',
+    headless: true,
+    viewport: { width: 1400, height: 900 },
+    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+  });
+  await installMock(context);
+  // Пізніші маршрути мають перевагу над маршрутами мока.
+  await context.route('https://api.mikai.me/public/v1/anime/batch*', (r) =>
+    r.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        result: mikaiHas
+          ? {
+              [SLUG]: {
+                ids: { mikai: 1 },
+                images: {
+                  uaPoster: {
+                    author: 'uaposters',
+                    images: {
+                      medium: { webp: 'https://cdn.mikai.me/m.webp' },
+                      big: { webp: 'https://cdn.mikai.me/b.webp' },
+                    },
+                  },
+                },
+              },
+            }
+          : { [SLUG]: { ids: { mikai: 1 }, images: { uaPoster: null } } },
+      }),
+    }),
+  );
+  for (const host of [`${IMAGES}**`, 'https://cdn.mikai.me/**', 'https://hikka.io/poster.jpg'])
+    await context.route(host, (r) => r.fulfill({ contentType: 'image/svg+xml', body: svg('#a36') }));
+  sw = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+});
+test.afterAll(async () => {
+  mockState.voc = null;
+  await context?.close();
+});
+
+/** Сторінка тайтлу з постером Hikka в лівій колонці (у моку його немає). */
+async function openTitle() {
+  page = await context.newPage();
+  await page.goto(`https://hikka.io/anime/${SLUG}`);
+  await page.evaluate(() => {
+    const d = document.createElement('div');
+    d.innerHTML =
+      '<div data-slot="aspect-ratio" style="position:relative;width:260px;padding-bottom:140%"><div class="@container" style="position:absolute;inset:0"><img src="https://hikka.io/poster.jpg" style="width:100%;height:100%"></div></div>';
+    document.querySelector('#content-left-side')!.prepend(d);
+  });
+}
+const cover = () => page.locator('hikka-plus-cover');
+async function menuItems() {
+  await cover().locator('button.ua').click();
+  const items = cover().locator('.menu button');
+  await expect(items.last()).not.toHaveText('Оригінал Hikka');
+  return items;
+}
+
+test('у Mikai постера немає — перший з VOC-ALL; меню з авторами, вибір перемикає', async () => {
+  await openTitle();
+  await expect(cover().locator('img')).toHaveAttribute('src', url(MAIN), { timeout: 15_000 });
+  await expect(cover().locator('button.ua')).toHaveAttribute('title', /uaposters, VOC-ALL/);
+  const items = await menuItems();
+  await expect(items).toHaveText(['Оригінал Hikka', 'VOC-ALL (uaposters)', 'VOC-ALL (Команда)']);
+  await expect(items.nth(1)).toHaveAttribute('aria-checked', 'true');
+  await items.nth(2).click();
+  await expect(cover().locator('img')).toHaveAttribute('src', url(TEAM));
+  // Вибір пам'ятається для тайтлу.
+  await page.reload();
+  await page.evaluate(() => {
+    const d = document.createElement('div');
+    d.innerHTML =
+      '<div data-slot="aspect-ratio" style="position:relative;width:260px;padding-bottom:140%"><div class="@container" style="position:absolute;inset:0"><img src="https://hikka.io/poster.jpg" style="width:100%;height:100%"></div></div>';
+    document.querySelector('#content-left-side')!.prepend(d);
+  });
+  await expect(cover().locator('img')).toHaveAttribute('src', url(TEAM), { timeout: 15_000 });
+  await page.close();
+});
+
+test('у Mikai постер є — за замовчуванням Mikai, VOC-ALL — пунктами нижче', async () => {
+  mikaiHas = true;
+  await sw.evaluate(() => chrome.storage.local.remove('hp:covers'));
+  await openTitle();
+  await expect(cover().locator('img')).toHaveAttribute('src', 'https://cdn.mikai.me/b.webp', { timeout: 15_000 });
+  const items = await menuItems();
+  await expect(items).toHaveText(['Оригінал Hikka', 'Mikai (uaposters)', 'VOC-ALL (uaposters)', 'VOC-ALL (Команда)']);
+  await items.nth(2).click();
+  await expect(cover().locator('img')).toHaveAttribute('src', url(MAIN));
+  await page.close();
+});

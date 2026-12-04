@@ -5,6 +5,9 @@
  * Аніме: Mikai (публічний API, з дозволу Mikai) має окреме поле `images.uaPoster` — україномовні постери (команда
  * uaposters тощо). Шукаємо точно за slug Hikka, пакетом: `GET /anime/batch?source=hikka&ids=…` (до 100 за запит) для всіх
  * карток аніме, видимих на сторінці, — без відкриття тайтлу. Немає постера — пам'ятаємо «немає» 3 дні.
+ * Тим самим пакетом — постери з каталогу VOC-ALL (src/voc/): автор каталогу кладе їх у файл, який фон уже тримає, тож
+ * нових запитів немає. За замовчуванням — Mikai (у нього є зменшені картинки для карток), VOC-ALL — коли в Mikai постера
+ * немає; у меню «UA» можна обрати будь-який. Картинки VOC-ALL — повнорозмірні, тож першим їх не ставимо.
  *
  * Манґа й ранобе:
  * Звідки: обкладинка тайтлу, ДО ЯКОГО ВЖЕ Є ПРИВ'ЯЗКА в блоці «Розділи» (автопідбір або вручну), — з першого з джерел
@@ -31,6 +34,7 @@ import { getBinding, type SourceLink } from '../core/store';
 import { bestSimilarity, EXACT_MIN } from '../sources/match';
 import { getSource, sourcesFor } from '../sources/registry';
 import { OG_CARD } from '../sources/mangainua';
+import { getVocPosters, type VocPoster } from '../voc/voc';
 
 /** `<manga|novel>:<slug>` → обкладинка. */
 export type Cover = {
@@ -47,8 +51,14 @@ export type Cover = {
   at: number;
   /** 1 — для цього тайтлу користувач обрав оригінальний постер Hikka. */
   o?: 1;
-  /** Джерело постера, яке користувач обрав сам (меню кнопки «UA»); інакше — за COVER_SOURCES. */
+  /** Джерело постера, яке користувач обрав сам (меню кнопки «UA»); інакше — за COVER_SOURCES. Аніме: 'mikai' | 'voc:<i>'. */
   p?: string;
+  /** Аніме: постер Mikai як прийшов — з нього й `v` збирається показаний (`u`/`b`/`a`/`s`) за вибором `p`. */
+  mk?: { u: string; b?: string; a?: string; id?: string };
+  /** Аніме: постери VOC-ALL, основний — першим. */
+  v?: VocPoster[];
+  /** Аніме: VOC-ALL уже питали (записи до 0.8.2 без нього — перепитати). */
+  vc?: 1;
 };
 export type CoverMap = Record<string, Cover>;
 
@@ -167,7 +177,15 @@ export async function noteCover(
 
 /** Варіанти для меню кнопки «UA»: аніме — Mikai; манґа/ранобе — усі ввімкнені джерела з прив'язкою. */
 export async function coverChoices(kind: CoverKind, slug: string): Promise<{ id: string; name: string }[]> {
-  if (kind === 'anime') return [{ id: 'mikai', name: 'Mikai (uaposters)' }];
+  if (kind === 'anime') {
+    const c = (await coversItem.getValue())[coverKey(kind, slug)];
+    const by = (a?: string) => (a ? ` (${a})` : '');
+    const mk = c?.mk ?? legacyMikai(c);
+    return [
+      ...(mk ? [{ id: 'mikai', name: `Mikai${by(mk.a)}` }] : []),
+      ...(c?.v ?? []).map((x, i) => ({ id: `voc:${i}`, name: `VOC-ALL${by(x.a)}` })),
+    ];
+  }
   const b = await getBinding(kind, slug);
   return sourcesFor(kind)
     .filter((x) => b.links[x.id])
@@ -180,7 +198,7 @@ export async function coverChoices(kind: CoverKind, slug: string): Promise<{ id:
  */
 export async function setCoverSource(kind: CoverKind, slug: string, id: string): Promise<boolean | 'limit'> {
   if (id === 'orig') return (await setCoverOriginal(kind, slug, true), true);
-  if (kind === 'anime') return (await setCoverOriginal(kind, slug, false), true);
+  if (kind === 'anime') return setAnimeCover(slug, id);
   const key = coverKey(kind, slug);
   const prev = (await coversItem.getValue())[key];
   await patch((m) => {
@@ -202,6 +220,20 @@ export async function setCoverSource(kind: CoverKind, slug: string, id: string):
   return res;
 }
 
+/** Показаний постер аніме з того, що відомо (Mikai, VOC-ALL), за вибором користувача `p`; інакше Mikai, потім VOC-ALL. */
+export function pickAnimeCover(c: Cover): Cover {
+  const mk = c.mk ?? legacyMikai(c);
+  const { v } = c;
+  const vi = c.p?.startsWith('voc:') ? Number(c.p.slice(4)) : -1;
+  const voc = (i: number): Cover => ({ ...c, u: v![i]!.u, b: v![i]!.u, a: v![i]!.a, s: `voc:${i}`, id: '' });
+  const mikai = (): Cover => ({ ...c, u: mk!.u, b: mk!.b ?? mk!.u, a: mk!.a, s: 'mikai', id: mk!.id ?? '' });
+  if (c.p === 'mikai' && mk) return mikai();
+  if (vi >= 0 && v?.[vi]) return voc(vi);
+  if (mk) return mikai();
+  if (v?.length) return voc(0);
+  return { ...c, u: '', b: undefined, a: undefined, s: 'mikai', id: '' };
+}
+
 type MikaiImg = { big?: { webp?: string; jpg?: string }; medium?: { webp?: string; jpg?: string } };
 type MikaiAnime = {
   ids?: { mikai?: number };
@@ -221,7 +253,7 @@ export function wantAnimeCovers(slugs: string[], known: CoverMap) {
   const now = Date.now();
   for (const slug of slugs) {
     const c = known[coverKey('anime', slug)];
-    if (c && now - c.at < (c.u ? TTL_MS : NONE_TTL_MS)) continue;
+    if (c?.vc && now - c.at < (c.u ? TTL_MS : NONE_TTL_MS)) continue;
     if ((failed.get(slug) ?? 0) > now) continue;
     pending.add(slug);
   }
@@ -237,40 +269,80 @@ async function flushAnime() {
   inflight = true;
   lastFlush = Date.now();
   try {
-    const res = await getJson<{ result?: Record<string, MikaiAnime> }>(
-      `${MIKAI}/anime/batch?source=hikka&ids=${batch.map(encodeURIComponent).join(',')}`,
-    );
+    const [mikai, voc] = await Promise.allSettled([
+      getJson<{ result?: Record<string, MikaiAnime> }>(
+        `${MIKAI}/anime/batch?source=hikka&ids=${batch.map(encodeURIComponent).join(',')}`,
+      ),
+      getVocPosters(batch),
+    ]);
+    const mk = mikai.status === 'fulfilled' ? mikai.value : null;
+    const vc = voc.status === 'fulfilled' ? voc.value : null;
+    // Хтось не відповів — ці тайтли не просимо 10 хв (а те, що прийшло, запам'ятовуємо).
+    if (!mk || !vc) {
+      const until = Date.now() + FAIL_MS;
+      for (const s of batch) failed.set(s, until);
+    }
+    if (!mk && !vc) return;
     const at = Date.now();
     await patch((m) => {
       for (const slug of batch) {
         const key = coverKey('anime', slug);
-        const a = res.result?.[slug];
-        const up = a?.images?.uaPoster;
-        const pic = (x?: { webp?: string; jpg?: string }) => x?.webp ?? x?.jpg ?? '';
-        const u = pic(up?.images?.medium) || pic(up?.images?.big);
-        const keepO = m[key]?.o ? { o: 1 as const } : {};
-        m[key] = u
-          ? {
-              u,
-              b: pic(up?.images?.big) || u,
-              a: up?.author || up?.team?.name || undefined,
-              s: 'mikai',
-              id: String(a?.ids?.mikai ?? ''),
-              at,
-              ...keepO,
-            }
-          : { u: '', s: 'mikai', id: '', at, ...keepO };
+        const prev = m[key];
+        const next: Cover = {
+          u: '',
+          s: 'mikai',
+          id: '',
+          at,
+          mk: mk ? mikaiPoster(mk.result?.[slug]) : (prev?.mk ?? legacyMikai(prev)),
+          v: vc ? vc[slug] : prev?.v,
+          ...(vc || prev?.vc ? { vc: 1 as const } : {}),
+          ...(prev?.o ? { o: 1 as const } : {}),
+          ...(prev?.p ? { p: prev.p } : {}),
+        };
+        if (!next.mk) delete next.mk;
+        if (!next.v?.length) delete next.v;
+        m[key] = pickAnimeCover(next);
       }
       return m;
     });
-  } catch {
-    // Mikai не відповів — ці тайтли не просимо 10 хв.
-    const until = Date.now() + FAIL_MS;
-    for (const s of batch) failed.set(s, until);
   } finally {
     inflight = false;
     if (pending.size) flushTimer = window.setTimeout(flushAnime, 2000);
   }
+}
+
+function mikaiPoster(a: MikaiAnime | undefined): Cover['mk'] {
+  const up = a?.images?.uaPoster;
+  const pic = (x?: { webp?: string; jpg?: string }) => x?.webp ?? x?.jpg ?? '';
+  const u = pic(up?.images?.medium) || pic(up?.images?.big);
+  if (!u) return undefined;
+  return {
+    u,
+    b: pic(up?.images?.big) || u,
+    a: up?.author || up?.team?.name || undefined,
+    id: String(a?.ids?.mikai ?? ''),
+  };
+}
+
+/** Запис до 0.8.2 (Mikai без `mk`) — щоб постер не зник, поки Mikai не відповідає. */
+function legacyMikai(c: Cover | undefined): Cover['mk'] {
+  return c && c.s === 'mikai' && c.u && !c.mk ? { u: c.u, b: c.b, a: c.a, id: c.id } : undefined;
+}
+
+/** Аніме: обрати постер Mikai чи один з VOC-ALL — без запитів, обидва вже відомі. */
+async function setAnimeCover(slug: string, id: string): Promise<boolean> {
+  const key = coverKey('anime', slug);
+  let ok = false;
+  await patch((m) => {
+    const c = m[key];
+    if (!c) return m;
+    const { o: _o, ...rest } = c;
+    const next = pickAnimeCover({ ...rest, p: id });
+    ok = next.s === id;
+    if (ok) m[key] = next;
+    return m;
+  });
+  return ok;
 }
 
 /** Оригінальний постер Hikka чи український (кнопка «UA» на постері, src/cards/cards.ts). */
@@ -294,4 +366,5 @@ const COVER_SOURCE_NAMES: Record<string, string> = {
 };
 
 /** Назва джерела постера для підказки (будь-яке джерело — користувач міг обрати й не з COVER_SOURCES). */
-export const coverSourceName = (id: string) => COVER_SOURCE_NAMES[id] ?? getSource(id)?.name ?? id;
+export const coverSourceName = (id: string) =>
+  id.startsWith('voc:') ? 'VOC-ALL' : (COVER_SOURCE_NAMES[id] ?? getSource(id)?.name ?? id);

@@ -11,6 +11,13 @@ export type ChangelogEntry = { version: string; date: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.8.2',
+    date: '2026-12-04',
+    items: [
+      'Ще більше українських постерів аніме — з каталогу VOC-ALL (понад 1400 тайтлів, з підписом автора). Якщо постерів кілька, обрати можна в меню «UA» на постері.',
+    ],
+  },
+  {
     version: '0.8.1',
     date: '2026-12-04',
     items: [

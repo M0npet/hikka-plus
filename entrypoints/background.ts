@@ -15,7 +15,7 @@ import { checkDubs, startDubAlerts } from '@/src/watch/dub-check';
 import type { ChapCheckRequest } from '@/src/features/chapter-alerts';
 import { checkChaps, startChapAlerts } from '@/src/features/chapter-check';
 import type { VocRequest } from '@/src/voc/voc';
-import { vocFor } from '@/src/voc/voc-bg';
+import { vocFor, vocPostersFor } from '@/src/voc/voc-bg';
 
 const TIMEOUT_MS = 20_000;
 const MAX_FORM = 32_768;
@@ -107,7 +107,13 @@ export default defineBackground(() => {
       return;
     }
     const msg = raw as FetchRequest | HikkaRequest | LightsMsg | VocRequest;
-    if (msg?.type !== 'hp-fetch' && msg?.type !== 'hp-hikka' && msg?.type !== 'hp-lights' && msg?.type !== 'hp-voc')
+    if (
+      msg?.type !== 'hp-fetch' &&
+      msg?.type !== 'hp-hikka' &&
+      msg?.type !== 'hp-lights' &&
+      msg?.type !== 'hp-voc' &&
+      msg?.type !== 'hp-voc-posters'
+    )
       return;
     // Приймаємо запити лише від нашого content script на hikka.io.
     const from = sender.url ? new URL(sender.url).host : '';
@@ -123,6 +129,8 @@ export default defineBackground(() => {
     }
     // Релізи тайтлу з каталогу VOC-ALL (src/voc/voc-bg.ts); недоступний файл — просто null.
     if (msg.type === 'hp-voc') vocFor(msg.slug).then(sendResponse, () => sendResponse(null));
+    // Постери тайтлів з того самого файлу (src/cards/covers.ts).
+    else if (msg.type === 'hp-voc-posters') vocPostersFor(msg.slugs).then(sendResponse, () => sendResponse(null));
     else if (msg.type === 'hp-hikka') handleHikka(msg).then(sendResponse);
     else handle(msg).then(sendResponse);
     return true; // відповідь асинхронна

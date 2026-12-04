@@ -1,14 +1,23 @@
 /**
  * Фонова частина VOC-ALL (src/voc/voc.ts): файл каталогу (~1 МБ) — раз на добу у сховище, сторінці — лише релізи
  * її тайтлу. Формат файлу (від автора каталогу, перевірено 2026-12-03):
- * `{v, at, teams: {id: [назва, лого]}, anime: {slug: {id, r: [{id, t, n, s, e, es, d, sb, vc, w, site, fex, tor, tl, ver, alt, u}`; `tl` — посилання або
+ * `{v, at, teams: {id: [назва, лого]}, anime: {slug: {id, p: [[шлях картинки, автор]], r: [{id, t, n, s, e, es, d, sb, vc, w, site, fex, tor, tl, ver, alt, u}`; `tl` — посилання або
  * `[посилання, назва роздачі]`]}}}`
  * (схема — claude/voc-all-hikka-tiny-builder.py у claude.ai-проєкті; основні версії релізу — першими, `alt` — не основна).
  * Дані чужі — беремо лише відомі поля потрібних типів, посилання — лише https.
  */
 import { storage } from '#imports';
 import { getText } from '../core/net';
-import { VOC_URL, type VocRelease, type VocTeam, type VocTitle, type VocTorrent } from './voc';
+import {
+  VOC_IMAGES,
+  VOC_POSTERS_MAX,
+  VOC_URL,
+  type VocPoster,
+  type VocRelease,
+  type VocTeam,
+  type VocTitle,
+  type VocTorrent,
+} from './voc';
 
 type RawFile = {
   at?: unknown;
@@ -146,4 +155,48 @@ export async function vocFor(slug: string): Promise<VocTitle | null> {
     .filter((r): r is VocRelease => !!r && !seen.has(r.id) && !!seen.add(r.id))
     .slice(0, 40);
   return releases.length ? { id, at: str(data?.at, 40) ?? '', releases } : null;
+}
+
+/** Постерів одного тайтлу в меню «UA» більше не треба. */
+const POSTERS_PER_TITLE = 6;
+/** Сирі, ще не відсортовані постери автор у файл не кладе — але й ми їх не показуємо, якщо раптом потраплять. */
+const UNSORTED = 'Постери/Невідсортовані/';
+
+/**
+ * Шлях з поля `p` → адреса картинки на GitHub Pages каталогу. Лише відносний шлях усередині `images/` (без `..`,
+ * без зворотних слешів і схем) — чужий рядок не має вивести картинку з іншого сайту.
+ */
+export function vocPosterUrl(v: unknown): string | undefined {
+  const path = str(v, 400)
+    ?.replace(/^\/+/, '')
+    .replace(/^images\//, '');
+  if (!path || path.startsWith(UNSORTED) || /\\|:|\?|#/.test(path)) return undefined;
+  const parts = path.split('/');
+  if (parts.some((x) => !x || x === '.' || x === '..')) return undefined;
+  return VOC_IMAGES + parts.map(encodeURIComponent).join('/');
+}
+
+function posters(v: unknown): VocPoster[] {
+  const out: VocPoster[] = [];
+  for (const x of Array.isArray(v) ? v : []) {
+    const [path, by] = Array.isArray(x) ? [x[0], x[1]] : [x, undefined];
+    const u = vocPosterUrl(path);
+    if (u && !out.some((o) => o.u === u)) out.push({ u, a: str(by, 80) });
+    if (out.length >= POSTERS_PER_TITLE) break;
+  }
+  return out;
+}
+
+/** Постери тайтлів Hikka з каталогу (src/cards/covers.ts); основний — першим, як у файлі. */
+export async function vocPostersFor(slugs: unknown): Promise<Record<string, VocPoster[]> | null> {
+  if (!Array.isArray(slugs)) return null;
+  const { data } = await ensure();
+  if (!data?.anime) return null;
+  const out: Record<string, VocPoster[]> = {};
+  for (const slug of slugs.slice(0, VOC_POSTERS_MAX)) {
+    if (typeof slug !== 'string' || !/^[a-z0-9-]{1,200}$/.test(slug)) continue;
+    const list = posters((data.anime[slug] as { p?: unknown } | undefined)?.p);
+    if (list.length) out[slug] = list;
+  }
+  return out;
 }
