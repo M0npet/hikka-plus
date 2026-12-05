@@ -1,13 +1,15 @@
 /**
  * «Українською» на сторінці аніме: хто озвучив чи субтитрував, статус, скільки серій і де дивитись — з каталогу
  * VOC-ALL (src/voc/voc.ts). Вигляд — як «Посилання» самої Hikka: рядки-посилання, перші SHOWN, решта за «Показати ще».
+ * Рядок: назва; статус і серії значками (мікрофон — озвучка, CC — субтитри; повністю — у підказці й для читачів екрана);
+ * де дивитись — третім рядком (у вузькій правій колонці все в один сірий рядок не вміщалось).
  * Роздачі Толоки — окремим посиланням праворуч у рядку (посилання в посиланні HTML не дозволяє) з назвою роздачі
  * («BDRip 1080p»), кілька — меню; вимикаються в налаштуваннях (WatchPrefs.vocTl). Місце блоку — content/index.tsx.
  * Тайтлу в каталозі немає або блок вимкнено — нічого не показуємо.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ChipMenu, Header, cx } from '../ui/kit';
-import { IconDown, IconExternal } from '../ui/icons';
+import { IconCaptions, IconDown, IconExternal, IconMic } from '../ui/icons';
 import { animePageStore } from '../watch/watch-root';
 import { useWatchPrefs } from '../watch/watch-store';
 import { fetchHikkaAnime } from '../watch/hikka-anime';
@@ -45,6 +47,8 @@ const plural = (n: number, one: string, few: string, many: string) => {
 };
 
 /** «7» → «7/12», якщо Hikka знає кількість серій; «13 + 1» чи більше, ніж знає Hikka, — як є. */
+/** «2/12» → 12, «5» → 5: для відмінка «серія/серії/серій» у підказці. */
+const lastNum = (v: string) => Number(v.split('/').pop()) || 0;
 const epsOf = (v: string, total: number | null) => (total && /^\d+$/.test(v) && +v <= total ? `${v}/${total}` : v);
 
 const dateFmt = new Intl.DateTimeFormat('uk', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -133,9 +137,9 @@ function VocRow({ r, total, torrents }: { r: VocRelease; total: number | null; t
   const logo = r.teams.find((t) => t.logo)?.logo;
   const tone = statusTone(r.status);
   const eps = [
-    r.isDub && r.dub && `озвучка ${epsOf(r.dub, total)}`,
-    r.isSub && r.subs && `субтитри ${epsOf(r.subs, total)}`,
-  ].filter(Boolean);
+    r.isDub && r.dub && { k: 'dub', word: 'озвучка', n: epsOf(r.dub, total), Icon: IconMic },
+    r.isSub && r.subs && { k: 'sub', word: 'субтитри', n: epsOf(r.subs, total), Icon: IconCaptions },
+  ].filter((x) => !!x);
   // Є посилання на Толоку — вона вже окремою кнопкою, у сірому рядку не повторюємо.
   const where = tl.length
     ? r.where.filter((w) => w !== 'Толока')
@@ -166,8 +170,19 @@ function VocRow({ r, total, torrents }: { r: VocRelease; total: number | null; t
           <span className="hp-voc__name">{title}</span>
           <span className="hp-voc__sub">
             <span className={cx('hp-voc__status', `hp-voc__status--${tone}`)}>{r.status}</span>
-            {[...eps, where.join(', ')].filter(Boolean).map((x) => ` · ${x}`)}
+            {eps.map(({ k, word, n, Icon }) => (
+              <span
+                key={k}
+                className="hp-voc__eps"
+                title={`${word}: ${n} ${plural(lastNum(n), 'серія', 'серії', 'серій')}`}
+              >
+                <Icon className="hp-icon" />
+                <span className="hp-voc__hide">{word} </span>
+                {n}
+              </span>
+            ))}
           </span>
+          {where.length > 0 && <span className="hp-voc__where">{where.join(' · ')}</span>}
         </span>
         <IconExternal className="hp-icon hp-voc__ext" />
       </a>

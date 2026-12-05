@@ -3218,7 +3218,19 @@ a.hp-voc__tl,
     flex-basis: 100%;
   }
   .hp-voc__tl {
+    max-width: calc(100% - 68px);
     margin: -6px 8px 8px 60px;
+  }
+  /* Довга назва роздачі — «WEBRip 10…», кнопка не виходить за колонку. */
+  a.hp-voc__tl {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .hp-voc__q {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 .hp-voc__main:focus-visible,
@@ -3262,15 +3274,44 @@ a.hp-voc__tl:focus-visible,
   white-space: nowrap;
 }
 .hp-voc__sub {
+  /* Статус і серії — окремими шматками з переносом: у вузькій колонці серії йдуть рядком нижче, а не «1/…». */
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--hp-muted-fg);
+}
+.hp-voc__status {
+  font-weight: 500;
+  white-space: nowrap;
+}
+/* Серії значком: «🎙 2/12», «CC 3». Слово — лише для читачів екрана (видно в підказці). */
+.hp-voc__eps {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.hp-voc__eps .hp-icon {
+  width: 13px;
+  height: 13px;
+}
+.hp-voc__hide {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hp-voc__where {
   overflow: hidden;
   font-size: 12px;
   line-height: 16px;
   color: var(--hp-muted-fg);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.hp-voc__status {
-  font-weight: 500;
 }
 .hp-voc__status::before {
   content: '';

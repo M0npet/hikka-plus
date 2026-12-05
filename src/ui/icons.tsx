@@ -58,6 +58,18 @@ export const IconLink = base([
 ]);
 export const IconReset = base(['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5']);
 export const IconPlay = base(['M6 4v16l14-8z']);
+export const IconMic = base([
+  'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z',
+  'M19 10v2a7 7 0 0 1-14 0v-2',
+  'M12 19v3',
+]);
+export const IconCaptions = base([
+  'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z',
+  'M7 15h4',
+  'M15 15h2',
+  'M7 11h2',
+  'M13 11h4',
+]);
 export const IconPause = base(['M8 5v14', 'M16 5v14']);
 export const IconEye = base([
   'M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0',

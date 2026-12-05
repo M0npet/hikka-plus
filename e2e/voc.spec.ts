@@ -99,7 +99,9 @@ test('«Українською»: праворуч над «Посилання»
   await expect(rows().first()).toContainText('Друга команда');
   await expect(rows().first()).toContainText('В процесі');
   // Серії — з кількістю з Hikka (у моку 2).
-  await expect(rows().first()).toContainText('озвучка 1/2');
+  const dub = rows().first().locator('.hp-voc__eps').first();
+  await expect(dub).toHaveText('озвучка 1/2');
+  await expect(dub).toHaveAttribute('title', 'озвучка: 1/2 серії');
   await expect(rows().first().locator('.hp-voc__main')).toHaveAttribute(
     'href',
     'https://drbryanman.github.io/VOC-ALL/#/release/12',
@@ -110,7 +112,7 @@ test('«Українською»: праворуч над «Посилання»
   await expect(tl).toHaveText('ТолокаWEBRip 1080p');
   await expect(tl).toHaveAttribute('href', 'https://toloka.to/t700618');
   expect(await rows().first().locator('.hp-voc__main a').count()).toBe(0);
-  await expect(rows().first().locator('.hp-voc__sub')).not.toContainText('Толока');
+  await expect(rows().first().locator('.hp-voc__text')).not.toContainText('Толока');
 
   await voc().getByRole('button', { name: 'Показати ще 2' }).click();
   await expect(rows()).toHaveCount(5);
@@ -120,8 +122,8 @@ test('«Українською»: праворуч над «Посилання»
   await expect(voc()).not.toContainText('Довідник');
   // Кілька роздач — меню; лише посилання toloka.to.
   const done = rows().filter({ hasText: 'Перша команда' }).first();
-  await expect(done.locator('.hp-voc__sub')).toContainText('ТҐ');
-  await expect(done.locator('.hp-voc__sub')).not.toContainText('Толока');
+  // Де дивитись — третім рядком.
+  await expect(done.locator('.hp-voc__where')).toHaveText('ТҐ');
   await context.route('https://toloka.to/**', (r) => r.fulfill({ contentType: 'text/html', body: 'ok' }));
   const popup = context.waitForEvent('page');
   await done.getByRole('button', { name: 'Толока ×2' }).click();
@@ -163,7 +165,7 @@ test('місце блоку й роздачі — з налаштувань, н�
   await setPrefs({ vocTl: false });
   await expect(voc().locator('.hp-voc__tl')).toHaveCount(0, { timeout: 5_000 });
   // Без кнопки Толока лишається назвою в сірому рядку.
-  await expect(rows().first().locator('.hp-voc__sub')).toContainText('Толока');
+  await expect(rows().first().locator('.hp-voc__where')).toContainText('Толока');
   await setPrefs({ vocAt: 'side', vocTl: true });
   await expect(page.locator('hikka-plus-voc-side .hp-voc')).toBeVisible({ timeout: 5_000 });
   await expect(page.locator('hikka-plus-voc')).toHaveCount(0);
