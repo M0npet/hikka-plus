@@ -26,6 +26,8 @@ type DubTrack = {
   at: number;
   /** Коли востаннє з'явилася нова серія (або коли почали стежити). */
   nu: number;
+  /** Постер Hikka (https) — для пункту в «Сповіщеннях» Hikka. */
+  img?: string;
 };
 
 export type DubMap = Record<string, DubTrack>;
@@ -39,6 +41,8 @@ export type DubPrefs = {
   notify: boolean;
   /** Як часто перевіряти, хв (`CHECK_EVERY`). */
   every?: number;
+  /** Пункти в списку «Сповіщення» самої Hikka (dub-notes.tsx); немає — увімкнено. */
+  hikka?: boolean;
 };
 
 /** Варіанти частоти перевірки, хв. Навіть 15 хв × MAX_TRACK — ≈ 3 запити на хвилину, ліміт Mikai — 300/хв. */
@@ -122,7 +126,11 @@ export function pruneDubs(m: DubMap, now = Date.now()): DubMap {
  * Content script, тайтл відкрито: стежити за командою, яку користувач дивиться (якщо вже щось переглянув),
  * і вважати все, що вийшло, побаченим. n — серій у команди на Mikai (0 — команди на Mikai немає: не стежимо).
  */
-export async function noteDubSeen(slug: string, t: { name: string; team: string; tn: string; n: number }) {
+export async function noteDubSeen(
+  slug: string,
+  t: { name: string; team: string; tn: string; n: number; img?: string | null },
+) {
+  const img = t.img && /^https:\/\//.test(t.img) ? t.img : undefined;
   if (!(await getDubPrefs()).on) return;
   const now = Date.now();
   await updateDubs((m) => {
@@ -133,8 +141,10 @@ export async function noteDubSeen(slug: string, t: { name: string; team: string;
     }
     const keep = cur && cur.team === t.team && cur.n === t.n;
     // Те саме й «at» свіже (до доби) — нічого не міняємо: at потрібен лише для чистки через 60 днів.
-    if (keep && cur.seen === t.n && cur.name === t.name && cur.tn === t.tn && now - cur.at < DAY_MS) return m;
+    if (keep && cur.seen === t.n && cur.name === t.name && cur.tn === t.tn && cur.img === img && now - cur.at < DAY_MS)
+      return m;
     m[slug] = { name: t.name, team: t.team, tn: t.tn, n: t.n, seen: t.n, at: now, nu: keep ? cur.nu : now };
+    if (img) m[slug].img = img;
     return pruneDubs(m, now);
   });
 }

@@ -195,6 +195,12 @@ export function DubFields({ mode }: { mode: 'popup' | 'page' }) {
             />
           </Field>
           <SwitchRow
+            label="У сповіщеннях Hikka"
+            hint="Нові серії — першими у списку «Сповіщення» на hikka.io (дзвіночок угорі)"
+            checked={p.hikka !== false}
+            onChange={(hikka) => setP({ hikka })}
+          />
+          <SwitchRow
             label="Число на іконці"
             hint="Скільки нових серій ще не бачили"
             checked={p.badge}

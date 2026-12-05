@@ -9,6 +9,7 @@ import { parseAnimePage, parseTitlePage } from '@/src/core/page';
 import { AnimeWatch, animePageStore } from '@/src/watch/watch-root';
 import { getWatchPrefs, vocSide, watchWatchPrefs } from '@/src/watch/watch-store';
 import { VocBlock } from '@/src/voc/voc-block';
+import { DubNotes, NOTES_ANCHORS, shouldMountDubNotes, watchDubNotes } from '@/src/watch/dub-notes';
 import { ChaptersBlock } from '@/src/features/chapters-block';
 import { ReadButton } from '@/src/features/read-button';
 import { Reader } from '@/src/features/reader/reader';
@@ -118,6 +119,13 @@ export default defineContentScript({
         ],
         render: () => <VocBlock />,
       },
+      {
+        // Нові серії в озвучках — пунктами у виспадному списку «Сповіщення» Hikka (src/watch/dub-notes.tsx).
+        name: 'hikka-plus-dub-notes',
+        shouldMount: shouldMountDubNotes,
+        anchors: [...NOTES_ANCHORS],
+        render: () => <DubNotes />,
+      },
     ]);
 
     initReaderUrl((cb) => {
@@ -126,6 +134,7 @@ export default defineContentScript({
     });
     syncPage();
     mounter.start();
+    ctx.onInvalidated(watchDubNotes(() => mounter.schedule()));
     // «Що нового» після оновлення — плашка внизу праворуч, доки не закриють (src/ui/whats-new.tsx).
     // Плюс попередження, якщо браузер стирає дані hikka.io при закритті (src/core/data-wipe.ts) — у тій самій колонці.
     void checkSiteWipe();

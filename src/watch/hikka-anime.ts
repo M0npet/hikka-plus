@@ -10,6 +10,8 @@ export type HikkaAnime = {
   episodes_total: number | null;
   episodes_released: number | null;
   status?: string | null;
+  /** Постер (cdn Hikka). */
+  image?: string | null;
   external: { url: string; type: string }[] | null;
 };
 
