@@ -1,9 +1,10 @@
-/** Розділ «Дані»: скільки збережено, резервна копія у файл і назад, скидання, вимикач «Що нового». */
+/** Розділ «Дані»: скільки збережено, резервна копія у файл і назад, скидання, вхід після перезапуску, «Що нового». */
 import { browser } from '#imports';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconExternal } from '../../ui/icons';
 import { Button, Header } from '../../ui/kit';
 import { WhatsNewSection } from '../../ui/whats-new';
+import { WipeSection } from '../../ui/data-wipe';
 import { dataStats, exportData, importData, resetAll, resetBindings, resetProgress, type DataStats } from '../data';
 import type { SettingsMode } from '../types';
 
@@ -127,6 +128,7 @@ export default function DataSection({ mode }: { mode: SettingsMode }) {
         </ConfirmButton>
       </div>
       {msg && <p className="hp-small hp-set__msg">{msg}</p>}
+      <WipeSection />
       <WhatsNewSection />
     </>
   );

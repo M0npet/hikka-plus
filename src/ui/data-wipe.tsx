@@ -1,16 +1,18 @@
 /*
  * Попередження «браузер видаляє дані hikka.io при закритті» (src/core/data-wipe.ts): плашка на hikka.io і картка у
- * вікні по іконці, з кроками й кнопкою «Копіювати», щоб швидко додати hikka.io у винятки. «Готово» ховає до
+ * вікні по іконці, з кроками й кнопками «Копіювати», щоб швидко додати hikka.io у винятки. «Готово» ховає до
  * наступного разу, коли браузер знову зітре дані; виняток спрацював — попередження зникає саме.
+ * Ті самі кроки й стан — завжди в «Дані» (`WipeSection`), щоб знайти їх і без попередження.
  */
 import { useEffect, useState } from 'react';
-import { hideWipe, wipeItem, wipeVisible, type Wipe } from '../core/data-wipe';
+import { hideWipe, siteOkItem, wipeItem, wipeVisible, type Wipe } from '../core/data-wipe';
 import { Button, Header } from './kit';
 import { IconClose } from './icons';
 
 const FIREFOX = import.meta.env.FIREFOX;
 const SITE = 'https://hikka.io';
 const CHROME_PAGE = 'chrome://settings/content/siteData';
+const FIREFOX_PAGE = 'about:preferences#privacy';
 
 function useWipe() {
   const [w, setW] = useState<Wipe | null>(null);
@@ -24,13 +26,83 @@ function useWipe() {
 export const wipeTitle = (w: Wipe) =>
   w.site || w.tip ? 'Браузер видаляє дані hikka.io при закритті' : 'Браузер видалив дані Hikka Plus';
 
-function WipeBody({ w }: { w: Wipe }) {
+/** Кнопка «Копіювати …» з відміткою «Скопійовано». */
+function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
-  const copy = () =>
-    void navigator.clipboard
-      ?.writeText(FIREFOX ? SITE : CHROME_PAGE)
-      .then(() => setCopied(true))
-      .catch(() => {});
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={() =>
+        void navigator.clipboard
+          ?.writeText(text)
+          .then(() => setCopied(true))
+          .catch(() => {})
+      }
+    >
+      {copied ? 'Скопійовано' : label}
+    </Button>
+  );
+}
+
+/**
+ * Кроки «додати hikka.io у винятки». Назви — як у браузері українською, в дужках — англійською (LibreWolf
+ * за замовчуванням англійський). Сторінку налаштувань розширення відкрити не може (about: і chrome: заборонені) —
+ * лише скопіювати адресу.
+ */
+export function WipeSteps({ ext }: { ext?: boolean }) {
+  return FIREFOX ? (
+    <>
+      <ol className="hp-news__list hp-wipe__steps">
+        <li className="hp-small">
+          Відкрийте нову вкладку й вставте в адресний рядок <code>{FIREFOX_PAGE}</code> (перша кнопка нижче її копіює).
+        </li>
+        <li className="hp-small">
+          У розділі «Куки та дані сайтів» (Cookies and Site Data) натисніть «Керувати винятками…» (Manage Exceptions…).
+        </li>
+        <li className="hp-small">
+          У поле «Адреса вебсайту» (Address of website) вставте <code>{SITE}</code> (друга кнопка) і натисніть
+          «Дозволити» (Allow) — не «Дозволити для сеансу».
+        </li>
+        <li className="hp-small">
+          «Зберегти зміни» (Save Changes). Увійдіть на hikka.io ще раз — більше вхід не злітатиме.
+        </li>
+        <li className="hp-small">
+          Не допомогло? Там само в «Історія» (History) відкрийте налаштування очищення при закритті й зніміть галочку
+          «Налаштування сайтів» (Site settings) — разом з ними браузер стирає й винятки.
+        </li>
+        {ext ? (
+          <li className="hp-small">
+            Якщо налаштування Hikka Plus скидаються й далі — там само зніміть галочку «Видаляти куки та дані сайтів при
+            закритті» (Delete cookies and site data when … is closed).
+          </li>
+        ) : null}
+      </ol>
+      <div className="hp-set__actions">
+        <CopyButton text={FIREFOX_PAGE} label="Копіювати адресу налаштувань" />
+        <CopyButton text={SITE} label={`Копіювати ${SITE}`} />
+      </div>
+    </>
+  ) : (
+    <>
+      <ol className="hp-news__list hp-wipe__steps">
+        <li className="hp-small">
+          Відкрийте нову вкладку й вставте в адресний рядок <code>{CHROME_PAGE}</code> (кнопка нижче її копіює).
+        </li>
+        <li className="hp-small">
+          У списку сайтів, яким дозволено зберігати дані (Allowed to save data on your device), натисніть «Додати»
+          (Add), введіть <code>[*.]hikka.io</code> і ще раз «Додати».
+        </li>
+        <li className="hp-small">Увійдіть на hikka.io ще раз — більше вхід не злітатиме.</li>
+      </ol>
+      <div className="hp-set__actions">
+        <CopyButton text={CHROME_PAGE} label="Копіювати адресу налаштувань" />
+      </div>
+    </>
+  );
+}
+
+function WipeBody({ w }: { w: Wipe }) {
   const why = w.site
     ? 'Після перезапуску ви щоразу виходите з Hikka — тоді «+1» у віджеті Hikka не спрацьовує, і серії та розділи не відмічаються.'
     : w.tip
@@ -39,36 +111,11 @@ function WipeBody({ w }: { w: Wipe }) {
   return (
     <>
       <p className="hp-small">{why}</p>
-      <p className="hp-small">Додайте hikka.io у винятки — це 10 секунд:</p>
-      {FIREFOX ? (
-        <ol className="hp-news__list hp-wipe__steps">
-          <li className="hp-small">
-            Найшвидше (LibreWolf): на hikka.io натисніть щит ліворуч від адреси й увімкніть «завжди зберігати куки й
-            дані» для цього сайту.
-          </li>
-          <li className="hp-small">
-            Або: Налаштування → Приватність і захист → Куки та дані сайтів → Керувати винятками → вставте {SITE} →
-            Дозволити → Зберегти зміни.
-          </li>
-          {w.ext ? (
-            <li className="hp-small">
-              Якщо налаштування Hikka Plus скидаються й далі — вимкніть там само видалення куків і даних сайтів при
-              закритті.
-            </li>
-          ) : null}
-        </ol>
-      ) : (
-        <ol className="hp-news__list hp-wipe__steps">
-          <li className="hp-small">Відкрийте нову вкладку й вставте адресу налаштувань (кнопка нижче її копіює).</li>
-          <li className="hp-small">
-            У списку сайтів, яким дозволено завжди зберігати дані, натисніть «Додати» й введіть [*.]hikka.io.
-          </li>
-        </ol>
-      )}
+      <p className="hp-small">
+        Розширення не може змінити налаштування браузера саме — додайте hikka.io у винятки, це хвилина:
+      </p>
+      <WipeSteps ext={!!w.ext} />
       <div className="hp-set__actions">
-        <Button variant="ghost" size="sm" onClick={copy}>
-          {copied ? 'Скопійовано' : FIREFOX ? `Копіювати ${SITE}` : 'Копіювати адресу налаштувань'}
-        </Button>
         <Button size="sm" onClick={() => void hideWipe()}>
           Готово
         </Button>
@@ -109,5 +156,40 @@ export function WipeCard() {
       <Header title={wipeTitle(w)} />
       <WipeBody w={w} />
     </div>
+  );
+}
+
+/** «Дані»: чи переживають дані hikka.io перезапуск, і кроки — завжди, не лише коли є попередження. */
+export function WipeSection() {
+  const [ok, setOk] = useState(false);
+  const [w, setW] = useState<Wipe | null>(null);
+  useEffect(() => {
+    void siteOkItem.getValue().then(setOk);
+    void wipeItem.getValue().then(setW);
+    const a = siteOkItem.watch((v) => setOk(!!v));
+    const b = wipeItem.watch((v) => setW(v ?? null));
+    return () => {
+      a();
+      b();
+    };
+  }, []);
+  const status = w?.site
+    ? 'Браузер стирає дані hikka.io при закритті — після перезапуску ви не ввійшли в Hikka.'
+    : ok
+      ? 'Дані hikka.io переживають перезапуск браузера — усе гаразд.'
+      : w?.tip
+        ? `${w.tip} за замовчуванням стирає дані сайтів при закритті. Перевіримо після наступного перезапуску.`
+        : 'Ще не перевірено: перезапустіть браузер і відкрийте hikka.io.';
+  return (
+    <>
+      <Header
+        title="Вхід у Hikka після перезапуску"
+        hint="Якщо браузер видаляє куки й дані сайтів при закритті (LibreWolf так робить за замовчуванням), ви щоразу виходите з Hikka"
+      />
+      <div className="hp-wipe hp-wipe--set" data-ok={(ok && !w?.site) || undefined}>
+        <p className="hp-small">{status}</p>
+        {!(ok && !w?.site) && <WipeSteps />}
+      </div>
+    </>
   );
 }

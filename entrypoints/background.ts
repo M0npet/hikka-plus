@@ -81,7 +81,7 @@ export default defineBackground(() => {
     // «Що нового» — з якої версії оновились (src/core/whats-new.ts).
     void noteUpdate(d.reason, d.previousVersion, browser.runtime.getManifest().version);
     // Номер сеансу + порада для браузерів, що чистять дані при закритті (src/core/data-wipe.ts).
-    void noteInstall(d.reason);
+    void noteInstall();
   });
   browser.runtime.onStartup.addListener(() => void noteStartup());
   void dropTokenWithoutConsent();

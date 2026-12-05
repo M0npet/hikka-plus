@@ -3390,3 +3390,15 @@ a.hp-voc__tl:focus-visible,
     color: var(--hp-fg);
   }
 }
+.hp-wipe code {
+  font-size: 0.95em;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--hp-muted);
+  word-break: break-all;
+}
+.hp-wipe--set {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

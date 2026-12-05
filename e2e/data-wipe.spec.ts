@@ -1,7 +1,8 @@
 /*
  * E2E: браузер стирає дані hikka.io при закритті (LibreWolf тощо) — src/core/data-wipe.ts.
  * Мітка `hikka-plus:alive` у localStorage hikka.io зникла, хоча ставили (`hp:siteSeen`) → плашка з кроками;
- * «Готово» ховає; мітка з минулого сеансу пережила перезапуск → попередження знімається саме.
+ * «Готово» ховає; мітка з минулого сеансу пережила перезапуск → попередження знімається саме, `hp:siteOk`.
+ * У «Дані» — стан і кроки завжди. Пораду за назвою браузера (LibreWolf) у Chromium не перевірити — getBrowserInfo лише Firefox.
  */
 import { chromium, expect, test, type BrowserContext, type Worker } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
@@ -83,5 +84,27 @@ test('мітка пережила перезапуск (виняток дода�
   await page.reload();
   await expect.poll(wipe).toBeNull();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('hikka-plus:alive'))).toBe('222');
+  await expect
+    .poll(() => sw.evaluate(() => chrome.storage.local.get('hp:siteOk').then((r) => r['hp:siteOk'])))
+    .toBe(true);
   await page.close();
+});
+
+test('«Дані»: кроки завжди під рукою; дані пережили перезапуск — «усе гаразд» без кроків', async () => {
+  const id = new URL(sw.url()).host;
+  await sw.evaluate(() => chrome.storage.local.set({ 'hp:siteOk': false, 'hp:wipe': null }));
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${id}/options.html#data`);
+  const box = p.locator('.hp-wipe--set');
+  await expect(box).toContainText('Ще не перевірено');
+  await expect(box).toContainText('[*.]hikka.io');
+  await expect(box.getByRole('button', { name: 'Копіювати адресу налаштувань' })).toBeVisible();
+
+  await sw.evaluate(() => chrome.storage.local.set({ 'hp:wipe': { site: 1, at: Date.now() } }));
+  await expect(box).toContainText('Браузер стирає дані hikka.io');
+
+  await sw.evaluate(() => chrome.storage.local.set({ 'hp:siteOk': true, 'hp:wipe': null }));
+  await expect(box).toContainText('усе гаразд');
+  await expect(box.locator('.hp-wipe__steps')).toHaveCount(0);
+  await p.close();
 });

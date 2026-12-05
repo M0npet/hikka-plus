@@ -9,7 +9,9 @@
  *   Мітка пережила перезапуск (номер сеансу інший) — виняток працює, попередження знімаємо.
  * - Саме сховище розширення: фон на runtime.onStartup не бачить `local:hp:alive`, хоча свідок у storage.sync
  *   (`sync:hp:alive`, його очищення даних сайтів не чіпає) є.
- * - LibreWolf / Mullvad Browser (runtime.getBrowserInfo, лише Firefox) — порада одразу після встановлення.
+ * - LibreWolf / Mullvad Browser (runtime.getBrowserInfo, лише Firefox) — порада після встановлення, оновлення й на
+ *   кожному запуску, доки мітка hikka.io хоч раз не переживе перезапуск (`local:hp:siteOk`) або пораду не закриють.
+ *   Лише за міткою не можна: хто ставив розширення до цієї перевірки, мітки ще не мав, і мовчали б аж до другого стирання.
  */
 import { browser, storage } from '#imports';
 
@@ -18,6 +20,8 @@ export const aliveItem = storage.defineItem<{ s: number } | null>('local:hp:aliv
 const aliveSyncItem = storage.defineItem<number | null>('sync:hp:alive', { fallback: null });
 /** На hikka.io мітку вже ставили. */
 const siteSeenItem = storage.defineItem<boolean>('local:hp:siteSeen', { fallback: false });
+/** Мітка hikka.io пережила перезапуск браузера — дані сайту не стираються. */
+export const siteOkItem = storage.defineItem<boolean>('local:hp:siteOk', { fallback: false });
 
 export type Wipe = {
   /** Стерто дані hikka.io. */
@@ -50,16 +54,23 @@ export const hideWipe = async () => {
   if (w) await wipeItem.setValue({ ...w, hide: Date.now() });
 };
 
-/** Фон: встановлення / оновлення. */
-export async function noteInstall(reason: string) {
-  const s = Date.now();
-  await aliveItem.setValue({ s });
-  await aliveSyncItem.setValue(s).catch(() => {});
-  if (reason !== 'install') return;
+/** Браузер, що чистить за замовчуванням, і дані hikka.io ще жодного разу не пережили перезапуск → порада. */
+async function maybeTip() {
+  if (await siteOkItem.getValue()) return;
+  const w = await wipeItem.getValue();
+  if (w?.tip || w?.hide) return; // уже показуємо або вже закрили — не набридаємо
   const info = await (browser.runtime as { getBrowserInfo?: () => Promise<{ name: string }> })
     .getBrowserInfo?.()
     .catch(() => null);
   if (info && CLEARING_BROWSERS.includes(info.name)) await flag({ tip: info.name });
+}
+
+/** Фон: встановлення / оновлення. */
+export async function noteInstall() {
+  const s = Date.now();
+  await aliveItem.setValue({ s });
+  await aliveSyncItem.setValue(s).catch(() => {});
+  await maybeTip();
 }
 
 /** Фон: runtime.onStartup — новий сеанс браузера. */
@@ -74,6 +85,7 @@ export async function noteStartup() {
   const s = Date.now();
   await aliveItem.setValue({ s });
   await aliveSyncItem.setValue(s).catch(() => {});
+  await maybeTip();
 }
 
 /** Content script на hikka.io: чи пережили дані сайту закриття браузера. */
@@ -86,11 +98,16 @@ export async function checkSiteWipe() {
   }
   const [alive, seen, w] = await Promise.all([aliveItem.getValue(), siteSeenItem.getValue(), wipeItem.getValue()]);
   const s = String(alive?.s ?? 0);
-  if (seen && !mark) await flag({ site: 1 });
-  else if (mark && mark !== s && (w?.site || w?.tip)) {
-    // Мітка з минулого сеансу на місці — дані hikka.io більше не стирають (додали виняток).
-    const rest = { ...w, site: undefined, tip: undefined };
-    await wipeItem.setValue(rest.ext ? rest : null);
+  if (seen && !mark) {
+    await flag({ site: 1 });
+    if (await siteOkItem.getValue()) await siteOkItem.setValue(false); // виняток прибрали — знову стирають
+  } else if (mark && mark !== s) {
+    // Мітка з минулого сеансу на місці — дані hikka.io не стирають (виняток додали чи браузер так налаштований).
+    if (!(await siteOkItem.getValue())) await siteOkItem.setValue(true);
+    if (w?.site || w?.tip) {
+      const rest = { ...w, site: undefined, tip: undefined };
+      await wipeItem.setValue(rest.ext ? rest : null);
+    }
   }
   if (mark !== s) {
     try {
