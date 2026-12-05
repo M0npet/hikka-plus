@@ -11,6 +11,13 @@ export type ChangelogEntry = { version: string; date: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.8.4',
+    date: '2026-12-05',
+    items: [
+      'Нові серії в озвучках перевіряються частіше — раз на 30 хв, а у вкладці «Плеєр» можна обрати 15 хв, 30 хв, 1 год або 3 год.',
+    ],
+  },
+  {
     version: '0.8.3',
     date: '2026-12-05',
     items: [

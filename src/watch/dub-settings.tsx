@@ -4,12 +4,14 @@
  */
 import { browser } from '#imports';
 import { useEffect, useState } from 'react';
-import { Button, Header, SwitchRow } from '../ui/kit';
+import { Button, Field, Header, SwitchRow, Tabs } from '../ui/kit';
 import { IconClose } from '../ui/icons';
 import {
+  CHECK_EVERY,
   DEFAULT_DUB_PREFS,
-  CHECK_EVERY_MIN,
   MAX_TRACK,
+  dubEvery,
+  everyLabel,
   dubCheckItem,
   dubNew,
   dubPrefsItem,
@@ -142,6 +144,7 @@ export function DubFields({ mode }: { mode: 'popup' | 'page' }) {
     return dubCheckItem.watch((v) => setLast(v ?? 0));
   }, []);
   const count = Object.keys(dubs).length;
+  const every = dubEvery(p);
 
   const setNotify = async (on: boolean) => {
     if (!on) {
@@ -177,12 +180,20 @@ export function DubFields({ mode }: { mode: 'popup' | 'page' }) {
     <>
       <SwitchRow
         label="Нові серії в озвучках"
-        hint={`Раз на ${CHECK_EVERY_MIN / 60} год перевіряє на Mikai тайтли, які ви дивились у плеєрі (до ${MAX_TRACK}): чи вийшла нова серія у вашої команди`}
+        hint={`Раз на ${everyLabel(every)} перевіряє на Mikai тайтли, які ви дивились у плеєрі (до ${MAX_TRACK}): чи вийшла нова серія у вашої команди`}
         checked={p.on}
         onChange={(on) => setP({ on })}
       />
       {p.on && (
         <>
+          <Field label="Як часто перевіряти" hint="Частіше — швидше дізнаєтесь про нову серію">
+            <Tabs
+              value={String(every)}
+              options={CHECK_EVERY.map((m) => [String(m), everyLabel(m)] as [string, string])}
+              onChange={(v) => setP({ every: Number(v) })}
+              label="Як часто перевіряти"
+            />
+          </Field>
           <SwitchRow
             label="Число на іконці"
             hint="Скільки нових серій ще не бачили"

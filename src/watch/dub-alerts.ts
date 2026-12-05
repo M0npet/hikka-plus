@@ -3,7 +3,7 @@
  *
  * Що стежимо: тайтли, які користувач дивився в нашому плеєрі (є переглянута серія й обрана команда Mikai), — до MAX_TRACK.
  * Content script при відкритті тайтлу записує `local:hp:dubs[slug]` = {назва, команда, скільки серій у команди на Mikai};
- * `seen` = те саме число (користувач бачив, що вийшло). Фон раз на CHECK_EVERY_MIN питає публічний API Mikai
+ * `seen` = те саме число (користувач бачив, що вийшло). Фон раз на `dubEvery` хв (налаштування) питає публічний API Mikai
  * (GET api.mikai.me/public/v1/anime/hikka:<slug>/player — той самий запит, що й плеєр, Mikai дозволили) і, якщо в команди
  * серій більше, ніж `n`, оновлює `n` → лічильник на іконці (n − seen по всіх тайтлах) і, за бажанням, сповіщення браузера.
  * Свого сервера немає; запити — лише з фону, без cookie.
@@ -37,11 +37,22 @@ export type DubPrefs = {
   badge: boolean;
   /** Сповіщення браузера (потрібен дозвіл notifications, необов'язковий). */
   notify: boolean;
+  /** Як часто перевіряти, хв (`CHECK_EVERY`). */
+  every?: number;
 };
 
-export const DEFAULT_DUB_PREFS: DubPrefs = { on: true, badge: true, notify: false };
+/** Варіанти частоти перевірки, хв. Навіть 15 хв × MAX_TRACK — ≈ 3 запити на хвилину, ліміт Mikai — 300/хв. */
+export const CHECK_EVERY = [15, 30, 60, 180] as const;
+export const DEFAULT_EVERY = 30;
+export const DEFAULT_DUB_PREFS: DubPrefs = { on: true, badge: true, notify: false, every: DEFAULT_EVERY };
 export const MAX_TRACK = 40;
-export const CHECK_EVERY_MIN = 180;
+
+/** Частота з налаштувань; зіпсоване чи старе значення — типова. */
+export const dubEvery = (p: Pick<DubPrefs, 'every'>): number =>
+  (CHECK_EVERY as readonly number[]).includes(p.every ?? 0) ? p.every! : DEFAULT_EVERY;
+
+/** «15 хв», «1 год», «3 год». */
+export const everyLabel = (min: number) => (min < 60 ? `${min} хв` : `${min / 60} год`);
 /** Тайтл без нових серій і без заходів так довго — перестаємо стежити (закінчився чи кинули). */
 const STALE_MS = 60 * 86_400_000;
 
