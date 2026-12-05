@@ -11,7 +11,7 @@ import {
   dubPrefsItem,
   dubsItem,
   getDubPrefs,
-  mikaiTeamMax,
+  mikaiTeam,
   pruneDubs,
   updateDubs,
   type DubCheckResult,
@@ -109,6 +109,7 @@ async function run(force: boolean): Promise<DubCheckResult> {
 
   const tracked = pruneDubs(await dubsItem.getValue(), now);
   const grown = new Map<string, number>();
+  const logos = new Map<string, string>();
   let error: string | undefined;
   for (const [i, [slug, t]] of Object.entries(tracked).entries()) {
     if (i) await sleep(GAP_MS);
@@ -122,12 +123,14 @@ async function run(force: boolean): Promise<DubCheckResult> {
       continue;
     }
     if (r.status !== 200) continue; // 404 — тайтл зник з Mikai; лишаємо, поки не застаріє
-    const max = mikaiTeamMax((r.body as { result?: Parameters<typeof mikaiTeamMax>[0] })?.result, t.team);
+    const { max, logo } = mikaiTeam((r.body as { result?: Parameters<typeof mikaiTeam>[0] })?.result, t.team);
     if (max > t.n) grown.set(slug, max);
+    if (logo && logo !== t.logo) logos.set(slug, logo);
   }
 
   const fresh: Fresh[] = [];
   await updateDubs((m) => {
+    for (const [slug, logo] of logos) if (m[slug]) m[slug].logo = logo;
     for (const [slug, max] of grown) {
       const t = m[slug];
       if (!t || max <= t.n) continue; // користувач щойно відкрив тайтл — уже побачив

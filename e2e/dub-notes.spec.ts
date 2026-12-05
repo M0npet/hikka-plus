@@ -9,6 +9,11 @@ import { installMock } from './mock';
 
 const EXT = fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
 const IMG = 'https://cdn.hikka.io/test-poster.jpg';
+const IMG2 = 'https://cdn.hikka.io/one-ep.jpg';
+const LOGO = 'https://images.mikai.me/avatar/small/team-a.webp';
+const LOGO2 = 'https://images.mikai.me/avatar/small/team-b.webp';
+const SVG = (c: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="${c}"/></svg>`;
 
 test.describe.configure({ mode: 'serial' });
 
@@ -53,16 +58,33 @@ test.beforeAll(async () => {
       body: page(new URL(r.request().url()).pathname.slice(7) as 'menu' | 'drawer' | 'other'),
     }),
   );
-  await context.route(IMG, (r) =>
+  for (const [url, c] of [
+    [IMG, 'teal'],
+    [IMG2, 'orange'],
+    [LOGO, 'red'],
+    [LOGO2, 'blue'],
+  ] as const)
+    await context.route(url, (r) => r.fulfill({ contentType: 'image/svg+xml', body: SVG(c) }));
+  // Запис без постера й лого (стежили до 0.8.4) — дописуємо з Hikka й Mikai, коли пункт показано.
+  await context.route('https://api.hikka.io/anime/one-ep', (r) =>
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ slug: 'one-ep', image: IMG2 }) }),
+  );
+  await context.route('https://api.mikai.me/public/v1/anime/hikka:one-ep/player', (r) =>
     r.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="teal"/></svg>',
+      contentType: 'application/json',
+      body: JSON.stringify({
+        result: {
+          releases: [
+            { kind: 'voice', teams: [{ name: 'Команда Б', avatar: { small: { webp: LOGO2 } } }], episodes: [] },
+          ],
+        },
+      }),
     }),
   );
   sw = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   const now = Date.now();
   await sw.evaluate(
-    ({ img, now }) =>
+    ({ img, logo, now }) =>
       chrome.storage.local.set({
         'hp:dubs': {
           'new-show': {
@@ -74,12 +96,13 @@ test.beforeAll(async () => {
             at: now,
             nu: now - 3 * 3600_000,
             img,
+            logo,
           },
-          'one-ep': { name: 'Одна серія', team: 'k', tn: 'Команда Б', n: 8, seen: 7, at: now, nu: now - 60_000 },
+          'one-ep': { name: 'Одна серія', team: 'командаб', tn: 'Команда Б', n: 8, seen: 7, at: now, nu: now - 60_000 },
           'old-show': { name: 'Без нових', team: 'k', tn: 'Команда В', n: 4, seen: 4, at: now, nu: now },
         },
       }),
-    { img: IMG, now },
+    { img: IMG, logo: LOGO, now },
   );
 });
 
@@ -108,7 +131,17 @@ test('меню «Сповіщення»: нові серії першими, у 
   await expect(items.nth(0)).toContainText('1 хв тому');
   await expect(items.nth(1)).toContainText('Вийшли серії 4–5 в озвучці Команда А');
   await expect(items.nth(1)).toContainText('3 год тому');
-  await expect(items.nth(1).locator('img')).toHaveAttribute('src', IMG);
+  await expect(items.nth(1).locator('.hp-dnotes__pic > img')).toHaveAttribute('src', IMG);
+  await expect(items.nth(1).locator('.hp-dnotes__badge img')).toHaveAttribute('src', LOGO);
+  // Старий запис: постер з Hikka й лого команди з Mikai дописано й показано.
+  await expect(items.nth(0).locator('.hp-dnotes__pic > img')).toHaveAttribute('src', IMG2);
+  await expect(items.nth(0).locator('.hp-dnotes__badge img')).toHaveAttribute('src', LOGO2);
+  expect(
+    await sw.evaluate(async () => {
+      const t = (await chrome.storage.local.get('hp:dubs'))['hp:dubs']['one-ep'];
+      return [t.img, t.logo, t.seen, t.n];
+    }),
+  ).toEqual([IMG2, LOGO2, 7, 8]);
   await expect(items.nth(1)).toHaveAttribute('href', '/anime/new-show');
   await expect(host(p)).not.toContainText('Без нових');
 

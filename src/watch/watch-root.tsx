@@ -151,7 +151,7 @@ function WatchRoot({ slug }: { slug: string }) {
       if (!d || !s.team || !Object.keys(s.eps).length) return;
       const t = d.mikai.find((x) => x.id === s.team);
       const n = t ? Math.max(0, ...t.players.flatMap((p) => p.episodes)) : 0;
-      void noteDubSeen(slug, { name: d.name, img: d.img, team: s.team, tn: t?.name ?? s.team, n });
+      void noteDubSeen(slug, { name: d.name, img: d.img, logo: t?.avatar, team: s.team, tn: t?.name ?? s.team, n });
     },
     [slug],
   );

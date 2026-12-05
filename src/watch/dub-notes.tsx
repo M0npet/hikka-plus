@@ -2,7 +2,8 @@
  * Нові серії в озвучках (dub-alerts.ts) — пунктами у виспадному списку «Сповіщення» самої Hikka, у її стилі:
  * постер зі значком, назва, «Вийшла N серія в озвучці …», час. Свій хост `hikka-plus-dub-notes` першим у прокрутці
  * списку (на телефоні — у шторці знизу); DOM Hikka не змінюємо, клік — SPA-перехід на тайтл, відкриття тайтлу
- * позначає серії побаченими (`noteDubSeen`).
+ * позначає серії побаченими (`noteDubSeen`). Значок на постері — лого команди з Mikai; записам без постера чи лого
+ * дописуємо їх тут (`fillArt`), фон — лого під час перевірки.
  * Розмітку списку перевірено за hikka-next (features/notifications) 2026-12-05: меню — Base UI
  * `[data-slot=dropdown-menu-content]` (шапка «Сповіщення», роздільник, прокрутка), шторка —
  * `[data-slot=drawer-content]` (`drawer-header` з прихованим заголовком «Сповіщення», далі прокрутка).
@@ -10,7 +11,19 @@
 import { useEffect, useState } from 'react';
 import { navigate } from '../cards/popup';
 import { IconMic } from '../ui/icons';
-import { dubNew, dubsItem, getDubPrefs, dubPrefsItem, type DubMap, type DubPrefs } from './dub-alerts';
+import { getJson } from '../core/net';
+import { fetchHikkaAnime } from './hikka-anime';
+import {
+  dubNew,
+  dubsItem,
+  getDubPrefs,
+  dubPrefsItem,
+  mikaiTeam,
+  setDubArt,
+  type DubMap,
+  type DubPrefs,
+  type MikaiPlayerLite,
+} from './dub-alerts';
 
 /** Прокрутка списку сповіщень Hikka: у меню (комп'ютер) і в шторці (телефон). */
 export const NOTES_ANCHORS = [
@@ -67,6 +80,32 @@ function closeMenu() {
   el?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 }
 
+// Тайтли, яким уже пробували дописати постер/лого на цій сторінці, — щоб не питати знову при кожному відкритті меню.
+const tried = new Set<string>();
+
+/** Постер (Hikka) і лого команди (Mikai) для записів, що стежаться ще з 0.8.3 і раніше, — один раз, лише показаних. */
+async function fillArt(slug: string, team: string, need: { img: boolean; logo: boolean }) {
+  if (tried.has(slug)) return;
+  tried.add(slug);
+  const [img, logo] = await Promise.all([
+    need.img
+      ? fetchHikkaAnime(slug).then(
+          (a) => a.image ?? undefined,
+          () => undefined,
+        )
+      : undefined,
+    need.logo
+      ? getJson<{ result?: MikaiPlayerLite }>(
+          `https://api.mikai.me/public/v1/anime/hikka:${encodeURIComponent(slug)}/player`,
+        ).then(
+          (r) => mikaiTeam(r.result, team).logo,
+          () => undefined,
+        )
+      : undefined,
+  ]);
+  if (img || logo) await setDubArt(slug, { img, logo });
+}
+
 export function DubNotes() {
   const [dubs, setDubs] = useState<DubMap>(snap?.dubs ?? {});
   useEffect(() => {
@@ -76,6 +115,16 @@ export function DubNotes() {
   const rows = Object.entries(dubs)
     .filter(([, t]) => dubNew(t) > 0)
     .sort(([, a], [, b]) => b.nu - a.nu);
+  const missing = rows
+    .filter(([, t]) => !t.img || !t.logo)
+    .map(([slug, t]) => `${slug}\n${t.team}\n${t.img ? 1 : 0}${t.logo ? 1 : 0}`)
+    .join('|');
+  useEffect(() => {
+    for (const row of missing ? missing.split('|') : []) {
+      const [slug, team, flags] = row.split('\n') as [string, string, string];
+      void fillArt(slug, team, { img: flags[0] === '0', logo: flags[1] === '0' });
+    }
+  }, [missing]);
   if (!rows.length) return null;
   return (
     <div className="hp-dnotes" role="group" aria-label="Нові серії в озвучках">
@@ -104,8 +153,8 @@ export function DubNotes() {
                 </span>
               )}
               {t.img && (
-                <span className="hp-dnotes__badge">
-                  <IconMic />
+                <span className={t.logo ? 'hp-dnotes__badge hp-dnotes__badge--logo' : 'hp-dnotes__badge'}>
+                  {t.logo ? <img src={t.logo} alt={t.tn} title={t.tn} loading="lazy" /> : <IconMic />}
                 </span>
               )}
             </span>

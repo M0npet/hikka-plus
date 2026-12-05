@@ -28,6 +28,8 @@ type DubTrack = {
   nu: number;
   /** Постер Hikka (https) — для пункту в «Сповіщеннях» Hikka. */
   img?: string;
+  /** Лого команди з Mikai (images.mikai.me) — значок на постері в «Сповіщеннях» Hikka. */
+  logo?: string;
 };
 
 export type DubMap = Record<string, DubTrack>;
@@ -75,29 +77,38 @@ export const dubNew = (t: DubTrack) => Math.max(0, t.n - t.seen);
 export const dubNewTotal = (m: DubMap) => Object.values(m).reduce((s, t) => s + dubNew(t), 0);
 
 /** Відповідь /player публічного API Mikai — лише те, що треба для підрахунку. */
-type MikaiPlayerLite = {
+export type MikaiPlayerLite = {
   licensed?: boolean;
   releases?: {
     kind?: string;
-    teams?: { name?: string }[];
+    teams?: { name?: string; avatar?: { small?: { webp?: string } } | null }[];
     episodes?: { number: number; sources?: { provider: string }[] }[];
   }[];
 };
 
+/** Лого лише з картинок самого Mikai — інших адрес не показуємо. */
+export const safeLogo = (u: string | null | undefined) =>
+  u && /^https:\/\/images\.mikai\.me\//.test(u) ? u : undefined;
+
 const PROVIDERS = new Set(['moon', 'ashdi', 'fenix']);
 
-/** Найбільший номер серії команди `team` (ключ `teamKey`) — лише серії з плеєрами, які ми показуємо. 0 — немає. */
-export function mikaiTeamMax(r: MikaiPlayerLite | undefined, team: string): number {
-  if (!r || r.licensed) return 0;
+/**
+ * Команда `team` (ключ `teamKey`) у відповіді плеєра Mikai: найбільший номер серії — лише серії з плеєрами, які ми
+ * показуємо (0 — немає), і її лого.
+ */
+export function mikaiTeam(r: MikaiPlayerLite | undefined, team: string): { max: number; logo?: string } {
+  if (!r || r.licensed) return { max: 0 };
   let max = 0;
+  let logo: string | undefined;
   for (const rel of r.releases ?? []) {
     const names = (rel.teams ?? []).map((t) => t?.name?.trim()).filter(Boolean) as string[];
     if (!names.length || teamKey(names.join(' & '), rel.kind === 'sub') !== team) continue;
+    logo ??= safeLogo(rel.teams?.find((t) => t?.avatar?.small?.webp)?.avatar?.small?.webp);
     for (const ep of rel.episodes ?? [])
       if (Number.isFinite(ep.number) && ep.number > max && (ep.sources ?? []).some((s) => PROVIDERS.has(s.provider)))
         max = ep.number;
   }
-  return max;
+  return { max, logo };
 }
 
 const DAY_MS = 24 * 3600_000;
@@ -128,9 +139,10 @@ export function pruneDubs(m: DubMap, now = Date.now()): DubMap {
  */
 export async function noteDubSeen(
   slug: string,
-  t: { name: string; team: string; tn: string; n: number; img?: string | null },
+  t: { name: string; team: string; tn: string; n: number; img?: string | null; logo?: string },
 ) {
   const img = t.img && /^https:\/\//.test(t.img) ? t.img : undefined;
+  const logo = safeLogo(t.logo);
   if (!(await getDubPrefs()).on) return;
   const now = Date.now();
   await updateDubs((m) => {
@@ -141,10 +153,11 @@ export async function noteDubSeen(
     }
     const keep = cur && cur.team === t.team && cur.n === t.n;
     // Те саме й «at» свіже (до доби) — нічого не міняємо: at потрібен лише для чистки через 60 днів.
-    if (keep && cur.seen === t.n && cur.name === t.name && cur.tn === t.tn && cur.img === img && now - cur.at < DAY_MS)
-      return m;
+    const same = cur?.name === t.name && cur.tn === t.tn && cur.img === img && cur.logo === logo;
+    if (keep && cur.seen === t.n && same && now - cur.at < DAY_MS) return m;
     m[slug] = { name: t.name, team: t.team, tn: t.tn, n: t.n, seen: t.n, at: now, nu: keep ? cur.nu : now };
     if (img) m[slug].img = img;
+    if (logo) m[slug].logo = logo;
     return pruneDubs(m, now);
   });
 }
@@ -158,3 +171,14 @@ export const forgetDub = (slug: string) =>
 /** Повідомлення сторінки налаштувань фону: перевірити зараз. */
 export type DubCheckRequest = { type: 'hp-dubs'; op: 'check' };
 export type DubCheckResult = { ok: boolean; found: number; error?: string };
+
+/** Дописати постер і лого тайтлу, яким їх бракує (записи до 0.8.4); не міняє n, seen, nu. */
+export const setDubArt = (slug: string, art: { img?: string; logo?: string }) =>
+  updateDubs((m) => {
+    const t = m[slug];
+    if (!t) return m;
+    if (art.img && /^https:\/\//.test(art.img)) t.img = art.img;
+    const logo = safeLogo(art.logo);
+    if (logo) t.logo = logo;
+    return m;
+  });
