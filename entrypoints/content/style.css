@@ -1843,6 +1843,11 @@ button.hp-watch__pl {
   /* width обов'язково: у «Ширше» margin-inline:auto у flex-колонці інакше стискає блок (і плеєр) до нуля. */
   width: 100%;
 }
+/* Відкрите меню з панелей поверх плеєра буває довшим за плеєр і заходить на кнопки й плитки серій під ним. Блок
+   ізольований (isolation), тож без z-index ці кнопки (position: relative, далі в DOM) малювались поверх меню. */
+.hp-watch__view:has(.hp-watch__tools .hp-popover) {
+  z-index: 4;
+}
 .hp-watch__glow {
   /* Canvas = кадр 32×18 + по 4 px (GLOW_PAD) країв з кожного боку, як Ambilight: середина точно під рамкою,
      краї кадру світять назовні. 4/32 = 12.5 %, 4/18 = 22.22 %. */
@@ -2414,7 +2419,8 @@ button.hp-watch__pl {
   .hp-watch__tools .hp-watch__tool--lights,
   .hp-watch__tools .hp-watch__markstool,
   .hp-watch__toolword,
-  .hp-watch__toolteam:not(.hp-watch__toolplayer) .hp-ellipsis {
+  /* Лише в самій кнопці озвучки — назви команд у її меню мають лишитись. */
+  .hp-watch__toolteam:not(.hp-watch__toolplayer) .hp-watch__tool--team .hp-ellipsis {
     display: none;
   }
   .hp-watch__tools--left .hp-watch__toolsep {
@@ -2429,6 +2435,28 @@ button.hp-watch__pl {
   }
   .hp-watch__tools--left .hp-watch__toolplayer .hp-watch__tool--team {
     max-width: 100%;
+  }
+  /* Меню озвучки й плеєра — від лівого краю панелі й не ширше за плеєр (від кнопки на 280 px тягнулось за край екрана). */
+  .hp-watch__tools--left > .hp-watch__toolteam {
+    position: static;
+  }
+  .hp-watch__tools--left .hp-watch__pop {
+    left: 0;
+    min-width: 0;
+    width: min(420px, calc(100cqw - 24px));
+  }
+  /* Назві команди тут мало місця (плеєри, «N еп.»): «Озвучка» — звичайний випадок, тож мітку лишаємо лише субтитрам,
+     а назва — до двох рядків (перенос між словами) замість «Ком…». */
+  .hp-watch__tools--left .hp-watch__kind:not(.hp-watch__kind--sub) {
+    display: none;
+  }
+  .hp-watch__tools--left .hp-watch__opt > .hp-ellipsis {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    line-height: 1.25;
   }
 }
 .hp-watch__tools .hp-watch__menu {

@@ -11,6 +11,13 @@ export type ChangelogEntry = { version: string; date: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.8.3',
+    date: '2026-12-05',
+    items: [
+      'Телефон: у меню «Озвучка» поверх плеєра знову видно назви команд і плеєри, меню не виходить за край екрана й більше не ховається під плитками серій.',
+    ],
+  },
+  {
     version: '0.8.2',
     date: '2026-12-04',
     items: [

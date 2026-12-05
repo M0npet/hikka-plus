@@ -6,7 +6,7 @@
  */
 import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { SLUG, installMock } from './mock';
+import { SLUG, TEAM, installMock } from './mock';
 
 const EXT = fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
 const SIZES = [
@@ -82,6 +82,63 @@ for (const size of SIZES) {
         .tap();
       await expect(watch.locator('.hp-watch__eppop')).toBeVisible();
       await page.screenshot({ path: `.output/e2e/touch-${size.width}-menu.png` });
+    });
+
+    // На вузькому плеєрі кнопка озвучки — лише аватар, але в меню мають бути назви команд і плеєри, а саме меню —
+    // поверх плиток серій під плеєром (раніше плитки з «оком» малювались поверх, а назви ховало правило кнопки).
+    test(`${size.name}: меню «Озвучка» — з назвами й поверх плиток серій`, async () => {
+      // Вісім команд, як на справжньому тайтлі, — меню довше за плеєр і заходить на плитки серій.
+      const releases = Array.from({ length: 8 }, (_, i) => ({
+        id: `t_${i + 5}:voice`,
+        kind: 'voice',
+        teams: [{ id: i + 5, name: i ? `Команда номер ${i + 1}` : TEAM, avatar: null }],
+        episodes: [1, 2].map((n) => ({
+          number: n,
+          sources: [{ provider: 'fenix', embedUrl: `https://fenixplay.xyz/vod/test-${n}` }],
+        })),
+      }));
+      await context.route(`https://api.mikai.me/public/v1/anime/hikka:${SLUG}/player`, (r) =>
+        r.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify({
+            ok: true,
+            result: { anime: { ids: { mikai: 1, hikka: SLUG } }, licensed: false, license: null, releases },
+          }),
+        }),
+      );
+      await page.reload();
+      const watch = page.locator('hikka-plus-watch');
+      await expect(watch.locator('.hp-watch__tools--left')).toHaveClass(/hp-watch__tools--on/, { timeout: 20_000 });
+      await watch.locator('.hp-watch__view').scrollIntoViewIfNeeded();
+      await watch.locator('.hp-watch__tools--left').getByRole('button', { name: 'Озвучка' }).dispatchEvent('click');
+      const pop = watch.locator('.hp-watch__tools--left .hp-watch__pop');
+      await expect(pop).toBeVisible();
+      const names = pop.locator('.hp-watch__opt > .hp-ellipsis');
+      expect(await names.count()).toBeGreaterThan(0);
+      for (const n of await names.all()) expect((await n.boundingBox())?.width ?? 0).toBeGreaterThan(20);
+      await expect(pop.locator('.hp-watch__pl').first()).toBeVisible();
+      expect(await pop.locator('.hp-watch__opt').count()).toBe(8);
+      // Меню не виходить за ширину плеєра (на телефоні тягнулось за правий край екрана).
+      const view = (await watch.locator('.hp-watch__view').boundingBox())!;
+      const box = (await pop.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(view.x - 1);
+      expect(box.x + box.width).toBeLessThanOrEqual(view.x + view.width + 1);
+      // І заходить нижче плеєра — інакше перевірка нижче нічого не перевіряє.
+      expect(box.y + box.height).toBeGreaterThan(view.y + view.height);
+      await page.screenshot({ path: `.output/e2e/touch-${size.width}-teams.png` });
+      // Що лежить у точці кожного пункту меню: сам пункт, а не плитка серії чи щось інше з блоку.
+      const covered = await pop.evaluate((el) => {
+        const root = el.getRootNode() as ShadowRoot;
+        const bad: string[] = [];
+        for (const o of el.querySelectorAll('.hp-watch__opt')) {
+          const r = o.getBoundingClientRect();
+          if (r.bottom > innerHeight) continue;
+          const hit = root.elementFromPoint(r.left + 6, r.top + r.height / 2);
+          if (hit && !el.contains(hit)) bad.push(`${o.textContent} → ${hit.className}`);
+        }
+        return bad;
+      });
+      expect(covered).toEqual([]);
     });
   });
 }
