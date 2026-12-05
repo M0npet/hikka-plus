@@ -84,16 +84,31 @@ test.afterAll(async () => {
   await context?.close();
 });
 
-/** Сторінка тайтлу з постером Hikka в лівій колонці (у моку його немає). */
+/**
+ * Ліва колонка сторінки тайтлу, як у Hikka (у моку її немає): постер у `#content-cover`, а нижче — «Відстеження» (аватарки
+ * з посиланням на профіль) і «Колекції» (мініатюра з посиланням на колекцію) — теж `[data-slot=aspect-ratio]` з картинкою
+ * Hikka. Постер має стати лише на `#content-cover`.
+ */
+async function addLeftSide() {
+  await page.evaluate(() => {
+    const box = (inner: string, w: number) =>
+      `<div data-slot="aspect-ratio" style="position:relative;width:${w}px;padding-bottom:140%">${inner}</div>`;
+    const img = '<img src="https://hikka.io/poster.jpg" style="width:100%;height:100%">';
+    const d = document.createElement('div');
+    d.innerHTML =
+      `<div id="content-cover">${box(`<div class="@container" style="position:absolute;inset:0">${img}</div>`, 260)}</div>` +
+      `<div class="followings">${box(`<a href="/u/dusttail" style="position:absolute;inset:0">${img}</a>`, 48)}</div>` +
+      `<div class="collections">${box(`<a href="/collections/abc" style="position:absolute;inset:0">${img}</a>`, 48)}</div>` +
+      `<div class="collections">${box(`<div style="position:absolute;inset:0">${img}</div>`, 48)}</div>`;
+    document.querySelector('#content-left-side')!.prepend(d);
+  });
+}
+
+/** Сторінка тайтлу з постером Hikka в лівій колонці. */
 async function openTitle() {
   page = await context.newPage();
   await page.goto(`https://hikka.io/anime/${SLUG}`);
-  await page.evaluate(() => {
-    const d = document.createElement('div');
-    d.innerHTML =
-      '<div data-slot="aspect-ratio" style="position:relative;width:260px;padding-bottom:140%"><div class="@container" style="position:absolute;inset:0"><img src="https://hikka.io/poster.jpg" style="width:100%;height:100%"></div></div>';
-    document.querySelector('#content-left-side')!.prepend(d);
-  });
+  await addLeftSide();
 }
 const cover = () => page.locator('hikka-plus-cover');
 async function menuItems() {
@@ -106,6 +121,10 @@ async function menuItems() {
 test('у Mikai постера немає — перший з VOC-ALL; меню з авторами, вибір перемикає', async () => {
   await openTitle();
   await expect(cover().locator('img')).toHaveAttribute('src', url(MAIN), { timeout: 15_000 });
+  // Лише на постері тайтлу — не на аватарках «Відстеження» й мініатюрах «Колекцій» у тій самій колонці.
+  await page.waitForTimeout(500);
+  await expect(cover()).toHaveCount(1);
+  await expect(page.locator('#content-cover hikka-plus-cover')).toHaveCount(1);
   await expect(cover().locator('button.ua')).toHaveAttribute('title', /uaposters, VOC-ALL/);
   const items = await menuItems();
   await expect(items).toHaveText(['Оригінал Hikka', 'VOC-ALL (uaposters)', 'VOC-ALL (Команда)']);
@@ -114,12 +133,7 @@ test('у Mikai постера немає — перший з VOC-ALL; меню �
   await expect(cover().locator('img')).toHaveAttribute('src', url(TEAM));
   // Вибір пам'ятається для тайтлу.
   await page.reload();
-  await page.evaluate(() => {
-    const d = document.createElement('div');
-    d.innerHTML =
-      '<div data-slot="aspect-ratio" style="position:relative;width:260px;padding-bottom:140%"><div class="@container" style="position:absolute;inset:0"><img src="https://hikka.io/poster.jpg" style="width:100%;height:100%"></div></div>';
-    document.querySelector('#content-left-side')!.prepend(d);
-  });
+  await addLeftSide();
   await expect(cover().locator('img')).toHaveAttribute('src', url(TEAM), { timeout: 15_000 });
   await page.close();
 });

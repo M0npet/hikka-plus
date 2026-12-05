@@ -40,6 +40,7 @@ test('«UA» на постері тайтлу: меню з пунктами, «�
   await page.evaluate(() => {
     const l = document.querySelector('#content-left-side')!;
     const d = document.createElement('div');
+    d.id = 'content-cover';
     d.innerHTML =
       '<div data-slot="aspect-ratio" style="position:relative;width:260px;padding-bottom:140%"><div class="@container" style="position:absolute;inset:0"><img src="https://hikka.io/poster.jpg" style="width:100%;height:100%"></div></div>';
     l.prepend(d);

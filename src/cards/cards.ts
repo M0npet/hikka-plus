@@ -106,7 +106,7 @@ const imageIcon = () => {
   }
   return svg;
 };
-/** Сторінка тайтлу → ключ обкладинки (`<anime|manga|novel>:<slug>`) для великого постера в #content-left-side. */
+/** Сторінка тайтлу → ключ обкладинки (`<anime|manga|novel>:<slug>`) для великого постера (`#content-cover`). */
 const pageCoverKey = () => {
   const m = /^\/(anime|manga|novel)\/([^/?#]+)\/?$/.exec(location.pathname);
   return m ? `${m[1]}:${m[2]}` : null;
@@ -312,7 +312,9 @@ export function initCards(ctx: ContentScriptContext) {
           ':scope > a[href^="/anime/"], :scope > a[href^="/manga/"], :scope > a[href^="/novel/"]',
         );
         if (a) key = coverKeyOf(a);
-        else if (pageKey && box.closest('#content-left-side')) {
+        // Великий постер тайтлу — лише в `#content-cover`: у тій самій лівій колонці Hikka тримає «Відстеження»,
+        // «Статті» й «Колекції» з таким самим aspect-ratio (аватарки, мініатюри колекцій), і постер ставав і на них.
+        else if (pageKey && box.closest('#content-left-side #content-cover')) {
           key = pageKey;
           big = true;
         }
