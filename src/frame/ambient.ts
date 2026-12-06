@@ -1,5 +1,6 @@
-/** Підсвітка навколо плеєра: зменшений кадр відео → hikka.io; для Moon — ще вигляд панелі ({bar}). */
+/** Підсвітка навколо плеєра: зменшений кадр відео → hikka.io (і в чорні смуги самого плеєра — bars.ts); для Moon — ще вигляд панелі ({bar}). */
 import { AMBIENT_MSG, AMBIENT_REQ } from '@/src/watch/types';
+import { letterboxGlow } from './bars';
 import { PARENT } from './shared';
 
 const W = 32;
@@ -13,6 +14,7 @@ export function ambient() {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
   const send = (m: Record<string, unknown>) => window.parent.postMessage({ type: AMBIENT_MSG, ...m }, PARENT);
+  const bars = letterboxGlow();
 
   // Відео, кадр якого браузер читати не дає (чужий сервер без CORS). У Ashdi це реклама перед серією (перевірено
   // 2026-11-25): саме відео серії (blob) читається. Тому пропускаємо лише такі відео, а не вимикаємось назавжди.
@@ -66,6 +68,7 @@ export function ambient() {
       const now = Date.now();
       if (!changed(px) && now - sentAt < KEEP_MS) return;
       sentAt = now;
+      bars.draw(v, canvas);
       // Рядком RGB (по символу на байт): у Firefox об'єкти між скриптом фрейму і сторінкою йдуть через Xray-обгортки,
       // ArrayBuffer там не впізнається — рядок проходить без проблем.
       let rgb = '';
@@ -80,6 +83,7 @@ export function ambient() {
       // поки інших немає — підсвітку ховаємо ({off}), з'явиться читабельне (серія після реклами) — кадри підуть знову.
       tainted.add(v);
       ref = null;
+      bars.clear();
       console.info('[Hikka Plus] підсвітка: кадр цього відео браузер читати не дає (без CORS) — пропускаємо його');
       send({ off: true });
     }
@@ -105,6 +109,7 @@ export function ambient() {
   const stop = () => {
     clearInterval(timer);
     timer = 0;
+    bars.clear();
   };
 
   // Moon: вигляд панелі — налаштування самого плеєра (data-ma-bar на <html>, напр. "below" — «Під кадром»).

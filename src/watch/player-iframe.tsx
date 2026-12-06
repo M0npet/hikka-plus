@@ -343,7 +343,8 @@ export function PlayerFrame(p: {
       sandbox={custom ? 'allow-scripts allow-same-origin allow-forms allow-presentation' : undefined}
       // За name скрипт entrypoints/player-frame.content.ts пізнає наш фрейм.
       name="hikka-plus"
-      title={`${custom ? p.player.label : PLAYER_NAMES[p.player.kind]} — серія ${p.ep}`}
+      // aria-label, не title: title у Firefox — підказка, що висить, поки миша над плеєром.
+      aria-label={`${custom ? p.player.label : PLAYER_NAMES[p.player.kind]} — серія ${p.ep}`}
       allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
       allowFullScreen
       referrerPolicy="origin"
