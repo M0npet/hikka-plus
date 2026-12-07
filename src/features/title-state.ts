@@ -19,6 +19,7 @@ import { getSource, sourcesFor } from '../sources/registry';
 import { autoBind, knownMiss, MATCH_VERSION, withNear } from './auto-bind';
 import { trySiteRead, watchSiteRead } from './site-read';
 import {
+  dropNotices,
   renumberByVolume,
   type Chapter,
   type ContentFormat,
@@ -265,7 +266,7 @@ async function loadChapters(token: number, source: ReadSource, remote: RemoteTit
     partial: undefined,
   });
   try {
-    const chapters = renumberByVolume(await source.getChapters(remote.id));
+    const chapters = renumberByVolume(dropNotices(await source.getChapters(remote.id)));
     setSource(token, source.id, { status: 'ready', chapters });
   } catch (e) {
     setSource(token, source.id, { status: 'error', error: `Не вдалося завантажити розділи: ${String(e)}` });
@@ -287,7 +288,7 @@ async function loadLatest(token: number, source: ReadSource, remote: RemoteTitle
     partial: undefined,
   });
   try {
-    const chapters = await source.getLatest!(remote.id);
+    const chapters = dropNotices(await source.getLatest!(remote.id));
     setSource(token, source.id, { status: 'ready', chapters, partial: true });
   } catch (e) {
     setSource(token, source.id, {

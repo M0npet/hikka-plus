@@ -11,6 +11,13 @@ export type ChangelogEntry = { version: string; date: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.8.6',
+    date: '2026-12-07',
+    items: [
+      'Оголошення, які сайти викладають як «розділ» (наприклад, «Розділ 999 — Новина»), більше не рахуються розділами: не збивають «Продовжити» і лічильник прочитаного.',
+    ],
+  },
+  {
     version: '0.8.5',
     date: '2026-12-06',
     items: [

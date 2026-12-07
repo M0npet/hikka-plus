@@ -11,7 +11,7 @@ import { storage } from '#imports';
 import { isRateLimit } from '../core/net';
 import type { ReadKind } from '../core/page';
 import { getSource } from '../sources/registry';
-import { renumberByVolume, type Chapter, type ReadSource } from '../sources/types';
+import { dropNotices, renumberByVolume, type Chapter, type ReadSource } from '../sources/types';
 import { prologueOf } from '../core/hikka-scale';
 
 /** `<manga|novel>:<slug>` → що вийшло. */
@@ -55,7 +55,7 @@ export function summarize(list: Chapter[], team: string): { n: number; d?: numbe
 
 /** Найновіші розділи одним запитом, якщо джерело вміє (getLatest), інакше — весь список. */
 export const latestChapters = async (src: ReadSource, id: string) =>
-  src.getLatest ? await src.getLatest(id) : renumberByVolume(await src.getChapters(id));
+  dropNotices(src.getLatest ? await src.getLatest(id) : renumberByVolume(await src.getChapters(id)));
 
 let queue: Promise<unknown> = Promise.resolve();
 /** fn повертає null — нічого не змінилось, не пишемо. */

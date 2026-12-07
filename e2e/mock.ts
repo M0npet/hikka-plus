@@ -224,6 +224,8 @@ export const mockState = {
   aniskipEd: null as [number, number] | null,
   /** Файл каталогу VOC-ALL (null — 404, ще не викладено). */
   voc: null as unknown,
+  /** Оголошення розділом 999 у кінці списку UAManga (як «Розділ 999 — Новина» на Honey Manga). */
+  mangaNotice: false,
 };
 
 const uaChapters = () => ({
@@ -233,7 +235,9 @@ const uaChapters = () => ({
     number: i + 1,
     name: `Том 1 Розділ ${i + 1}`,
     created_at: '2026-11-01T00:00:00Z',
-  })),
+  })).concat(
+    mockState.mangaNotice ? [{ id: 999, number: 999, name: 'Новина', created_at: '2026-11-02T00:00:00Z' }] : [],
+  ),
 });
 
 const uaPages = (ch: string) => ({

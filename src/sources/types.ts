@@ -73,6 +73,28 @@ export const chapterNo = (c: Pick<Chapter, 'number' | 'shown'>) => c.shown ?? c.
  * Прогрес, «далі» і запис у Hikka рахуються за номером, тож такі розділи отримують
  * наскрізний номер 1..N (у порядку том → розділ), а номер із сайту лишається в `shown`.
  */
+/** Назва, з якої видно, що це оголошення, а не розділ. */
+const NOTICE = /^\s*(новина|новини|оголошення|анонс|важливо|notice|news|announcement)(?![\p{L}\p{N}])/iu;
+
+/**
+ * Прибрати з розділів оголошення, які сайти викладають як «розділ»: Honey Manga ставить новину команди розділом 999
+ * («Розділ 999 — Новина», перевірено 2026-12-07) — інакше «Продовжити · Розділ 999» і «прочитано 24 з 25».
+ * Відкидаємо, коли назва — оголошення, або номер — 999 / 9999 / 99999 і він відірваний від решти (більш ніж удвічі
+ * за попередній найбільший і на 50+ далі): справжній розділ 999 у довгих серіях стоїть поруч із 998.
+ */
+export function dropNotices(list: Chapter[]): Chapter[] {
+  const num = (c: Chapter) => Number.parseFloat(String(c.number ?? '').replace(',', '.'));
+  const filler = (n: number) => n === 999 || n === 9999 || n === 99999;
+  const rest = list.filter((c) => !filler(num(c)));
+  const max = rest.reduce((m, c) => (Number.isFinite(num(c)) && num(c) > m ? num(c) : m), 0);
+  const out = list.filter((c) => {
+    if (c.name && NOTICE.test(c.name)) return false;
+    const n = num(c);
+    return !(filler(n) && n > max * 2 && n - max >= 50);
+  });
+  return out.length === list.length ? list : out;
+}
+
 export function renumberByVolume(list: Chapter[]): Chapter[] {
   const num = (s: string | null | undefined) => Number.parseFloat(String(s ?? '0').replace(',', '.')) || 0;
   const volOf = new Map<number, string | null>();

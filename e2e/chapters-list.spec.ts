@@ -65,6 +65,18 @@ test('довгий список розділів — одразу на оста�
     .toBe(true);
 });
 
+test('оголошення «розділом 999» не рахується розділом', async () => {
+  mockState.mangaNotice = true;
+  try {
+    await page.reload();
+    const list = block().locator('.hp-list');
+    await expect(list.locator('[data-key]')).toHaveCount(MANY, { timeout: 20_000 });
+    await expect(list.locator('[data-key="999"]')).toHaveCount(0);
+  } finally {
+    mockState.mangaNotice = false;
+  }
+});
+
 test('«Знайти вручну» — одразу пошук на джерелі за назвою з Hikka', async () => {
   const before = hits.get('GET uamanga.com/api/suggest') ?? 0;
   await block().getByRole('button', { name: 'Знайти вручну' }).click();
