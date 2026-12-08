@@ -7,7 +7,7 @@ TEST: open an anime at https://hikka.io/anime → "Перегляд" block under
 BUILD: Node 22, npm 10. npm ci && npm run build-for-amo → .output/firefox-mv2 (WXT 0.21, preact/compat). Since 0.7.7 release builds have NO Hikka OAuth client (sign-in disabled, env WXT_HIKKA_CLIENT_* empty) — build with nothing set for a byte-identical result.
 
 PERMISSIONS
-- storage; alarms — every 3 h check for new episodes (api.mikai.me public API) and new chapters (same source request as opening the title) for ≤40 titles the user followed; count on the icon; toggles in settings.
+- storage; alarms — every 15–180 min check for new episodes (api.mikai.me public API) and new chapters (same source request as opening the title) for ≤40 titles the user followed; count on the icon; toggles in settings.
 - optional notifications — only if the user enables them.
 - hikka.io content script; api.hikka.io — title data, public schedule/episodes/franchise; list updates only with the user's OAuth consent.
 - Ukrainian manga/novel sources (allowlist in src/core/hosts.ts), api.mikai.me, animeon.club, api.aniskip.com, animefillerlist.com, drbryanman.github.io (VOC-ALL JSON, daily) — requests from background, credentials: 'omit'.

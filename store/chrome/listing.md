@@ -131,7 +131,7 @@ Stores the user's settings, reading/watching progress, title-to-source links, ca
 ```
 - `alarms`
 ```
-Schedules two optional background checks every 3 hours: "New dub episodes" (asks api.mikai.me whether the dub team the user watches has released a new episode) and "New chapters" (asks the linked Ukrainian manga/novel site for its newest chapter number). The result is shown as a count on the toolbar icon. Both can be turned off in the settings.
+Schedules two optional background checks (every 15 min to 3 hours, set by the user): "New dub episodes" (asks api.mikai.me whether the dub team the user watches has released a new episode) and "New chapters" (asks the linked Ukrainian manga/novel site for its newest chapter number). The result is shown as a count on the toolbar icon. Both can be turned off in the settings.
 ```
 - `notifications` (optional — у маніфесті `optional_permissions`, поле може не з'явитися)
 ```
