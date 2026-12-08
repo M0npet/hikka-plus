@@ -75,3 +75,26 @@ test('праворуч: «Ширше», розмір плеєра, «Вимкн�
   await expect(fav).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => (await prefs()).favPlayer).toBe('fenix');
 });
+
+test('«Ширше» на вузькому екрані (ліва колонка Hikka схована) — блок повертається у звичайний, вибір не губиться', async () => {
+  await sw.evaluate(async () => {
+    const cur = (await chrome.storage.local.get('hp:watchPrefs'))['hp:watchPrefs'] ?? {};
+    await chrome.storage.local.set({ 'hp:watchPrefs': { ...cur, wide: true, size: 'grid' } });
+  });
+  const page = await context.newPage();
+  await page.goto(`https://hikka.io/anime/${SLUG}`);
+  const watch = page.locator('hikka-plus-watch');
+  const stage = watch.locator('section.hp-watch__stage');
+  await expect(stage).toHaveClass(/hp-watch__stage--wide/);
+  await expect(watch).toHaveCSS('position', 'absolute');
+
+  // Так Hikka складає сторінку на вузькому екрані: бічну колонку ховає.
+  await page.addStyleTag({ content: '#content-left-side { display: none }' });
+  await page.setViewportSize({ width: 700, height: 900 });
+  await expect(stage).not.toHaveClass(/hp-watch__stage--wide/);
+  await expect(watch).not.toHaveCSS('position', 'absolute');
+  await expect(page.locator('hikka-plus-gap')).toHaveCount(0);
+  // Налаштування лишається — на широкому екрані «Ширше» ввімкнеться знову.
+  expect((await prefs()).wide).toBe(true);
+  await page.close();
+});
