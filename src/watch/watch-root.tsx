@@ -144,14 +144,30 @@ function WatchRoot({ slug }: { slug: string }) {
   const onSequel = useCallback((to: string) => navigate(`/anime/${to}`, !sequel?.soon), [sequel]);
 
   // Нові серії в озвучках (dub-alerts.ts): стежимо за командою Mikai, яку дивляться, і все, що вийшло, — побачене.
-  const dubRef = useRef<{ name: string; img?: string | null; mikai: WatchTeam[] } | null>(null);
+  const dubRef = useRef<{
+    name: string;
+    img?: string | null;
+    mikai: WatchTeam[];
+    animeon: WatchTeam[];
+    ao?: number;
+  } | null>(null);
   const noteDub = useCallback(
     (s: WatchSaved) => {
       const d = dubRef.current;
       if (!d || !s.team || !Object.keys(s.eps).length) return;
-      const t = d.mikai.find((x) => x.id === s.team);
-      const n = t ? Math.max(0, ...t.players.flatMap((p) => p.episodes)) : 0;
-      void noteDubSeen(slug, { name: d.name, img: d.img, logo: t?.avatar, team: s.team, tn: t?.name ?? s.team, n });
+      // Команда може бути лише на AnimeON (на Mikai її немає) — тоді стежимо там; є на обох — більше з двох.
+      const tm = d.mikai.find((x) => x.id === s.team);
+      const ta = d.animeon.find((x) => x.id === s.team);
+      const eps = (t?: WatchTeam) => (t ? Math.max(0, ...t.players.flatMap((p) => p.episodes)) : 0);
+      void noteDubSeen(slug, {
+        name: d.name,
+        img: d.img,
+        logo: tm?.avatar,
+        team: s.team,
+        tn: tm?.name ?? ta?.name ?? s.team,
+        n: Math.max(eps(tm), eps(ta)),
+        ao: ta ? d.ao : undefined,
+      });
     },
     [slug],
   );
@@ -177,7 +193,7 @@ function WatchRoot({ slug }: { slug: string }) {
         if (off) return;
         setSaved(s);
         const name = pickTitle({ ua: anime.title_ua, en: anime.title_en, ja: anime.title_ja }, lang) || slug;
-        dubRef.current = { name, img: anime.image, mikai: mk.teams };
+        dubRef.current = { name, img: anime.image, mikai: mk.teams, animeon: ao, ao: links.animeon ?? undefined };
         noteDub(s);
         // Без серій на Mikai/AnimeON — теж 'ready': можуть бути свої плеєри (custom-players.ts), «не знайшли» вирішує список нижче.
         setLoad({ status: 'ready', teams, anime, license });

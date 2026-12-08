@@ -12,7 +12,7 @@ import { pickEvery } from '../core/check-every';
 import { storage } from '#imports';
 import { teamKey } from './team-key';
 
-type DubTrack = {
+export type DubTrack = {
   /** Назва тайтлу (українська, інакше англійська/японська з Hikka). */
   name: string;
   /** Ключ команди — як у плеєрі (`teamKey`). */
@@ -31,6 +31,10 @@ type DubTrack = {
   img?: string;
   /** Лого команди з Mikai (images.mikai.me) — значок на постері в «Сповіщеннях» Hikka. */
   logo?: string;
+  /** Id тайтлу на AnimeON, якщо команда є там: фон питає й AnimeON (команди, яких на Mikai немає). */
+  ao?: number;
+  /** Коли фон востаннє перевірив тайтл — першими перевіряємо найдавніші (перевірку могли перервати). */
+  ck?: number;
 };
 
 export type DubMap = Record<string, DubTrack>;
@@ -93,6 +97,27 @@ const PROVIDERS = new Set(['moon', 'ashdi', 'fenix']);
  * Команда `team` (ключ `teamKey`) у відповіді плеєра Mikai: найбільший номер серії — лише серії з плеєрами, які ми
  * показуємо (0 — немає), і її лого.
  */
+/** Відповідь AnimeON `/api/player/<id>/translations` — лише потрібні поля (без імпорту providers.ts у фон). */
+export type AnimeonLite = {
+  translations?: {
+    translation?: { name?: string; isSub?: boolean };
+    player?: { name?: string; episodesCount?: number }[];
+  }[];
+};
+const AO_PLAYERS = new Set(['Moon', 'Ashdi', 'Fenix']);
+
+/** Команда `team` на AnimeON: скільки серій у її плеєрах, які ми показуємо (0 — немає). */
+export function animeonTeam(r: AnimeonLite | undefined, team: string): number {
+  let max = 0;
+  for (const t of r?.translations ?? []) {
+    const name = t.translation?.name?.trim();
+    if (!name || teamKey(name, !!t.translation?.isSub) !== team) continue;
+    for (const p of t.player ?? [])
+      if (p.name && AO_PLAYERS.has(p.name) && (p.episodesCount ?? 0) > max) max = p.episodesCount!;
+  }
+  return max;
+}
+
 export function mikaiTeam(r: MikaiPlayerLite | undefined, team: string): { max: number; logo?: string } {
   if (!r || r.licensed) return { max: 0 };
   let max = 0;
@@ -136,7 +161,7 @@ export function pruneDubs(m: DubMap, now = Date.now()): DubMap {
  */
 export async function noteDubSeen(
   slug: string,
-  t: { name: string; team: string; tn: string; n: number; img?: string | null; logo?: string },
+  t: { name: string; team: string; tn: string; n: number; img?: string | null; logo?: string; ao?: number },
 ) {
   const img = t.img && /^https:\/\//.test(t.img) ? t.img : undefined;
   const logo = safeLogo(t.logo);
@@ -150,11 +175,13 @@ export async function noteDubSeen(
     }
     const keep = cur && cur.team === t.team && cur.n === t.n;
     // Те саме й «at» свіже (до доби) — нічого не міняємо: at потрібен лише для чистки через 60 днів.
-    const same = cur?.name === t.name && cur.tn === t.tn && cur.img === img && cur.logo === logo;
+    const same = cur?.name === t.name && cur.tn === t.tn && cur.img === img && cur.logo === logo && cur.ao === t.ao;
     if (keep && cur.seen === t.n && same && now - cur.at < DAY_MS) return m;
     m[slug] = { name: t.name, team: t.team, tn: t.tn, n: t.n, seen: t.n, at: now, nu: keep ? cur.nu : now };
     if (img) m[slug].img = img;
     if (logo) m[slug].logo = logo;
+    if (t.ao) m[slug].ao = t.ao;
+    if (cur?.ck) m[slug].ck = cur.ck;
     return pruneDubs(m, now);
   });
 }

@@ -61,3 +61,56 @@ test('«Нові розділи»: типово раз на годину, виб
   expect(await period()).toBe(180);
   await p.close();
 });
+
+test('перевірка: команда з Mikai і команда лише з AnimeON — нові серії записано одразу', async () => {
+  // Свої маршрути поверх усього: Mikai віддає команду А (5 серій), тайтлу Б на Mikai немає — команда Б лише на AnimeON (7).
+  await context.route('https://api.mikai.me/public/v1/anime/hikka:show-a/player', (r) =>
+    r.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        result: {
+          releases: [
+            {
+              kind: 'voice',
+              teams: [{ name: 'Команда А' }],
+              episodes: [1, 2, 3, 4, 5].map((number) => ({ number, sources: [{ provider: 'moon' }] })),
+            },
+          ],
+        },
+      }),
+    }),
+  );
+  await context.route('https://api.mikai.me/public/v1/anime/hikka:show-b/player', (r) => r.fulfill({ status: 404 }));
+  await context.route('https://animeon.club/api/player/42/translations', (r) =>
+    r.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        translations: [
+          { translation: { name: 'Інша', isSub: false }, player: [{ name: 'Moon', episodesCount: 12 }] },
+          { translation: { name: 'Команда Б', isSub: false }, player: [{ name: 'Ashdi', episodesCount: 7 }] },
+        ],
+      }),
+    }),
+  );
+  await sw.evaluate(async () => {
+    const now = Date.now();
+    await chrome.storage.local.set({
+      'hp:dubs': {
+        'show-a': { name: 'А', team: 'командаа', tn: 'Команда А', n: 3, seen: 3, at: now, nu: now },
+        'show-b': { name: 'Б', team: 'командаб', tn: 'Команда Б', n: 6, seen: 6, at: now, nu: now, ao: 42 },
+      },
+      'hp:dubPrefs': { on: true, badge: true, notify: false, every: 180 },
+    });
+  });
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${id}/options.html#player`);
+  await p.getByRole('button', { name: 'Перевірити зараз' }).click();
+  const dubs = () =>
+    sw.evaluate(async () => {
+      const m = (await chrome.storage.local.get('hp:dubs'))['hp:dubs'] as Record<string, { n: number; ck?: number }>;
+      return Object.fromEntries(Object.entries(m).map(([k, v]) => [k, [v.n, !!v.ck]]));
+    });
+  await expect.poll(dubs, { timeout: 15_000 }).toEqual({ 'show-a': [5, true], 'show-b': [7, true] });
+  expect(await sw.evaluate(() => chrome.action.getBadgeText({}))).toBe('3');
+  await p.close();
+});

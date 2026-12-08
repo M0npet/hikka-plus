@@ -2,6 +2,12 @@
  * Фон: перевірка нових серій в озвучках (див. dub-alerts.ts), сповіщення браузера; число на іконці — src/core/notify.ts.
  * Будильник раз на `dubEvery` хв з налаштувань (дозвіл alarms), змінили частоту — будильник перестворюємо; між тайтлами
  * пауза GAP_MS — Mikai дозволяє 300 запитів/хв, ми робимо ≤ MAX_TRACK раз на ≥ 15 хв.
+ *
+ * Чому по одному й одразу пишемо: фон (service worker у Chrome, event page у Firefox) браузер зупиняє після ~30 с без
+ * подій розширення, а 40 тайтлів × (запит + пауза) — довше. Раніше все писалося наприкінці — перервана перевірка губила
+ * знайдені серії, і сповіщення «не доходили». Тепер: кожен тайтл — свій запис і своє сповіщення, перед кожним — дешевий
+ * виклик API розширення (тримає фон живим), найдавніше перевірені — першими (`ck`), тож перервана перевірка
+ * продовжиться з того місця. Команди, яких немає на Mikai, — з AnimeON (`ao`).
  */
 import { everyMs, syncAlarm } from '../core/check-every';
 import { browser } from '#imports';
@@ -10,9 +16,12 @@ import {
   dubCheckItem,
   dubEvery,
   dubPrefsItem,
+  animeonTeam,
   dubsItem,
   getDubPrefs,
   mikaiTeam,
+  type AnimeonLite,
+  type DubTrack,
   pruneDubs,
   updateDubs,
   type DubCheckResult,
@@ -64,11 +73,11 @@ async function notify(fresh: Fresh[]) {
   }
 }
 
-async function fetchPlayer(slug: string): Promise<{ status: number; body?: unknown }> {
+async function fetchJson(url: string): Promise<{ status: number; body?: unknown }> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(`https://api.mikai.me/public/v1/anime/hikka:${encodeURIComponent(slug)}/player`, {
+    const res = await fetch(url, {
       headers: { Accept: 'application/json' },
       credentials: 'omit',
       signal: ctrl.signal,
@@ -99,40 +108,62 @@ async function run(force: boolean): Promise<DubCheckResult> {
   await dubCheckItem.setValue(now);
 
   const tracked = pruneDubs(await dubsItem.getValue(), now);
-  const grown = new Map<string, number>();
-  const logos = new Map<string, string>();
+  // Найдавніше перевірені — першими: перервану перевірку наступна продовжить.
+  const order = Object.entries(tracked).sort(([, a], [, b]) => (a.ck ?? 0) - (b.ck ?? 0));
+  let found = 0;
   let error: string | undefined;
-  for (const [i, [slug, t]] of Object.entries(tracked).entries()) {
+  for (const [i, [slug, t]] of order.entries()) {
     if (i) await sleep(GAP_MS);
-    const r = await fetchPlayer(slug);
-    if (r.status === 429) {
+    void browser.runtime.getPlatformInfo().catch(() => {}); // подія розширення — фон не заснув посеред перевірки
+    const r = await checkOne(slug, t);
+    if (r === 'limit') {
       error = 'Mikai просить почекати — решту перевіримо наступного разу';
       break;
     }
-    if (r.status === 0 || r.status >= 500) {
-      error = 'Mikai не відповів';
-      continue;
-    }
-    if (r.status !== 200) continue; // 404 — тайтл зник з Mikai; лишаємо, поки не застаріє
-    const { max, logo } = mikaiTeam((r.body as { result?: Parameters<typeof mikaiTeam>[0] })?.result, t.team);
-    if (max > t.n) grown.set(slug, max);
-    if (logo && logo !== t.logo) logos.set(slug, logo);
+    if (r === 'down') error = 'Mikai не відповів';
+    else found += r;
   }
-
-  const fresh: Fresh[] = [];
-  await updateDubs((m) => {
-    for (const [slug, logo] of logos) if (m[slug]) m[slug].logo = logo;
-    for (const [slug, max] of grown) {
-      const t = m[slug];
-      if (!t || max <= t.n) continue; // користувач щойно відкрив тайтл — уже побачив
-      fresh.push({ slug, name: t.name, tn: t.tn, n: max, added: max - t.n });
-      m[slug] = { ...t, n: max, nu: now };
-    }
-    return pruneDubs(m, now);
-  });
+  await updateDubs((m) => pruneDubs(m, Date.now()));
   // Число на іконці перерахує watchBadge (src/core/notify.ts), якщо список змінився.
-  if (prefs.notify) await notify(fresh);
-  return { ok: !error, found: fresh.length, error };
+  return { ok: !error, found, error };
+}
+
+/**
+ * Один тайтл: Mikai (+ AnimeON, якщо команда там) → одразу запис і сповіщення. Повертає, скільки тайтлів з новими
+ * серіями (0 / 1), або 'limit' (429 — зупинитись) / 'down' (сайт не відповів).
+ */
+async function checkOne(slug: string, t: DubTrack): Promise<number | 'limit' | 'down'> {
+  const mk = await fetchJson(`https://api.mikai.me/public/v1/anime/hikka:${encodeURIComponent(slug)}/player`);
+  if (mk.status === 429) return 'limit';
+  const fromMikai =
+    mk.status === 200
+      ? mikaiTeam((mk.body as { result?: Parameters<typeof mikaiTeam>[0] })?.result, t.team)
+      : { max: 0, logo: undefined };
+  let max = fromMikai.max;
+  if (t.ao) {
+    const ao = await fetchJson(`https://animeon.club/api/player/${t.ao}/translations`);
+    if (ao.status === 200) max = Math.max(max, animeonTeam(ao.body as AnimeonLite, t.team));
+  }
+  const down = mk.status === 0 || mk.status >= 500;
+  const now = Date.now();
+  const hit: { f?: Fresh } = {};
+  await updateDubs((m) => {
+    const cur = m[slug];
+    if (!cur) return m;
+    cur.ck = now;
+    if (fromMikai.logo && fromMikai.logo !== cur.logo) cur.logo = fromMikai.logo;
+    // max ≤ n — користувач щойно відкрив тайтл і вже побачив; або сайт ще не віддав.
+    if (max > cur.n) {
+      hit.f = { slug, name: cur.name, tn: cur.tn, n: max, added: max - cur.n };
+      m[slug] = { ...cur, n: max, nu: now };
+    }
+    return m;
+  });
+  if (hit.f) {
+    if ((await getDubPrefs()).notify) await notify([hit.f]);
+    return 1;
+  }
+  return down && !max ? 'down' : 0;
 }
 
 /** Запуск у фоні: будильник і клік по сповіщенню (число на іконці — src/core/notify.ts, watchBadge). */
