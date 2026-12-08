@@ -3,6 +3,7 @@
  * Запити — ті самі функції джерел, що й на hikka.io (src/sources), але напряму з фону (net.ts, setDirectFetch):
  * той самий allowlist хостів, без cookie, пауза на хост після 429. Між тайтлами — GAP_MS.
  */
+import { everyMs, syncAlarm } from '../core/check-every';
 import { browser } from '#imports';
 import { isRateLimit } from '../core/net';
 import { hookNotes, notesApi } from '../core/notify';
@@ -14,7 +15,8 @@ import { mangaInUa } from '../sources/mangainua';
 import { uaManga } from '../sources/uamanga';
 import { zenko } from '../sources/zenko';
 import {
-  CHAP_CHECK_MIN,
+  chapEvery,
+  chapPrefsItem,
   chapCheckItem,
   chapsItem,
   getChapPrefs,
@@ -89,7 +91,7 @@ async function run(force: boolean): Promise<ChapCheckResult> {
   const prefs = await getChapPrefs();
   if (!prefs.on) return { ok: true, found: 0 };
   const now = Date.now();
-  if (!force && now - (await chapCheckItem.getValue()) < (CHAP_CHECK_MIN - 5) * 60_000) return { ok: true, found: 0 };
+  if (!force && now - (await chapCheckItem.getValue()) < everyMs(chapEvery(prefs))) return { ok: true, found: 0 };
   await chapCheckItem.setValue(now);
 
   const tracked = pruneChaps(await chapsItem.getValue(), now);
@@ -129,9 +131,10 @@ async function run(force: boolean): Promise<ChapCheckResult> {
 }
 
 export function startChapAlerts() {
-  void browser.alarms.get(ALARM).then((a) => {
-    if (!a) void browser.alarms.create(ALARM, { delayInMinutes: 2, periodInMinutes: CHAP_CHECK_MIN });
-  });
+  // Через 2 хв після запуску — розійтися з перевіркою озвучок.
+  const sync = async () => syncAlarm(ALARM, chapEvery(await getChapPrefs()), 2);
+  void sync();
+  chapPrefsItem.watch(() => void sync());
   browser.alarms.onAlarm.addListener((a) => {
     if (a.name === ALARM) void checkChaps();
   });

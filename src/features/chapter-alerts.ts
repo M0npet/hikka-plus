@@ -3,13 +3,14 @@
  *
  * Що стежимо: тайтли манґи/ранобе, які користувач читав у нашій читалці (є прогрес), — до MAX_TRACK; джерело й команда —
  * ті, що обрані в блоці «Розділи». Content script при відкритті тайтлу записує `local:hp:chaps[<kind>:<slug>]`
- * (джерело, id на ньому, команда, найбільший номер розділу); `seen` = те саме число. Фон раз на CHECK_EVERY_MIN питає
+ * (джерело, id на ньому, команда, найбільший номер розділу); `seen` = те саме число. Фон раз на `chapEvery` хв (налаштування) питає
  * джерело (src/features/chapter-check.ts) і, якщо розділів більше, оновлює `n` → число на іконці (разом з озвучками) і,
  * за бажанням, сповіщення браузера.
  * Лише джерела, де найновіші розділи — один запит: з getLatest (UAManga, Honey Manga, Бака, manga.in.ua — POST за news_id
  * з адреси, перевірено 2026-11-27) і ONE_REQUEST (весь список — один JSON). Решта — кілька запитів на тайтл, у фоні їх не смикаємо.
  * Модуль без імпорту джерел — його тягне вікно налаштувань.
  */
+import { pickEvery } from '../core/check-every';
 import { storage } from '#imports';
 import type { ReadKind } from '../core/page';
 
@@ -35,11 +36,19 @@ type ChapTrack = {
 /** `<kind>:<slug>` → що стежимо. */
 export type ChapMap = Record<string, ChapTrack>;
 
-export type ChapPrefs = { on: boolean; badge: boolean; notify: boolean };
+export type ChapPrefs = {
+  on: boolean;
+  badge: boolean;
+  notify: boolean;
+  /** Як часто перевіряти, хв (`CHECK_EVERY`); немає — `DEFAULT_CHAP_EVERY`. */
+  every?: number;
+};
 
 export const DEFAULT_CHAP_PREFS: ChapPrefs = { on: true, badge: true, notify: false };
 export const MAX_CHAP_TRACK = 40;
-export const CHAP_CHECK_MIN = 180;
+/** Розділи виходять рідше за серії, а запити йдуть на різні сайти, — типово раз на годину. */
+export const DEFAULT_CHAP_EVERY = 60;
+export const chapEvery = (p: Pick<ChapPrefs, 'every'>): number => pickEvery(p.every, DEFAULT_CHAP_EVERY);
 /** Джерела без getLatest, у яких увесь список розділів — один JSON-запит. */
 export const ONE_REQUEST = new Set(['zenko', 'dgmanga']);
 /** Тайтл без нових розділів і без заходів так довго — перестаємо стежити. */

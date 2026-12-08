@@ -4,14 +4,14 @@
  */
 import { browser } from '#imports';
 import { useEffect, useState } from 'react';
-import { Button, Field, Header, SwitchRow, Tabs } from '../ui/kit';
+import { everyLabel } from '../core/check-every';
+import { EveryField } from '../ui/every-field';
+import { Button, Header, SwitchRow } from '../ui/kit';
 import { IconClose } from '../ui/icons';
 import {
-  CHECK_EVERY,
   DEFAULT_DUB_PREFS,
   MAX_TRACK,
   dubEvery,
-  everyLabel,
   dubCheckItem,
   dubNew,
   dubPrefsItem,
@@ -186,14 +186,11 @@ export function DubFields({ mode }: { mode: 'popup' | 'page' }) {
       />
       {p.on && (
         <>
-          <Field label="Як часто перевіряти" hint="Частіше — швидше дізнаєтесь про нову серію">
-            <Tabs
-              value={String(every)}
-              options={CHECK_EVERY.map((m) => [String(m), everyLabel(m)] as [string, string])}
-              onChange={(v) => setP({ every: Number(v) })}
-              label="Як часто перевіряти"
-            />
-          </Field>
+          <EveryField
+            value={every}
+            onChange={(v) => setP({ every: v })}
+            hint="Частіше — швидше дізнаєтесь про нову серію"
+          />
           <SwitchRow
             label="У сповіщеннях Hikka"
             hint="Нові серії — першими у списку «Сповіщення» на hikka.io (дзвіночок угорі)"

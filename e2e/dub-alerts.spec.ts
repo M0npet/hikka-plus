@@ -1,6 +1,6 @@
 /*
- * E2E «Нові серії в озвучках»: частота перевірки з налаштувань — типова 30 хв, вибір у «Плеєр» перестворює будильник
- * фону `hp-dubs` з новим періодом.
+ * E2E частота фонових перевірок: «Нові серії в озвучках» (типово 30 хв, «Плеєр») і «Нові розділи» (типово 1 год,
+ * «Читалка») — вибір перестворює будильник фону (`hp-dubs`, `hp-chaps`) з новим періодом.
  */
 import { chromium, expect, test, type BrowserContext, type Worker } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
@@ -44,5 +44,20 @@ test('частота перевірки: типово 30 хв, вибір пер
 
   await field.getByRole('radio', { name: '3 год' }).click();
   await expect.poll(period).toBe(180);
+  await p.close();
+});
+
+const chapPeriod = () => sw.evaluate(async () => (await chrome.alarms.get('hp-chaps'))?.periodInMinutes ?? 0);
+
+test('«Нові розділи»: типово раз на годину, вибір перестворює будильник', async () => {
+  await expect.poll(chapPeriod).toBe(60);
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${id}/options.html#reader`);
+  const field = p.locator('[data-k="Як часто перевіряти"]');
+  await expect(field.getByRole('radio', { name: '1 год' })).toHaveAttribute('aria-checked', 'true');
+  await field.getByRole('radio', { name: '30 хв' }).click();
+  await expect.poll(chapPeriod).toBe(30);
+  // Озвучки — свій будильник, не зачепили.
+  expect(await period()).toBe(180);
   await p.close();
 });

@@ -4,12 +4,14 @@
  */
 import { browser } from '#imports';
 import { useEffect, useState } from 'react';
+import { everyLabel } from '../core/check-every';
+import { EveryField } from '../ui/every-field';
 import { Button, Header, SwitchRow } from '../ui/kit';
 import { IconClose } from '../ui/icons';
 import { NOTES, ago, openTab, useNotesPerm } from '../watch/dub-settings';
 import { getDubPrefs } from '../watch/dub-alerts';
 import {
-  CHAP_CHECK_MIN,
+  chapEvery,
   DEFAULT_CHAP_PREFS,
   MAX_CHAP_TRACK,
   chapCheckItem,
@@ -146,12 +148,17 @@ export function ChapFields({ mode }: { mode: 'popup' | 'page' }) {
     <>
       <SwitchRow
         label="Нові розділи"
-        hint={`Раз на ${CHAP_CHECK_MIN / 60} год перевіряє тайтли, які ви читали в читалці (до ${MAX_CHAP_TRACK}): чи вийшов новий розділ на обраному джерелі. Zenko, Manga.in.ua, UAManga, Honey Manga, Бака, DGManga`}
+        hint={`Раз на ${everyLabel(chapEvery(p))} перевіряє тайтли, які ви читали в читалці (до ${MAX_CHAP_TRACK}): чи вийшов новий розділ на обраному джерелі. Zenko, Manga.in.ua, UAManga, Honey Manga, Бака, DGManga`}
         checked={p.on}
         onChange={(on) => setP({ on })}
       />
       {p.on && (
         <>
+          <EveryField
+            value={chapEvery(p)}
+            onChange={(v) => setP({ every: v })}
+            hint="Частіше — швидше дізнаєтесь про новий розділ"
+          />
           <SwitchRow
             label="Число на іконці"
             hint="Скільки нових розділів ще не бачили (разом із серіями в озвучках)"

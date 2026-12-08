@@ -3,6 +3,7 @@
  * Будильник раз на `dubEvery` хв з налаштувань (дозвіл alarms), змінили частоту — будильник перестворюємо; між тайтлами
  * пауза GAP_MS — Mikai дозволяє 300 запитів/хв, ми робимо ≤ MAX_TRACK раз на ≥ 15 хв.
  */
+import { everyMs, syncAlarm } from '../core/check-every';
 import { browser } from '#imports';
 import { hookNotes, notesApi } from '../core/notify';
 import {
@@ -80,14 +81,7 @@ async function fetchPlayer(slug: string): Promise<{ status: number; body?: unkno
   }
 }
 
-/** Будильник з періодом з налаштувань; той самий період — не чіпаємо (інакше відлік почнеться заново). */
-async function syncAlarm() {
-  const every = dubEvery(await getDubPrefs());
-  const a = await browser.alarms.get(ALARM);
-  if (a?.periodInMinutes === every) return;
-  // Через хвилину: при запуску не заважаємо браузеру стартувати; після зміни частоти run() сам пропустить зайве.
-  await browser.alarms.create(ALARM, { delayInMinutes: 1, periodInMinutes: every });
-}
+const syncDubAlarm = async () => syncAlarm(ALARM, dubEvery(await getDubPrefs()));
 
 let running: Promise<DubCheckResult> | null = null;
 
@@ -101,10 +95,7 @@ async function run(force: boolean): Promise<DubCheckResult> {
   const prefs = await getDubPrefs();
   if (!prefs.on) return { ok: true, found: 0 };
   const now = Date.now();
-  // Запас: будильник може спрацювати трохи раніше, ніж минув повний період.
-  const every = dubEvery(prefs);
-  if (!force && now - (await dubCheckItem.getValue()) < (every - Math.min(5, every / 5)) * 60_000)
-    return { ok: true, found: 0 };
+  if (!force && now - (await dubCheckItem.getValue()) < everyMs(dubEvery(prefs))) return { ok: true, found: 0 };
   await dubCheckItem.setValue(now);
 
   const tracked = pruneDubs(await dubsItem.getValue(), now);
@@ -146,8 +137,8 @@ async function run(force: boolean): Promise<DubCheckResult> {
 
 /** Запуск у фоні: будильник і клік по сповіщенню (число на іконці — src/core/notify.ts, watchBadge). */
 export function startDubAlerts() {
-  void syncAlarm();
-  dubPrefsItem.watch(() => void syncAlarm());
+  void syncDubAlarm();
+  dubPrefsItem.watch(() => void syncDubAlarm());
   browser.alarms.onAlarm.addListener((a) => {
     if (a.name === ALARM) void checkDubs();
   });

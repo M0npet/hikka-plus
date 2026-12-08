@@ -8,6 +8,7 @@
  * серій більше, ніж `n`, оновлює `n` → лічильник на іконці (n − seen по всіх тайтлах) і, за бажанням, сповіщення браузера.
  * Свого сервера немає; запити — лише з фону, без cookie.
  */
+import { pickEvery } from '../core/check-every';
 import { storage } from '#imports';
 import { teamKey } from './team-key';
 
@@ -47,18 +48,14 @@ export type DubPrefs = {
   hikka?: boolean;
 };
 
-/** Варіанти частоти перевірки, хв. Навіть 15 хв × MAX_TRACK — ≈ 3 запити на хвилину, ліміт Mikai — 300/хв. */
-export const CHECK_EVERY = [15, 30, 60, 180] as const;
+/** Навіть 15 хв × MAX_TRACK — ≈ 3 запити на хвилину, ліміт Mikai — 300/хв. */
 export const DEFAULT_EVERY = 30;
 export const DEFAULT_DUB_PREFS: DubPrefs = { on: true, badge: true, notify: false, every: DEFAULT_EVERY };
 export const MAX_TRACK = 40;
 
 /** Частота з налаштувань; зіпсоване чи старе значення — типова. */
-export const dubEvery = (p: Pick<DubPrefs, 'every'>): number =>
-  (CHECK_EVERY as readonly number[]).includes(p.every ?? 0) ? p.every! : DEFAULT_EVERY;
+export const dubEvery = (p: Pick<DubPrefs, 'every'>): number => pickEvery(p.every, DEFAULT_EVERY);
 
-/** «15 хв», «1 год», «3 год». */
-export const everyLabel = (min: number) => (min < 60 ? `${min} хв` : `${min / 60} год`);
 /** Тайтл без нових серій і без заходів так довго — перестаємо стежити (закінчився чи кинули). */
 const STALE_MS = 60 * 86_400_000;
 
