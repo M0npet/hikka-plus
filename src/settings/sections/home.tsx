@@ -8,9 +8,10 @@ import { syncOnItem } from '../../core/sync-flag';
 import { ChapPopupNews } from '../../features/chapter-settings';
 import { WipeCard } from '../../ui/data-wipe';
 import { Header, SwitchRow } from '../../ui/kit';
-import { WhatsNewLog } from '../../ui/whats-new';
+import { WhatsNewLog, useWhatsNew } from '../../ui/whats-new';
 import { DubPopupNews } from '../../watch/dub-settings';
 import { useWatchPrefs } from '../../watch/watch-store';
+import type { SettingsMode } from '../types';
 import { useItem } from '../use-item';
 
 function MainSwitches() {
@@ -38,15 +39,25 @@ function MainSwitches() {
   );
 }
 
-export default function HomeSection() {
+export default function HomeSection({ mode }: { mode: SettingsMode }) {
+  const { v, on } = useWhatsNew();
+  // У маленькому вікні по іконці стрічка версій займає весь перший екран — вимикачі потрібніші, тож вони вище.
+  // Щойно після оновлення (ще не натиснули «Зрозуміло») — спершу зміни.
+  const switchesFirst = mode === 'popup' && !(on && v && !v.seen);
+  const switches = (
+    <>
+      <Header title="Головне" />
+      <MainSwitches />
+    </>
+  );
   return (
     <>
       <WipeCard />
       <DubPopupNews />
       <ChapPopupNews />
+      {switchesFirst && switches}
       <WhatsNewLog />
-      <Header title="Головне" />
-      <MainSwitches />
+      {!switchesFirst && switches}
     </>
   );
 }

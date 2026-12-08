@@ -53,6 +53,10 @@ test('вікно по іконці: «Головна» — нові версії
   await popup.goto(`chrome-extension://${id}/popup.html`);
   const card = popup.locator('.hp-news-card');
   await expect(card).toContainText('Оновлено до 0.7.1');
+  // Поки зміни не прочитані, вони вище за вимикачі «Головне»; після «Зрозуміло» — навпаки.
+  const top = async (sel: string) => (await popup.locator(sel).first().boundingBox())!.y;
+  const logFirst = async () => (await top('.hp-log-wrap')) < (await top('[data-k="Плеєр аніме"]'));
+  expect(await logFirst()).toBe(true);
   const v071 = popup.locator('.hp-log__ver', { has: popup.locator('.hp-log__num', { hasText: /^0\.7\.1$/ }) });
   await expect(v071).toHaveAttribute('data-new', 'true');
   // 0.7.0 вийшла без «Що нового» (SILENT) — її зміни теж нові.
@@ -64,6 +68,7 @@ test('вікно по іконці: «Головна» — нові версії
   await expect(card).toHaveCount(0);
   await expect(popup.locator('.hp-log__ver[data-new]')).toHaveCount(0);
   await expect.poll(state).toMatchObject({ seen: true });
+  expect(await logFirst()).toBe(false);
   await popup.close();
 });
 

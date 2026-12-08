@@ -49,7 +49,7 @@ const preloadSections = () => {
 };
 
 function SectionView({ section, mode }: { section: Section; mode: SettingsMode }) {
-  if (section === 'home') return <HomeSection />;
+  if (section === 'home') return <HomeSection mode={mode} />;
   const View = LAZY[section];
   return (
     <Suspense fallback={null}>
