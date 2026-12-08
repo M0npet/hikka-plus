@@ -9,7 +9,9 @@ import { parseAnimePage, parseTitlePage } from '@/src/core/page';
 import { AnimeWatch, animePageStore } from '@/src/watch/watch-root';
 import { getWatchPrefs, vocSide, watchWatchPrefs } from '@/src/watch/watch-store';
 import { VocBlock } from '@/src/voc/voc-block';
-import { DubNotes, NOTES_ANCHORS, shouldMountDubNotes, watchDubNotes } from '@/src/watch/dub-notes';
+import { DubNotes, shouldMountDubNotes, watchDubNotes } from '@/src/watch/dub-notes';
+import { NOTES_ANCHORS } from '@/src/ui/hikka-notes';
+import { CHAP_NOTES_ANCHORS, ChapNotes, shouldMountChapNotes, watchChapNotes } from '@/src/features/chapter-notes';
 import { ChaptersBlock } from '@/src/features/chapters-block';
 import { ReadButton } from '@/src/features/read-button';
 import { Reader } from '@/src/features/reader/reader';
@@ -126,6 +128,15 @@ export default defineContentScript({
         anchors: [...NOTES_ANCHORS],
         render: () => <DubNotes />,
       },
+      {
+        // Нові розділи — там само, під серіями (src/features/chapter-notes.tsx). Монтування асинхронне, тому чекаємо
+        // на хост серій (його поява — мутація body → нова перевірка): інакше порядок двох хостів випадковий.
+        name: 'hikka-plus-chap-notes',
+        shouldMount: () =>
+          shouldMountChapNotes() && (!shouldMountDubNotes() || !!document.querySelector('hikka-plus-dub-notes')),
+        anchors: [...CHAP_NOTES_ANCHORS],
+        render: () => <ChapNotes />,
+      },
     ]);
 
     initReaderUrl((cb) => {
@@ -135,6 +146,7 @@ export default defineContentScript({
     syncPage();
     mounter.start();
     ctx.onInvalidated(watchDubNotes(() => mounter.schedule()));
+    ctx.onInvalidated(watchChapNotes(() => mounter.schedule()));
     // «Що нового» після оновлення — плашка внизу праворуч, доки не закриють (src/ui/whats-new.tsx).
     // Плюс попередження, якщо браузер стирає дані hikka.io при закритті (src/core/data-wipe.ts) — у тій самій колонці.
     void checkSiteWipe();

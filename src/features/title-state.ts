@@ -143,6 +143,7 @@ titleStore.subscribe(() => {
     id: st.remote.id,
     t: team,
     n: summarize(st.chapters, team).n,
+    img: s.hikka.image ?? undefined,
   });
 });
 export const useReaderRequest = () => useSyncExternalStore(readerStore.subscribe, readerStore.get);

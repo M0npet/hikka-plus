@@ -20,6 +20,8 @@ export interface HikkaTitle {
   chapters: number | null;
   external: HikkaExternal[];
   mal_id: number | null;
+  /** Постер. */
+  image?: string | null;
 }
 
 const cache = new Map<string, Promise<HikkaTitle>>();

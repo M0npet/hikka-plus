@@ -160,6 +160,12 @@ export function ChapFields({ mode }: { mode: 'popup' | 'page' }) {
             hint="Частіше — швидше дізнаєтесь про новий розділ"
           />
           <SwitchRow
+            label="У сповіщеннях Hikka"
+            hint="Нові розділи — у списку «Сповіщення» на hikka.io (дзвіночок угорі)"
+            checked={p.hikka !== false}
+            onChange={(hikka) => setP({ hikka })}
+          />
+          <SwitchRow
             label="Число на іконці"
             hint="Скільки нових розділів ще не бачили (разом із серіями в озвучках)"
             checked={p.badge}

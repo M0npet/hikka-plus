@@ -31,6 +31,8 @@ type ChapTrack = {
   at: number;
   /** Коли востаннє з'явився новий розділ (або коли почали стежити). */
   nu: number;
+  /** Постер тайтлу з Hikka — для пункту в її «Сповіщеннях» (chapter-notes.tsx). */
+  img?: string;
 };
 
 /** `<kind>:<slug>` → що стежимо. */
@@ -42,6 +44,8 @@ export type ChapPrefs = {
   notify: boolean;
   /** Як часто перевіряти, хв (`CHECK_EVERY`); немає — `DEFAULT_CHAP_EVERY`. */
   every?: number;
+  /** Пункти в списку «Сповіщення» самої Hikka (chapter-notes.tsx); немає — увімкнено. */
+  hikka?: boolean;
 };
 
 export const DEFAULT_CHAP_PREFS: ChapPrefs = { on: true, badge: true, notify: false };
@@ -95,13 +99,21 @@ export async function noteChapSeen(kind: ReadKind, slug: string, t: Omit<ChapTra
   const now = Date.now();
   await updateChaps((m) => {
     const cur = m[key];
+    const img = t.img && /^https:\/\//.test(t.img) ? t.img : cur?.img;
     const same = cur && cur.s === t.s && cur.id === t.id && cur.t === t.t;
     // Те саме й щойно записане — не смикаємо сховище (стан тайтлу оновлюється часто).
-    if (same && cur.n === t.n && cur.seen === t.n && now - cur.at < 60_000) return m;
-    m[key] = { ...t, kind, seen: t.n, at: now, nu: same && cur.n === t.n ? cur.nu : now };
+    if (same && cur.n === t.n && cur.seen === t.n && cur.img === img && now - cur.at < 60_000) return m;
+    m[key] = { ...t, img, kind, seen: t.n, at: now, nu: same && cur.n === t.n ? cur.nu : now };
     return pruneChaps(m, now);
   });
 }
+
+/** Дописати постер запису, що стежиться з версії без постерів. */
+export const setChapImg = (key: string, img: string) =>
+  updateChaps((m) => {
+    if (m[key] && /^https:\/\//.test(img)) m[key].img = img;
+    return m;
+  });
 
 export const forgetChap = (key: string) =>
   updateChaps((m) => {
