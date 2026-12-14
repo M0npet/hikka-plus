@@ -53,7 +53,9 @@ function render(box: Element) {
     // На телефоні значок у span.relative під кнопкою вкладки, на комп'ютері — у самій кнопці.
     if (box.tagName !== 'BUTTON') host.dataset.tab = '';
     const root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>${CSS}</style><span></span>`;
+    const style = document.createElement('style');
+    style.textContent = CSS;
+    root.append(style, document.createElement('span'));
     box.append(host);
   }
   const n = (hikka ?? domCount(box)) + mine;

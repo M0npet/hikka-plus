@@ -16,6 +16,7 @@ import type { ChapCheckRequest } from '@/src/features/chapter-alerts';
 import { checkChaps, startChapAlerts } from '@/src/features/chapter-check';
 import type { VocRequest } from '@/src/voc/voc';
 import { vocFor, vocPostersFor } from '@/src/voc/voc-bg';
+import { panelsFor, type PanelsRequest } from '@/src/features/reader/guided-bg';
 
 const TIMEOUT_MS = 20_000;
 const MAX_FORM = 32_768;
@@ -106,13 +107,20 @@ export default defineBackground(() => {
         void browser.tabs.create({ url: browser.runtime.getURL('/options.html#home') });
       return;
     }
-    const msg = raw as FetchRequest | HikkaRequest | LightsMsg | VocRequest;
+    // Читалка → «Камера по панелях» без дозволу на сайт картинок: дозвіл просить лише сторінка налаштувань.
+    if ((raw as { type?: string })?.type === 'hp-guided-perm') {
+      if (sender.id === browser.runtime.id)
+        void browser.tabs.create({ url: browser.runtime.getURL('/options.html#reader') });
+      return;
+    }
+    const msg = raw as FetchRequest | HikkaRequest | LightsMsg | VocRequest | PanelsRequest;
     if (
       msg?.type !== 'hp-fetch' &&
       msg?.type !== 'hp-hikka' &&
       msg?.type !== 'hp-lights' &&
       msg?.type !== 'hp-voc' &&
-      msg?.type !== 'hp-voc-posters'
+      msg?.type !== 'hp-voc-posters' &&
+      msg?.type !== 'hp-panels'
     )
       return;
     // Приймаємо запити лише від нашого content script на hikka.io.
@@ -132,6 +140,8 @@ export default defineBackground(() => {
     // Постери тайтлів з того самого файлу (src/cards/covers.ts).
     else if (msg.type === 'hp-voc-posters') vocPostersFor(msg.slugs).then(sendResponse, () => sendResponse(null));
     else if (msg.type === 'hp-hikka') handleHikka(msg).then(sendResponse);
+    // «Камера по панелях» (src/features/reader/guided-bg.ts): панелі сторінки манґи.
+    else if (msg.type === 'hp-panels') panelsFor(msg).then(sendResponse, () => sendResponse({ p: null }));
     else handle(msg).then(sendResponse);
     return true; // відповідь асинхронна
   });

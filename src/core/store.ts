@@ -55,6 +55,8 @@ export interface ReaderSettings {
     glowLevel: number;
     /** Яскравість кольорів підсвітки, %. */
     glowBright: number;
+    /** «Камера по панелях»: посторінково манґа наближається панель за панеллю (src/features/reader/guided-view.ts). */
+    guided: boolean;
   };
   /** Ховати панелі при прокрутці вниз і показувати при прокрутці вгору. */
   autoHideBars: boolean;
@@ -91,6 +93,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
     glow: true,
     glowLevel: 60,
     glowBright: 100,
+    guided: false,
   },
   autoHideBars: true,
 };

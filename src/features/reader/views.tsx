@@ -1,7 +1,8 @@
 import DOMPurify from 'dompurify';
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
 import type { ReaderSettings, TapScheme } from '../../core/store';
 import type { ChapterContent } from '../../sources/types';
+import type { Panel } from './panels';
 
 const FONTS: Record<ReaderSettings['novel']['font'], string> = {
   site: 'inherit',
@@ -184,11 +185,17 @@ export function StripView({
   );
 }
 
+/** Камера: панель займає до 94 % екрана, але не більше ніж 4× від сторінки цілком. */
+const CAM_FILL = 0.94;
+const CAM_MAX = 4;
+
 export function PagedView({
   content,
   page,
   s,
   zoom = 1,
+  guided = false,
+  cam = null,
   onZone,
 }: {
   content: Images;
@@ -196,6 +203,9 @@ export function PagedView({
   s: ReaderSettings['manga'];
   /** Масштаб (Ctrl + колесо, клавіші). 1 — як задає «Вписати». */
   zoom?: number;
+  /** «Камера по панелях»: сторінка цілком на екрані, `cam` — панель, до якої наближаємо (guided-view.ts). */
+  guided?: boolean;
+  cam?: Panel | null;
   /** -1 — назад, 1 — вперед, 0 — середина (показати/сховати панелі). */
   onZone: (dir: -1 | 0 | 1) => void;
 }) {
@@ -254,9 +264,48 @@ export function PagedView({
     onZone((s.rtl ? -fwd : fwd) as -1 | 1);
   };
 
-  const fitCls = s.fit === 'height' ? 'hp-page--fit-height' : s.fit === 'width' ? 'hp-page--fit-width' : '';
+  // Камера: transform картинки (відеокарта, без перерозкладки) — панель по центру екрана, якомога більша.
+  // Рахуємо від розкладки картинки (offset* — без урахування transform); розмір рамки змінився — рахуємо знову.
+  const camOn = guided && !zw;
+  const imgRef = useRef<HTMLImageElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [boxSize, setBoxSize] = useState('');
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!camOn || !box) return;
+    const ro = new ResizeObserver(() => setBoxSize(`${box.clientWidth}x${box.clientHeight}`));
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [camOn]);
+  useLayoutEffect(() => {
+    const img = imgRef.current;
+    const box = boxRef.current;
+    if (!img || !box) return;
+    if (!camOn || !cam || !img.offsetWidth) {
+      img.style.transform = '';
+      return;
+    }
+    const [x, y, w, h] = cam;
+    const iw = img.offsetWidth;
+    const ih = img.offsetHeight;
+    const bw = box.clientWidth;
+    const bh = box.clientHeight;
+    const k = Math.max(1, Math.min(CAM_MAX, (bw * CAM_FILL) / (w * iw), (bh * CAM_FILL) / (h * ih)));
+    const tx = bw / 2 - img.offsetLeft - k * (x + w / 2) * iw;
+    const ty = bh / 2 - img.offsetTop - k * (y + h / 2) * ih;
+    img.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${k.toFixed(4)})`;
+  }, [camOn, cam, boxSize, nat]);
+
+  const fitCls = camOn
+    ? 'hp-page--guided'
+    : s.fit === 'height'
+      ? 'hp-page--fit-height'
+      : s.fit === 'width'
+        ? 'hp-page--fit-width'
+        : '';
   return (
     <div
+      ref={boxRef}
       className={`hp-page ${fitCls} ${zw ? 'hp-page--zoomed' : ''}`}
       onClick={s.clickArea === 'screen' ? (e) => zone(e, e.currentTarget) : undefined}
       onTouchStart={onTouchStart}
@@ -266,14 +315,16 @@ export function PagedView({
     >
       {cur && (
         <img
+          ref={imgRef}
           key={cur.id}
+          data-cam={camOn && cam ? cam.map((v) => v.toFixed(3)).join(',') : undefined}
           src={cur.url(s.quality)}
           alt={`Сторінка ${page + 1}`}
           referrerPolicy="no-referrer"
           style={
             zw
               ? { width: zw, height: 'auto', maxWidth: 'none', maxHeight: 'none' }
-              : s.fit === 'width'
+              : s.fit === 'width' && !camOn
                 ? { maxWidth: s.width }
                 : undefined
           }

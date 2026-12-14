@@ -31,6 +31,7 @@ import { NovelView, PagedView, StripView, tapZone, useNearness } from './views';
 import { ReaderGlow } from './glow';
 import { ChaptersPanel, ZoneOverlay } from './reader-panels';
 import { usePinchZoom } from './pinch-zoom';
+import { openGuidedPermission, useGuidedView } from './guided-view';
 import { useReaderKeys } from './reader-keys';
 import { useAutoScroll } from './auto-scroll';
 import { useFeed } from './feed';
@@ -181,6 +182,18 @@ export function Reader() {
     [page, pageCount, next, prev, goChapter, setPageAndSave, atEndRef],
   );
 
+  // «Камера по панелях» — лише манґа посторінково й без ручного масштабу (guided-view.ts).
+  const pages = load.status === 'ready' && load.content.type === 'images' ? load.content.pages : null;
+  const guided = useGuidedView({
+    on: paged && format === 'manga' && settings.manga.guided && zoom === 1,
+    url: pages?.[page]?.url(settings.manga.quality),
+    nextUrl: pages?.[page + 1]?.url(settings.manga.quality),
+    rtl: settings.manga.rtl,
+  });
+  const guidedStep = guided.step;
+  /** Гортання: спершу камера по панелях, після останньої панелі — сторінка. */
+  const turn = useCallback((dir: -1 | 1) => guidedStep(dir) || goPage(dir), [guidedStep, goPage]);
+
   const onScroll = useScrollTracking({
     scrollRef,
     active: !paged && load.status === 'ready',
@@ -218,7 +231,7 @@ export function Reader() {
     rtl: settings.manga.rtl,
     auto,
     setAuto,
-    goPage,
+    goPage: turn,
     goChapter,
     next,
     prev,
@@ -434,8 +447,18 @@ export function Reader() {
             page={page}
             s={settings.manga}
             zoom={zoom}
-            onZone={(d) => (d === 0 ? setBarsHidden((v) => !v) : goPage(d))}
+            guided={paged && format === 'manga' && settings.manga.guided}
+            cam={guided.cam}
+            onZone={(d) => (d === 0 ? setBarsHidden((v) => !v) : turn(d))}
           />
+        )}
+        {paged && guided.need && (
+          <div className="hp-guided-need" role="status">
+            <span>Камера по панелях: потрібен дозвіл на картинки з {new URL(guided.need).host}</span>
+            <Button size="sm" onClick={openGuidedPermission}>
+              Дозволити
+            </Button>
+          </div>
         )}
         {load.status === 'ready' && !paged && (!feed || (feedNext !== 'loading' && !feedHasNext)) && (
           <div className="hp-end">

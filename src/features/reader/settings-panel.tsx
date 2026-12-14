@@ -3,6 +3,7 @@ import { tapZone } from './views';
 import type { ContentFormat } from '../../sources/types';
 import { IconClose, IconReset } from '../../ui/icons';
 import { Button, Field, Select, Slider, SwitchRow, Tabs } from '../../ui/kit';
+import { GuidedRow } from './guided-settings';
 import { GlowSliders } from '../../watch/ambient-fields';
 
 type NovelS = ReaderSettings['novel'];
@@ -148,6 +149,9 @@ export function MangaFields({
             onChange={(rtl) => setManga({ rtl })}
           />
         </Field>
+      )}
+      {modes.some(([key]) => key === 'modeManga' && m[key] === 'paged') && (
+        <GuidedRow on={m.guided} onChange={(guided) => setManga({ guided })} />
       )}
       <Field label="Вписувати зображення">
         <Tabs
