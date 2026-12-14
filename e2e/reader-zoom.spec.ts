@@ -3,6 +3,8 @@
  * посторінково — Ctrl + колесо збільшує сторінку (плашка «N %», сам hikka.io не масштабується), точка під курсором
  * лишається на місці, перетягування мишею зсуває сторінку й не гортає її, клік по зоні гортає й збільшену, «0» — назад
  * до 100 %, Ctrl + колесо вниз — теж;
+ * посторінково — звичайне колесо: висока сторінка спершу прокручується, біля краю колесо вгору збільшує, вниз біля
+ * нижнього краю — назад до 100 %; вимикач «Масштаб коліщатком» вертає звичайну прокрутку;
  * стрічка — Ctrl + колесо збільшує, клавіша «+» / «−», клік по зоні прокручує й збільшену, плашка — 100 %;
  * телефон, посторінково — свій щипок (сам hikka.io не збільшується), збільшену сторінку свайп не гортає, а тап по
  * краю гортає, подвійний тап посередині — 100 %, після цього свайп знову гортає.
@@ -114,6 +116,51 @@ test('посторінково: Ctrl + колесо збільшує біля к
   await ctrlWheel(700, 450, 100, 6);
   await expect(pill()).toHaveCount(0);
   await page.close();
+});
+
+test('посторінково: звичайне колесо масштабує, коли прокручувати нікуди; вимикач', async () => {
+  const sw = context.serviceWorkers()[0]!;
+  const wheel = async (dy: number, times = 1) => {
+    await page.mouse.move(700, 450);
+    for (let i = 0; i < times; i++) {
+      await page.mouse.wheel(0, dy);
+      await page.waitForTimeout(60);
+    }
+  };
+  const top = () => scroll().evaluate((el) => el.scrollTop);
+  await open();
+  const img = reader().locator('.hp-page img');
+  await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  // Перший тест лишив прогрес на іншій сторінці — колесо сторінку не гортає, тож вона та сама до кінця.
+  const pg0 = await reader().locator('.hp-pagenum').textContent();
+  // Сторінка 800×1200 за шириною вища за екран — колесо вниз спершу прокручує, а не масштабує.
+  expect(await scroll().evaluate((el) => el.scrollHeight > el.clientHeight + 50)).toBe(true);
+  await wheel(100);
+  await expect.poll(top).toBeGreaterThan(0);
+  await expect(pill()).toHaveCount(0);
+  // Згори прокручувати вгору нікуди — колесо вгору збільшує.
+  await wheel(-100, 4);
+  await expect.poll(top).toBe(0);
+  await wheel(-100, 2);
+  await expect(pill()).toBeVisible();
+  expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(1);
+  // Збільшену колесо вниз прокручує до низу, а там повертає до 100 %.
+  await wheel(100, 40);
+  await expect(pill()).toHaveCount(0);
+  await expect(reader().locator('.hp-pagenum')).toHaveText(pg0!);
+  await page.close();
+
+  await sw.evaluate(() => chrome.storage.local.set({ 'hp:settings': { manga: { wheelZoom: false } } }));
+  await open();
+  const img2 = reader().locator('.hp-page img');
+  await expect.poll(() => img2.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  await wheel(-100, 3);
+  await page.waitForTimeout(200);
+  await expect(pill()).toHaveCount(0);
+  await ctrlWheel(700, 450, -100, 2);
+  await expect(pill()).toBeVisible();
+  await page.close();
+  await sw.evaluate(() => chrome.storage.local.remove('hp:settings'));
 });
 
 test('стрічка: Ctrl + колесо, «+» / «−», плашка — 100 %', async () => {

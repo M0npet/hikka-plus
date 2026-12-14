@@ -117,7 +117,11 @@ export function Reader() {
   const isNovel = format === 'novel';
   const paged = !isNovel && (format === 'manga' ? settings.manga.modeManga : settings.manga.modeWebtoon) === 'paged';
   useRestoreScroll({ load, paged, scrollRef, restoreRef, restorePageRef, programmaticTop });
-  const { zoom, holdRef, resetZoom, zoomStep, touch, drag } = usePinchZoom(scrollRef, !isNovel);
+  const { zoom, holdRef, resetZoom, zoomStep, touch, drag } = usePinchZoom(
+    scrollRef,
+    !isNovel,
+    paged && settings.manga.wheelZoom,
+  );
   const feed = !paged && !isNovel && settings.manga.endless;
   const curSeg = feed ? segs.find((x) => x.chapter.id === chapter?.id) : undefined;
   const pageCount = curSeg

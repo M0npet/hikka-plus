@@ -57,6 +57,8 @@ export interface ReaderSettings {
     glowBright: number;
     /** «Камера по панелях»: посторінково манґа наближається панель за панеллю (src/features/reader/guided-view.ts). */
     guided: boolean;
+    /** Посторінково звичайне колесо миші масштабує, коли сторінці нікуди прокручуватись (src/features/reader/pinch-zoom.ts). */
+    wheelZoom: boolean;
   };
   /** Ховати панелі при прокрутці вниз і показувати при прокрутці вгору. */
   autoHideBars: boolean;
@@ -94,6 +96,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
     glowLevel: 60,
     glowBright: 100,
     guided: false,
+    wheelZoom: true,
   },
   autoHideBars: true,
 };

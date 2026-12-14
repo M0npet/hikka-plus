@@ -1,4 +1,7 @@
-/** Масштаб манґи/манхви у стрічці й посторінково: щипок, Ctrl + колесо (і щипок тачпада), клавіші, перетягування. */
+/**
+ * Масштаб манґи/манхви у стрічці й посторінково: щипок, Ctrl + колесо (і щипок тачпада), клавіші, перетягування.
+ * Посторінково ще й звичайне колесо, коли сторінці нікуди прокручуватись у цей бік.
+ */
 import {
   useCallback,
   useEffect,
@@ -30,11 +33,18 @@ const touchDist = (e: TouchEvent) => {
   return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 };
 
+/** Чи є куди прокрутити контейнер у бік колеса (1 px — запас на дробові scrollTop). */
+const canScroll = (el: HTMLElement, dy: number) =>
+  dy < 0 ? el.scrollTop > 1 : dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+
 /** Що лишається під курсором: точка всередині картинки (частка ширини/висоти) і де курсор на екрані. */
 type Anchor = { el: Element; fx: number; fy: number; x: number; y: number };
 
-/** enabled — манґа/манхва (не ранобе). holdRef — палець на екрані (автопрокрутка тоді на паузі). */
-export function usePinchZoom(scrollRef: RefObject<HTMLDivElement | null>, enabled: boolean) {
+/**
+ * enabled — манґа/манхва (не ранобе). wheel — масштаб звичайним колесом (лише посторінково: у стрічці колесо гортає).
+ * holdRef — палець на екрані (автопрокрутка тоді на паузі).
+ */
+export function usePinchZoom(scrollRef: RefObject<HTMLDivElement | null>, enabled: boolean, wheel = false) {
   const [zoom, setZoom] = useState(1);
   const zoomRef = useRef(1);
   const holdRef = useRef(false);
@@ -92,18 +102,20 @@ export function usePinchZoom(scrollRef: RefObject<HTMLDivElement | null>, enable
 
   // Ctrl + колесо. Слухач лише на нашому контейнері (не на документі), не пасивний — інакше браузер
   // масштабуватиме всю сторінку hikka.io.
+  // Звичайне колесо (wheel) масштабує, лише коли прокручувати в цей бік нікуди: висока сторінка спершу
+  // прокручується, як і раніше, а збільшену колесом вниз біля нижнього краю повертаємо до 1×.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || !enabled) return;
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey) return;
+      if (!e.ctrlKey && (!wheel || Math.abs(e.deltaX) > Math.abs(e.deltaY) || canScroll(el, e.deltaY))) return;
       e.preventDefault();
       const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
       zoomAt(zoomRef.current * Math.exp(-dy * WHEEL_K), e.clientX, e.clientY);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [scrollRef, enabled, zoomAt]);
+  }, [scrollRef, enabled, wheel, zoomAt]);
 
   /** Клавіші «+» / «−»: відносно центру екрана. */
   const zoomStep = useCallback(
