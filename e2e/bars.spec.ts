@@ -1,6 +1,7 @@
 /*
  * E2E: підсвітка в чорних смугах самого плеєра (src/frame/bars.ts) і iframe без title (підказка Firefox висіла над
- * плеєром). Фрейм Fenix — свій: відео 4:3 з canvas.captureStream() на всю рамку 16:9 → смуги ліворуч і праворуч.
+ * плеєром). Фрейм Fenix — свій: відео 4:3 з canvas.captureStream() на всю рамку 16:9 → смуги ліворуч і праворуч;
+ * відео, зменшене transform: scale (так масштабує Moon), — смуги з усіх боків, точно по краю картинки.
  */
 import { chromium, expect, test, type BrowserContext, type Frame, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
@@ -105,6 +106,40 @@ test('смуги плеєра світяться кольором краю ка�
   expect(await f.evaluate(() => getComputedStyle(document.querySelector('hikka-plus-bars')!).pointerEvents)).toBe(
     'none',
   );
+});
+
+test('відео зменшене transform: scale — смуги по краю картинки з усіх боків', async () => {
+  const f = await fenix();
+  await f.evaluate(() => (document.querySelector('video')!.style.transform = 'scale(0.8)'));
+  // ResizeObserver масштабу не бачить — смуги перераховує наступний кадр.
+  await expect.poll(async () => (await stripColor(f, 't'))?.w ?? 0).toBeGreaterThan(0);
+  const box = (side: string) =>
+    f.evaluate((s) => {
+      const r = document
+        .querySelector('hikka-plus-bars')!
+        .shadowRoot!.querySelector(`canvas[data-s=${s}]`)!
+        .getBoundingClientRect();
+      return { l: r.left, t: r.top, r: r.right, b: r.bottom };
+    }, side);
+  const [W, H] = await f.evaluate(() => [innerWidth, innerHeight]);
+  const imgW = H * 0.8 * (4 / 3);
+  const imgL = (W! - imgW) / 2;
+  const imgT = H! * 0.1;
+  const l = await box('l');
+  const r = await box('r');
+  const t = await box('t');
+  const b = await box('b');
+  expect(Math.abs(l.l)).toBeLessThan(2);
+  expect(Math.abs(l.r - imgL)).toBeLessThan(2);
+  expect(Math.abs(l.t - imgT)).toBeLessThan(2);
+  expect(Math.abs(r.l - (imgL + imgW))).toBeLessThan(2);
+  expect(Math.abs(r.r - W!)).toBeLessThan(2);
+  expect(Math.abs(t.t)).toBeLessThan(2);
+  expect(Math.abs(t.b - imgT)).toBeLessThan(2);
+  expect(Math.abs(t.l - imgL)).toBeLessThan(2);
+  expect(Math.abs(b.t - (H! - imgT))).toBeLessThan(2);
+  await f.evaluate(() => (document.querySelector('video')!.style.transform = ''));
+  await expect.poll(async () => (await stripColor(f, 't'))?.w ?? 0).toBe(0);
 });
 
 test('вимкнули «Підсвітку» — смуг немає', async () => {
