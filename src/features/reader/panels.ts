@@ -1,10 +1,12 @@
 /*
  * Пошук панелей на сторінці манґи для «Камери по панелях» (guided-view.ts) — без OpenCV, рекурсивним XY-розрізом
- * по «жолобах»: рядки/стовпці, де майже всі пікселі кольору тла (білого чи чорного). Працює на зменшеній копії
- * (≤ ANALYZE_SIDE по довшій стороні) — кілька мілісекунд на сторінку. Порядок читання — рядки згори вниз, у рядку
+ * по «жолобах»: рядки/стовпці, де майже всі пікселі одного виду «порожнього» — кольору тла з країв, а на сторінках
+ * з небілими полями ще й світлі чи темні. Працює на зменшеній копії (≤ ANALYZE_SIDE по довшій стороні) — кілька
+ * мілісекунд на сторінку. Порядок читання — рядки згори вниз, у рядку
  * справа наліво (манґа) або зліва направо. Чистий модуль без DOM: його запускає фон (entrypoints/background.ts).
  *
  * Де не впорається (панелі без рамок, косі, «кров» за край, розвороти) — повертає null: тоді сторінка цілком.
+ * Пузир, що перетинає жолоб, зливає сусідні панелі в одну — камера покаже їх разом. E2E — e2e/panels.spec.ts.
  */
 
 /** Панель — частки ширини/висоти сторінки: [x, y, w, h]. */
@@ -15,6 +17,9 @@ export const ANALYZE_SIDE = 400;
 
 /** Наскільки піксель може відрізнятися від тла, щоб іще вважатися тлом (лінійка 0–255). */
 const BG_TOL = 40;
+/** Світле й темне «порожнє» — лише для сторінок з небілими полями (див. findPanels). */
+const LIGHT = 190;
+const DARK = 100;
 /** Частка «не тла» в рядку/стовпці, з якою він іще жолоб (шум, текст за рамкою). */
 const GUTTER_INK = 0.015;
 /** Найменша панель — частка площі сторінки (дрібніше — шум або звукові ефекти). */
@@ -31,52 +36,96 @@ type Box = { x0: number; y0: number; x1: number; y1: number };
  */
 export function findPanels(gray: Uint8Array, w: number, h: number, rtl: boolean): Panel[] | null {
   if (w < 32 || h < 32) return null;
+  // «Порожнє» — колір тла з країв сторінки. Якщо поля не білі, ще й світле й темне: темні поля з білими жолобами,
+  // поля-градієнт із сірими жолобами 55–90 (перевірено 2026-12-14 на Zenko). На білих полях лише тло: «темне»
+  // там з'їло б панель із чорною заливкою (ніч, спогад).
   const bg = background(gray, w, h);
-  const ink = new Uint8Array(w * h);
-  for (let i = 0; i < ink.length; i++) ink[i] = Math.abs(gray[i]! - bg) > BG_TOL ? 1 : 0;
+  const kinds = [(g: number) => Math.abs(g - bg) <= BG_TOL];
+  if (bg < LIGHT)
+    kinds.push(
+      (g) => g >= LIGHT,
+      (g) => g <= DARK,
+    );
+  // Префіксні суми по рядках і стовпцях для кожного виду — «чорнило» в будь-якому відрізку за O(1).
+  const sums = kinds.map((empty) => {
+    const ink = new Uint8Array(w * h);
+    for (let i = 0; i < ink.length; i++) ink[i] = empty(gray[i]!) ? 0 : 1;
+    const row = new Uint32Array((w + 1) * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) row[y * (w + 1) + x + 1] = row[y * (w + 1) + x]! + ink[y * w + x]!;
+    const col = new Uint32Array((h + 1) * w);
+    for (let x = 0; x < w; x++)
+      for (let y = 0; y < h; y++) col[x * (h + 1) + y + 1] = col[x * (h + 1) + y]! + ink[y * w + x]!;
+    return { row, col };
+  });
+  const ALL = (1 << kinds.length) - 1;
+  /** Бітова маска видів, якими рядок `y` (або стовпець `x`, якщо `!horizontal`) на відрізку [a0, a1) порожній. */
+  const emptyKinds = (horizontal: boolean, i: number, a0: number, a1: number): number => {
+    let mask = 0;
+    sums.forEach(({ row, col }, k) => {
+      const inkN = horizontal
+        ? row[i * (w + 1) + a1]! - row[i * (w + 1) + a0]!
+        : col[i * (h + 1) + a1]! - col[i * (h + 1) + a0]!;
+      if (inkN <= (a1 - a0) * GUTTER_INK) mask |= 1 << k;
+    });
+    return mask;
+  };
 
-  // Префіксні суми по рядках і стовпцях — частка «чорнила» в будь-якому відрізку за O(1).
-  const rowSum = new Uint32Array((w + 1) * h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) rowSum[y * (w + 1) + x + 1] = rowSum[y * (w + 1) + x]! + ink[y * w + x]!;
-  const colSum = new Uint32Array((h + 1) * w);
-  for (let x = 0; x < w; x++)
-    for (let y = 0; y < h; y++) colSum[x * (h + 1) + y + 1] = colSum[x * (h + 1) + y]! + ink[y * w + x]!;
-  const rowInk = (y: number, x0: number, x1: number) => rowSum[y * (w + 1) + x1]! - rowSum[y * (w + 1) + x0]!;
-  const colInk = (x: number, y0: number, y1: number) => colSum[x * (h + 1) + y1]! - colSum[x * (h + 1) + y0]!;
-
-  /** Обрізати поля навколо вмісту. */
+  /**
+   * Обрізати поля навколо вмісту. Поле з кожного боку — рядки ОДНОГО виду: інакше чорна рамка («темне») і білий
+   * пузир за нею («світле») зливаються в одне поле, і панель втрачає верх.
+   */
   const trim = (b: Box): Box | null => {
     let { x0, y0, x1, y1 } = b;
-    const rowEmpty = (y: number) => rowInk(y, x0, x1) <= (x1 - x0) * GUTTER_INK;
-    const colEmpty = (x: number) => colInk(x, y0, y1) <= (y1 - y0) * GUTTER_INK;
-    while (y0 < y1 && rowEmpty(y0)) y0++;
-    while (y1 > y0 && rowEmpty(y1 - 1)) y1--;
-    while (x0 < x1 && colEmpty(x0)) x0++;
-    while (x1 > x0 && colEmpty(x1 - 1)) x1--;
+    const eat = (horizontal: boolean, from: number, to: number, step: 1 | -1, a0: number, a1: number) => {
+      let kind = ALL;
+      let i = from;
+      while (i !== to) {
+        const k = kind & emptyKinds(horizontal, step > 0 ? i : i - 1, a0, a1);
+        if (!k) break;
+        kind = k;
+        i += step;
+      }
+      return i;
+    };
+    y0 = eat(true, y0, y1, 1, x0, x1);
+    y1 = eat(true, y1, y0, -1, x0, x1);
+    x0 = eat(false, x0, x1, 1, y0, y1);
+    x1 = eat(false, x1, x0, -1, y0, y1);
     return x1 - x0 > 2 && y1 - y0 > 2 ? { x0, y0, x1, y1 } : null;
   };
 
   const minGap = Math.max(2, Math.round(Math.max(w, h) * 0.006));
 
-  /** Розрізати по жолобах уздовж осі: відрізки вмісту між ними (вже без полів). */
+  /** Розрізати по жолобах уздовж осі: відрізки вмісту між ними (вже без полів). Жолоб — теж одного виду. */
   const cut = (b: Box, horizontal: boolean): Box[] => {
     const out: Box[] = [];
     const [a0, a1] = horizontal ? [b.y0, b.y1] : [b.x0, b.x1];
-    const span = horizontal ? b.x1 - b.x0 : b.y1 - b.y0;
-    const empty = (i: number) => (horizontal ? rowInk(i, b.x0, b.x1) : colInk(i, b.y0, b.y1)) <= span * GUTTER_INK;
+    const [s0, s1] = horizontal ? [b.x0, b.x1] : [b.y0, b.y1];
     let start = a0;
     let gap = 0;
+    let kind = 0;
     for (let i = a0; i <= a1; i++) {
-      const isGap = i === a1 || empty(i);
+      let isGap = i === a1;
+      if (!isGap) {
+        const k = emptyKinds(horizontal, i, s0, s1);
+        if (k) {
+          isGap = true;
+          // Короткий відрізок іншого виду (рамка + білий пузир) жолобом не стає — рахуємо заново.
+          if (gap < minGap && !(k & kind)) gap = 0;
+          kind = gap ? kind & k || k : k;
+        }
+      }
       if (isGap) gap++;
-      if ((isGap && gap === minGap) || i === a1) {
+      // Наприкінці — лише якщо хвіст не був жолобом (тоді відрізок уже закрито).
+      if ((isGap && gap === minGap) || (i === a1 && gap - 1 < minGap)) {
         const end = i === a1 ? a1 - (isGap ? gap - 1 : 0) : i - gap + 1;
         if (end - start > minGap) out.push(horizontal ? { ...b, y0: start, y1: end } : { ...b, x0: start, x1: end });
       }
       if (!isGap) {
         if (gap >= minGap) start = i;
         gap = 0;
+        kind = 0;
       }
     }
     return out;
