@@ -66,3 +66,11 @@ export const TITLE_LANG_EVENT = 'hikka-plus:title-lang';
 export const TITLE_LANG_REQ = 'hikka-plus:title-lang-req';
 /** Ім'я того, хто зайшов на Hikka (кеш `profile`) → content script, detail — username. Для «Далі з Дивлюсь» (src/watch/up-next.ts). */
 export const ME_EVENT = 'hikka-plus:me';
+
+/**
+ * Скільки непрочитаних сповіщень показує дзвіночок Hikka (кеш `unseenNotificationsCount`, GET /notifications/count —
+ * лише після входу) → content script, detail — число рядком. До нього додаємо свої новини (src/ui/hikka-bell.ts).
+ */
+export const NOTE_COUNT_EVENT = 'hikka-plus:note-count';
+/** Content script → сторінка: «повідом число на дзвіночку». */
+export const NOTE_COUNT_REQ = 'hikka-plus:note-count-req';

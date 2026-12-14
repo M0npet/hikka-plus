@@ -11,6 +11,13 @@ export type ChangelogEntry = { version: string; date: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.8.7',
+    date: '2026-12-14',
+    items: [
+      'Число на дзвіночку Hikka тепер враховує й наші новини: нові серії в озвучках і нові розділи додаються до сповіщень самої Hikka (по одному на тайтл).',
+    ],
+  },
+  {
     version: '0.8.6',
     date: '2026-12-08',
     items: [

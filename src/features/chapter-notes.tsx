@@ -23,6 +23,12 @@ let snap: { chaps: ChapMap; prefs: ChapPrefs } | null = null;
 const hasNews = () =>
   !!snap && snap.prefs.on && snap.prefs.hikka !== false && Object.values(snap.chaps).some((t) => chapNew(t) > 0);
 
+/** Скільки пунктів покажемо в «Сповіщеннях» (тайтл = пункт) — для числа на дзвіночку (src/ui/hikka-bell.ts). */
+export const chapNoteCount = () =>
+  snap && snap.prefs.on && snap.prefs.hikka !== false
+    ? Object.values(snap.chaps).filter((t) => chapNew(t) > 0).length
+    : 0;
+
 /** Content script: стежити за даними; onChange — перевірити монтування. Повертає відписку. */
 export function watchChapNotes(onChange: () => void): () => void {
   const load = async () => {

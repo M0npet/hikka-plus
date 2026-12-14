@@ -26,6 +26,12 @@ let snap: { dubs: DubMap; prefs: DubPrefs } | null = null;
 const hasNews = () =>
   !!snap && snap.prefs.on && snap.prefs.hikka !== false && Object.values(snap.dubs).some((t) => dubNew(t) > 0);
 
+/** Скільки пунктів покажемо в «Сповіщеннях» (тайтл = пункт) — для числа на дзвіночку (src/ui/hikka-bell.ts). */
+export const dubNoteCount = () =>
+  snap && snap.prefs.on && snap.prefs.hikka !== false
+    ? Object.values(snap.dubs).filter((t) => dubNew(t) > 0).length
+    : 0;
+
 export const shouldMountDubNotes = () => hasNews() && notesOpen();
 
 /** Content script: стежити за даними; onChange — перевірити монтування. Повертає відписку. */

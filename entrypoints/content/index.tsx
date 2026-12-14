@@ -9,9 +9,16 @@ import { parseAnimePage, parseTitlePage } from '@/src/core/page';
 import { AnimeWatch, animePageStore } from '@/src/watch/watch-root';
 import { getWatchPrefs, vocSide, watchWatchPrefs } from '@/src/watch/watch-store';
 import { VocBlock } from '@/src/voc/voc-block';
-import { DubNotes, shouldMountDubNotes, watchDubNotes } from '@/src/watch/dub-notes';
+import { DubNotes, dubNoteCount, shouldMountDubNotes, watchDubNotes } from '@/src/watch/dub-notes';
+import { watchHikkaBell } from '@/src/ui/hikka-bell';
 import { NOTES_ANCHORS } from '@/src/ui/hikka-notes';
-import { CHAP_NOTES_ANCHORS, ChapNotes, shouldMountChapNotes, watchChapNotes } from '@/src/features/chapter-notes';
+import {
+  CHAP_NOTES_ANCHORS,
+  ChapNotes,
+  chapNoteCount,
+  shouldMountChapNotes,
+  watchChapNotes,
+} from '@/src/features/chapter-notes';
 import { ChaptersBlock } from '@/src/features/chapters-block';
 import { ReadButton } from '@/src/features/read-button';
 import { Reader } from '@/src/features/reader/reader';
@@ -145,8 +152,15 @@ export default defineContentScript({
     });
     syncPage();
     mounter.start();
-    ctx.onInvalidated(watchDubNotes(() => mounter.schedule()));
-    ctx.onInvalidated(watchChapNotes(() => mounter.schedule()));
+    // Число на дзвіночку Hikka = її непрочитані + наші пункти в «Сповіщеннях» (src/ui/hikka-bell.ts).
+    const [bell, offBell] = watchHikkaBell(() => dubNoteCount() + chapNoteCount());
+    ctx.onInvalidated(offBell);
+    const onNotes = () => {
+      mounter.schedule();
+      bell();
+    };
+    ctx.onInvalidated(watchDubNotes(onNotes));
+    ctx.onInvalidated(watchChapNotes(onNotes));
     // «Що нового» після оновлення — плашка внизу праворуч, доки не закриють (src/ui/whats-new.tsx).
     // Плюс попередження, якщо браузер стирає дані hikka.io при закритті (src/core/data-wipe.ts) — у тій самій колонці.
     void checkSiteWipe();

@@ -5,6 +5,8 @@ import {
   HIKKA_LIST_EVENT,
   ME_EVENT,
   NAV_EVENT,
+  NOTE_COUNT_EVENT,
+  NOTE_COUNT_REQ,
   READ_CHANGED_EVENT,
   READ_COUNT_EVENT,
   READ_COUNT_REQ,
@@ -123,6 +125,22 @@ export default defineUnlistedScript(() => {
     // listed — тайтл у списку (є віджет із «+1», src/features/site-read.ts).
     document.dispatchEvent(new CustomEvent(READ_COUNT_EVENT, { detail: `${ct}\n${slug}\n${n}\n${listed}` }));
   }
+  /** Запит `unseenNotificationsCount` (дзвіночок Hikka) → число непрочитаних для content script (src/ui/hikka-bell.ts). */
+  function reportNotes(q: QueryStateLike) {
+    const k = q.queryKey[0] as { _id?: unknown } | undefined;
+    if (!k || typeof k !== 'object' || k._id !== 'unseenNotificationsCount' || q.state?.status !== 'success') return;
+    const n = Number((q.state.data as { unseen?: unknown } | null)?.unseen ?? 0);
+    if (Number.isFinite(n) && n >= 0) document.dispatchEvent(new CustomEvent(NOTE_COUNT_EVENT, { detail: String(n) }));
+  }
+  document.addEventListener(NOTE_COUNT_REQ, () => {
+    client ??= findClient();
+    try {
+      client?.getQueryCache().getAll?.().forEach(reportNotes);
+    } catch {
+      client = null;
+    }
+  });
+
   /* ---------- Плашки на картках аніме (src/cards/) ---------- */
 
   type Anime = {
@@ -262,6 +280,7 @@ export default defineUnlistedScript(() => {
     if (!client) return;
     sendCards(true);
     scanLang();
+    client.getQueryCache().getAll?.().forEach(reportNotes);
     unsub = client.getQueryCache().subscribe((ev) => {
       if (ev.type !== 'updated' || ev.action?.type !== 'success') return;
       // Коментарі, статистика, персонажі тощо плашкам не потрібні — не перебираємо весь кеш і не робимо JSON на кожен такий запит.
@@ -269,6 +288,7 @@ export default defineUnlistedScript(() => {
       reportLang(ev.query);
       reportWatch(ev.query);
       reportRead(ev.query);
+      reportNotes(ev.query);
       const k = ev.query.queryKey[0] as { _id?: unknown } | undefined;
       const id = k && typeof k === 'object' ? String(k._id ?? '') : '';
       // Лише сам запис у списку (віджет «у списку»), не статистика й «читають друзі».
