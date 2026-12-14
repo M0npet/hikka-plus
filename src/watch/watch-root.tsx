@@ -151,10 +151,15 @@ function WatchRoot({ slug }: { slug: string }) {
     animeon: WatchTeam[];
     ao?: number;
   } | null>(null);
+  // Лічильник серій із віджета «у списку» Hikka (site-tracker.ts, нові серії): число й чи тайтл у списку — у ref,
+  // щоб не чекати перемальовки.
+  const siteRef = useRef({ n: -1, listed: false });
+  // Стежимо за новими серіями, коли обрано команду й серії вже дивились: у нашому плеєрі або відмічено на Hikka
+  // (дивляться й деінде, а відмічають на Hikka — такі тайтли теж мають стежитися).
   const noteDub = useCallback(
     (s: WatchSaved) => {
       const d = dubRef.current;
-      if (!d || !s.team || !Object.keys(s.eps).length) return;
+      if (!d || !s.team || (!Object.keys(s.eps).length && siteRef.current.n <= 0)) return;
       // Команда може бути лише на AnimeON (на Mikai її немає) — тоді стежимо там; є на обох — більше з двох.
       const tm = d.mikai.find((x) => x.id === s.team);
       const ta = d.animeon.find((x) => x.id === s.team);
@@ -220,8 +225,6 @@ function WatchRoot({ slug }: { slug: string }) {
 
   // Лічильник серій із віджета Hikka на сторінці (кеш самої Hikka через hikka-bridge) — без нашого входу.
   const [pageN, setPageN] = useState(0);
-  // Те саме для «+1» віджета Hikka (site-tracker.ts): число й чи тайтл у списку — у ref, щоб не чекати перемальовки.
-  const siteRef = useRef({ n: -1, listed: false });
   useEffect(() => {
     setPageN(0);
     siteRef.current = { n: -1, listed: false };
@@ -231,7 +234,10 @@ function WatchRoot({ slug }: { slug: string }) {
       const [s, n, listed] = d.split('\n');
       if (s !== slug) return;
       setPageN(Number(n) || 0);
+      const had = siteRef.current.n > 0;
       siteRef.current = { n: Number(n) || 0, listed: listed === '1' };
+      // Серії відмічено на Hikka — тайтл теж під наглядом нових серій (noteDub).
+      if (!had && siteRef.current.n > 0) void getWatchSaved(slug).then(noteDub);
     };
     document.addEventListener(WATCH_COUNT_EVENT, on);
     // Запит міг завантажитися ще до нас, а міст — знайти застосунок не одразу: питаємо кілька разів.
@@ -241,7 +247,7 @@ function WatchRoot({ slug }: { slug: string }) {
       document.removeEventListener(WATCH_COUNT_EVENT, on);
       ts.forEach(clearTimeout);
     };
-  }, [slug]);
+  }, [slug, noteDub]);
 
   // Лічильник у Hikka.
   // Помилка фону (немає відповіді тощо) — показуємо її, а не вічне «завантаження» без рядка Hikka.

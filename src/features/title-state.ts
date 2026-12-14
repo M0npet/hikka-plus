@@ -123,13 +123,16 @@ titleStore.subscribe(() => {
   void noteReleased(s.page.kind, s.page.slug, s.activeId, st.remote.id, team, st.chapters);
 });
 
-// «Нові розділи» (chapter-alerts.ts): тайтли, які вже читали в нашій читалці, з джерела, де найновіші розділи — один запит.
+// «Нові розділи» (chapter-alerts.ts): тайтли, які вже читали, з джерела, де найновіші розділи — один запит.
+// «Читали» — є хоч один прочитаний розділ: у нашій читалці або відмічений з лічильника Hikka (hikka-bar),
+// бо багато хто читає деінде, а відмічає на Hikka, — і такі тайтли теж мають стежитися.
 let chapsDigest = '';
+const hasRead = (p: Progress) => !!p.last || Object.values(p.chapters).some((c) => c.read);
 titleStore.subscribe(() => {
   const s = titleStore.get();
   const st = s ? activeState(s) : undefined;
   const src = s ? activeSource(s) : undefined;
-  if (!s?.progress.last || !s.hikka || !src || st?.status !== 'ready' || !st.remote) return;
+  if (!s || !hasRead(s.progress) || !s.hikka || !src || st?.status !== 'ready' || !st.remote) return;
   if (!src.getLatest && !ONE_REQUEST.has(src.id)) return;
   const team = activeTeam(s);
   const digest = `${s.page.kind}:${s.page.slug}|${src.id}|${st.remote.id}|${team}|${st.chapters.length}`;
