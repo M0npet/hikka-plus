@@ -236,13 +236,14 @@ export function PagedView({
   }, [content, page, s.quality]);
 
   const zone = (e: MouseEvent<HTMLElement>, el: HTMLElement) => {
-    // Збільшену сторінку роздивляються й тягнуть — кліки й тапи не гортають (подвійний тап — 1× у reader.tsx).
-    if (zoom > 1) return;
-    // Лише видима частина (сторінка може бути вищою за екран).
+    // Зони — по видимій частині: сторінка буває вищою за екран, а збільшена — ще й ширшою. Тоді зони ті самі, що й
+    // на екрані, а не на всій величезній картинці. Перетягування мишею кліком не вважається (pinch-zoom.ts).
     const r = el.getBoundingClientRect();
+    const left = Math.max(r.left, 0);
     const top = Math.max(r.top, 0);
+    const w = Math.max(1, Math.min(r.right, window.innerWidth) - left);
     const h = Math.max(1, Math.min(r.bottom, window.innerHeight) - top);
-    onZone(tapZone(s.tapScheme, (e.clientX - r.left) / r.width, (e.clientY - top) / h, s.rtl));
+    onZone(tapZone(s.tapScheme, (e.clientX - left) / w, (e.clientY - top) / h, s.rtl));
   };
 
   // Свайп одним пальцем убік — сторінка вперед/назад.
@@ -256,6 +257,7 @@ export function PagedView({
     const st = swipe.current;
     const t = e.changedTouches[0];
     swipe.current = null;
+    // Збільшену сторінку тягнуть пальцем — свайп не гортає (гортають зони).
     if (!st || !t || e.touches.length || zoom > 1) return;
     const dx = t.clientX - st.x;
     const dy = t.clientY - st.y;
@@ -332,8 +334,6 @@ export function PagedView({
           onClick={
             s.clickArea === 'image'
               ? (e) => {
-                  // Збільшено — клік іде далі, до подвійного тапу в reader.tsx.
-                  if (zoom > 1) return;
                   e.stopPropagation();
                   zone(e, e.currentTarget);
                 }

@@ -193,6 +193,17 @@ export function Reader() {
   const guidedStep = guided.step;
   /** Гортання: спершу камера по панелях, після останньої панелі — сторінка. */
   const turn = useCallback((dir: -1 | 1) => guidedStep(dir) || goPage(dir), [guidedStep, goPage]);
+  /**
+   * Середня зона — показати/сховати панелі. Збільшено й подвійний тап пальцем — назад до 100 % (лише в середині:
+   * по краях перший тап уже гортав би). Другий тап повертає панелі, як були до першого.
+   */
+  const middleTap = () => {
+    const now = Date.now();
+    const double = zoom > 1 && ptrType.current === 'touch' && now - lastTapRef.current < 320;
+    lastTapRef.current = double ? 0 : now;
+    if (double) resetZoom();
+    setBarsHidden((v) => !v);
+  };
 
   const onScroll = useScrollTracking({
     scrollRef,
@@ -348,8 +359,8 @@ export function Reader() {
         }}
         onClick={(e) => {
           if ((e.target as HTMLElement).closest('a,button,input')) return;
-          // Посторінково зони гортання — у PagedView; тут лише збільшена сторінка (подвійний тап — 1×).
-          if (paged && zoom <= 1) return;
+          // Посторінково зони гортання — у PagedView (і збільшеної сторінки теж).
+          if (paged) return;
           if (panel !== 'none') return setPanel('none');
           // Дотик під час автопрокрутки — пауза.
           if (auto === 'run') {
@@ -360,16 +371,8 @@ export function Reader() {
           if (window.getSelection()?.toString()) return;
           const el = e.currentTarget;
           if (!isNovel) {
-            const now = Date.now();
-            // Збільшено: подвійний тап — скинути масштаб, зони не працюють (щоб, роздивляючись, не гортати).
-            if (zoom > 1) {
-              if (ptrType.current === 'touch' && now - lastTapRef.current < 320) {
-                resetZoom();
-              }
-              lastTapRef.current = now;
-              return;
-            }
-            // Область «Зображення»: зони лише по самій сторінці, поза нею — тільки панелі.
+            // Область «Зображення»: зони лише по самій сторінці, поза нею — тільки панелі. Збільшено — так само:
+            // зони рахуємо по екрану, тож сторінка ширша за екран їх не зсуває.
             const onImage = !!(e.target as HTMLElement).closest('.hp-strip__pg');
             if (settings.manga.clickArea === 'screen' || onImage) {
               const r = el.getBoundingClientRect();
@@ -384,7 +387,7 @@ export function Reader() {
               }
             }
           }
-          setBarsHidden((v) => !v);
+          middleTap();
         }}
       >
         {!chapter && <div className="hp-error">Розділ не знайдено у списку джерела.</div>}
@@ -449,7 +452,7 @@ export function Reader() {
             zoom={zoom}
             guided={paged && format === 'manga' && settings.manga.guided}
             cam={guided.cam}
-            onZone={(d) => (d === 0 ? setBarsHidden((v) => !v) : turn(d))}
+            onZone={(d) => (d === 0 ? middleTap() : turn(d))}
           />
         )}
         {paged && guided.need && (

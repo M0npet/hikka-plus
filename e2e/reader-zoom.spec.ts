@@ -1,10 +1,11 @@
 /*
  * E2E масштабу манґи на комп'ютері (pinch-zoom.ts):
  * посторінково — Ctrl + колесо збільшує сторінку (плашка «N %», сам hikka.io не масштабується), точка під курсором
- * лишається на місці, перетягування мишею зсуває сторінку й не гортає її, «0» — назад до 100 %, Ctrl + колесо вниз — теж;
- * стрічка — Ctrl + колесо збільшує, клавіша «+» / «−», плашка — 100 %;
- * телефон, посторінково — свій щипок (сам hikka.io не збільшується), збільшену сторінку свайп не гортає,
- * подвійний тап — 100 %, після цього свайп знову гортає.
+ * лишається на місці, перетягування мишею зсуває сторінку й не гортає її, клік по зоні гортає й збільшену, «0» — назад
+ * до 100 %, Ctrl + колесо вниз — теж;
+ * стрічка — Ctrl + колесо збільшує, клавіша «+» / «−», клік по зоні прокручує й збільшену, плашка — 100 %;
+ * телефон, посторінково — свій щипок (сам hikka.io не збільшується), збільшену сторінку свайп не гортає, а тап по
+ * краю гортає, подвійний тап посередині — 100 %, після цього свайп знову гортає.
  */
 import { chromium, expect, test, type BrowserContext, type CDPSession, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
@@ -97,9 +98,10 @@ test('посторінково: Ctrl + колесо збільшує біля к
   await page.waitForTimeout(200);
   expect(await bars()).toBe(hidden);
 
-  // Наступна сторінка лишається збільшеною.
-  await page.keyboard.press('ArrowRight');
+  // Зони гортання працюють і на збільшеній сторінці (зони — по екрану); наступна сторінка лишається збільшеною.
+  await page.mouse.click(1370, 450);
   await expect(reader().locator('.hp-pagenum')).toHaveText('2 / 3');
+  await expect(pill()).toBeVisible();
   await expect.poll(async () => (await img.boundingBox())!.width).toBeGreaterThan(w0 * 1.5);
 
   await page.keyboard.press('0');
@@ -129,6 +131,10 @@ test('стрічка: Ctrl + колесо, «+» / «−», плашка — 100
   await expect.poll(async () => (await pg.boundingBox())!.width).toBeGreaterThan(w1 * 1.1);
   await page.keyboard.press('-');
   await expect.poll(async () => Math.round((await pg.boundingBox())!.width)).toBe(Math.round(w1));
+  // Клік по нижній зоні збільшеної стрічки прокручує вниз, як і без масштабу.
+  const top0 = await scroll().evaluate((el) => el.scrollTop);
+  await page.mouse.click(700, 720);
+  await expect.poll(() => scroll().evaluate((el) => el.scrollTop)).toBeGreaterThan(top0 + 200);
   await pill().click();
   await expect(scroll()).not.toHaveClass(/hp-reader__scroll--zoomed/);
   await expect.poll(async () => Math.round((await pg.boundingBox())!.width)).toBe(Math.round(w0));
@@ -175,7 +181,7 @@ test.describe('телефон', () => {
     await touch(cdp, 'touchEnd', []);
   };
 
-  test('посторінково: щипок збільшує, свайп не гортає, подвійний тап — 100 %', async () => {
+  test('посторінково: щипок збільшує, свайп не гортає, тап по краю гортає, подвійний тап — 100 %', async () => {
     page = await phone.newPage();
     await page.goto(`https://hikka.io/manga/${MANGA}`);
     const btn = page.locator('hikka-plus-read-button .hp-read');
@@ -196,6 +202,12 @@ test.describe('телефон', () => {
     await page.waitForTimeout(300);
     await expect(reader().locator('.hp-pagenum')).toHaveText('1 / 3');
 
+    // Тап по правому краю збільшеної сторінки гортає, масштаб лишається.
+    await page.waitForTimeout(400);
+    await page.touchscreen.tap(375, 420);
+    await expect(reader().locator('.hp-pagenum')).toHaveText('2 / 3');
+    await expect(pill()).toBeVisible();
+
     await page.waitForTimeout(400);
     await page.touchscreen.tap(195, 420);
     await page.waitForTimeout(120);
@@ -204,7 +216,7 @@ test.describe('телефон', () => {
 
     await page.waitForTimeout(400);
     await swipe(cdp, 320, 60, 420);
-    await expect(reader().locator('.hp-pagenum')).toHaveText('2 / 3');
+    await expect(reader().locator('.hp-pagenum')).toHaveText('3 / 3');
 
     // Підказка в налаштуваннях читалки — жести, без Ctrl.
     await reader().getByRole('button', { name: 'Налаштування', exact: true }).dispatchEvent('click');
