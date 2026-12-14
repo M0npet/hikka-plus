@@ -1,6 +1,7 @@
 // Замінює скріншоти сторінки AMO на store/amo/screenshots/*.png (підписи — captions.json).
-// Запуск: AMO_API_KEY=… AMO_API_SECRET=… node store/amo/previews.mjs [--dry]
+// Запуск: AMO_API_KEY=… AMO_API_SECRET=… node store/amo/previews.mjs [--dry] [--replace a.png,b.png]
 // Можна запускати повторно: залиті кадри впізнає за підписом, доливає решту, потім видаляє старі й дублі.
+// Перезняли кадр, а підпис той самий, — `--replace <файл>`: зальє його заново, а старий з тим підписом видалить.
 // AMO дає лише кілька змін на годину — на довгому 429 скрипт виходить, запустіть ще раз пізніше.
 // API: https://mozilla.github.io/addons-server/topics/api/addons.html (Preview Create/Edit/Delete).
 import { createHmac, randomUUID } from 'node:crypto';
@@ -12,6 +13,8 @@ const ADDON = 'hikka-plus@m0npet';
 const API = `https://addons.mozilla.org/api/v5/addons/addon/${encodeURIComponent(ADDON)}`;
 const DIR = join(dirname(fileURLToPath(import.meta.url)), 'screenshots');
 const dry = process.argv.includes('--dry');
+const argReplace = process.argv[process.argv.indexOf('--replace') + 1];
+const replace = new Set(process.argv.includes('--replace') && argReplace ? argReplace.split(',').map((f) => f.trim()) : []);
 const key = (process.env.AMO_API_KEY ?? '').trim();
 const secret = (process.env.AMO_API_SECRET ?? '').trim();
 if (!key || !secret) throw new Error('Немає AMO_API_KEY / AMO_API_SECRET');
@@ -56,9 +59,12 @@ const prev = addon.previews ?? [];
 log(`Зараз на AMO: ${prev.length} скріншотів; потрібно: ${files.length}`);
 // Уже залиті наші кадри впізнаємо за підписом (перший на підпис), решта — старі або дублі.
 const have = new Map();
-for (const p of prev) if (files.some((f) => ukOf(f) === capOf(p)) && !have.has(capOf(p))) have.set(capOf(p), p);
+for (const f of replace) if (!captions[f]) throw new Error(`--replace: ${f} немає в captions.json`);
+const replaced = new Set([...replace].map(ukOf));
+for (const p of prev)
+  if (files.some((f) => ukOf(f) === capOf(p)) && !replaced.has(capOf(p)) && !have.has(capOf(p))) have.set(capOf(p), p);
 const extra = prev.filter((p) => have.get(capOf(p)) !== p);
-log(`Наших уже: ${have.size}; зайвих (старі, дублі, без підпису): ${extra.length}`);
+log(`Наших уже: ${have.size}; зайвих (старі, дублі, без підпису, замінені): ${extra.length}`);
 if (dry) {
   for (const p of prev) log(`  ${p.id} pos=${p.position} caption=${JSON.stringify(p.caption)}`);
   process.exit(0);
