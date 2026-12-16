@@ -26,7 +26,7 @@ export type ChapTrack = NewsCounter & {
   t: string;
   /** Коли користувач востаннє відкривав тайтл. (`n` — найбільший номер розділу, `seen`, `nu`, `nf` — NewsCounter.) */
   at: number;
-  /** Постер тайтлу з Hikka — для пункту в її «Сповіщеннях» (chapter-notes.tsx). */
+  /** Постер тайтлу з Hikka — для пунктів сповіщень (src/ui/notes-list.tsx). */
   img?: string;
 };
 
@@ -39,7 +39,7 @@ export type ChapPrefs = {
   notify: boolean;
   /** Як часто перевіряти, хв (`CHECK_EVERY`); немає — `DEFAULT_CHAP_EVERY`. */
   every?: number;
-  /** Пункти в списку «Сповіщення» самої Hikka (chapter-notes.tsx); немає — увімкнено. */
+  /** Пункти в списку «Сповіщення» самої Hikka (src/ui/notes-list.tsx); немає — увімкнено. */
   hikka?: boolean;
 };
 

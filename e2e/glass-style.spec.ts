@@ -41,7 +41,11 @@ test('стиль скла: типово акрил, «Скло Apple» і наз
   expect(await rootVar('--hp-lq-pop-a')).toBe('');
   await sw.evaluate(() => chrome.storage.local.set({ 'hp:glass': 'liquid' }));
   await expect.poll(() => rootVar('--hp-lq-pop-a')).toBe('58%');
+  // Chromium: лінза по краю (SVG-фільтр у backdrop-filter) — і фільтр лежить у Shadow DOM наших блоків.
+  expect(await rootVar('--hp-lq-refract')).toContain('url(#hp-lq)');
+  await expect(page.locator('hikka-plus-watch filter#hp-lq')).toHaveCount(1, { timeout: 10_000 });
   await sw.evaluate(() => chrome.storage.local.set({ 'hp:glass': 'acrylic' }));
+  await expect.poll(() => rootVar('--hp-lq-refract')).toBe('');
   await expect.poll(() => rootVar('--hp-lq-pop-a')).toBe('');
   await sw.evaluate(() => chrome.storage.local.set({ 'hp:glass': 'auto' }));
 

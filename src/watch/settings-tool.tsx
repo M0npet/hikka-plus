@@ -5,16 +5,20 @@ import { IconSettings } from '../ui/icons';
 import { NEXT_COUNTDOWN, type WatchPrefs } from './watch-store';
 import { AmbientFields, MenuOpacityField } from './ambient-fields';
 import { useToolMenu } from './tool-menu';
+import { NotifyPanel, type NotifySubject } from './notify-tool';
 
 /** Меню налаштувань плеєра. onOpen — щоб панель кнопок не ховалась, поки меню відкрите. */
 export function SettingsTool({
   prefs,
   onPrefs,
   onOpen,
+  notify,
 }: {
   prefs: WatchPrefs;
   onPrefs: (p: Partial<WatchPrefs>) => void;
   onOpen: (on: boolean) => void;
+  /** На вузькому екрані дзвіночок схований — підписка тут, унизу меню (лише CSS-контейнер вирішує, що видно). */
+  notify?: NotifySubject | null;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -94,6 +98,11 @@ export function SettingsTool({
             onChange={(v) => onPrefs({ ambient: v })}
           />
           {ambient && <AmbientFields prefs={prefs} onPrefs={onPrefs} />}
+          {notify && notify.teams.length > 0 && (
+            <div className="hp-watch__notifyinline">
+              <NotifyPanel subject={notify} />
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -2471,6 +2471,7 @@ button.hp-watch__pl {
   .hp-watch__tools .hp-watch__tool--arrow,
   .hp-watch__tools .hp-watch__tool--lights,
   .hp-watch__tools .hp-watch__markstool,
+  .hp-watch__tools .hp-watch__notifytool,
   .hp-watch__toolword,
   /* Лише в самій кнопці озвучки — назви команд у її меню мають лишитись. */
   .hp-watch__toolteam:not(.hp-watch__toolplayer) .hp-watch__tool--team .hp-ellipsis {
@@ -3460,7 +3461,7 @@ a.hp-voc__tl:focus-visible,
   gap: 8px;
 }
 
-/* Нові серії в озвучках у списку «Сповіщення» Hikka (src/watch/dub-notes.tsx) — як її власні пункти. */
+/* Наші сповіщення (src/ui/notes-list.tsx) у списку «Сповіщення» Hikka і в нашому меню — як її власні пункти. */
 .hp-dnotes {
   display: flex;
   flex-direction: column;
@@ -3521,6 +3522,20 @@ a.hp-voc__tl:focus-visible,
   text-decoration: none;
   transition: background-color 0.15s;
 }
+/* «Скло Apple» у Chromium: меню з лінзою по краю (--hp-lq-refract, src/core/glass-style.ts; фільтр — у кожному
+   нашому Shadow DOM, .hp-lens). Меню над плеєром мають своє, сильніше правило (.hp-watch__tools .hp-popover) —
+   там лінзи немає: під ними відео, фільтр рахувався б щокадру. */
+.hp-popover {
+  -webkit-backdrop-filter: var(--hp-lq-refract, var(--hp-glass-blur));
+  backdrop-filter: var(--hp-lq-refract, var(--hp-glass-blur));
+}
+.hp-lens {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
 /* ---------- Підписка на нові серії в плеєрі (src/watch/notify-tool.tsx) ---------- */
 .hp-notify {
   min-width: 260px;
@@ -3573,6 +3588,17 @@ a.hp-voc__tl:focus-visible,
   height: 1px;
   margin: 6px 4px;
   background: var(--hp-border);
+}
+/* Підписка в меню ⚙ — лише на вузькому плеєрі, де дзвіночок схований (@container hp-view ≤ 520 px). */
+.hp-watch__notifyinline {
+  display: none;
+  margin-top: 6px;
+  border-top: 1px solid var(--hp-border);
+}
+@container hp-view (max-width: 520px) {
+  .hp-watch__notifyinline {
+    display: block;
+  }
 }
 /* Підписані — дзвіночок кольором акценту. */
 .hp-watch__tool[data-on] {

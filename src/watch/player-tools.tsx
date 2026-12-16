@@ -252,7 +252,7 @@ export function RightTools({
         <MarksTool key={ep} info={mk} onSeek={(sec) => onSeek(sec)} onOpen={onMarksOpen} />
       )}
       {notify && notify.teams.length > 0 && <NotifyTool subject={notify} onOpen={onMenu} />}
-      <SettingsTool prefs={prefs} onPrefs={onPrefs} onOpen={onMenu} />
+      <SettingsTool prefs={prefs} onPrefs={onPrefs} onOpen={onMenu} notify={notify} />
       <Button
         variant="ghost"
         size="sm"

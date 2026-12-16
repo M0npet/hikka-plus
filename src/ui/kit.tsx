@@ -18,6 +18,7 @@ import {
   type ReactNode,
 } from 'react';
 import { IconInfo } from './icons';
+import { lensDefs, REFRACT } from '../core/glass-style';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -48,7 +49,25 @@ const darkStore = (() => {
 /** Обгортка кожного нашого Shadow DOM: клас hp-dark, коли на Hikka темна тема. */
 export function ThemeRoot({ children }: { children: ReactNode }) {
   const dark = useSyncExternalStore(darkStore.subscribe, darkStore.get);
-  return <div className={cx('hp-root', dark && 'hp-dark')}>{children}</div>;
+  return (
+    <div className={cx('hp-root', dark && 'hp-dark')}>
+      {REFRACT && <LensDefs />}
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Фільтр лінзи «Скла Apple» (src/core/glass-style.ts) у цьому Shadow DOM — фільтр з документа звідси не видно.
+ * Не `hidden`: фільтр у прихованому (display: none) піддереві браузер може не застосувати.
+ */
+function LensDefs() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const box = ref.current;
+    if (box && !box.firstChild) box.append(lensDefs());
+  }, []);
+  return <span ref={ref} className="hp-lens" aria-hidden="true" />;
 }
 
 /* ---------- Button ---------- */

@@ -79,3 +79,17 @@ test('плеєр: дзвіночок — підписатися на коман�
     .toBe(1);
   await page.close();
 });
+
+test('вузький плеєр (телефон): дзвіночок схований — підписка в меню ⚙', async () => {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 400, height: 860 });
+  await page.goto(`https://hikka.io/anime/${SLUG}`);
+  const right = page.locator('hikka-plus-watch .hp-watch__tools:not(.hp-watch__tools--left)');
+  await expect(right.getByRole('button', { name: 'Налаштування плеєра' })).toHaveCount(1, { timeout: 20_000 });
+  await expect(right.locator('.hp-watch__notifytool')).toBeHidden();
+  await right.getByRole('button', { name: 'Налаштування плеєра' }).dispatchEvent('click');
+  const inline = right.locator('.hp-watch__notifyinline');
+  await expect(inline).toBeVisible();
+  await expect(inline.getByRole('menuitemcheckbox', { name: new RegExp(TEAM) })).toBeVisible();
+  await page.close();
+});

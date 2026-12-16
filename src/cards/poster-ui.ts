@@ -33,7 +33,8 @@ export function installHoverStyle(): () => void {
 }
 
 // Скляний чип (кнопка на постері, мітка «Нові»). Типово — акрил: тонований напівпрозорий шар із зерном і сильним
-// розмиттям, тонка кромка; «Скло Apple» (src/core/glass-style.ts, --hp-lq-chip-*) — світле скло з яскравою кромкою.
+// розмиттям, тонка кромка; «Скло Apple» (src/core/glass-style.ts, --hp-lq-chip-*) — світле скло з яскравою кромкою,
+// у Chromium ще й з лінзою по краю (--hp-lq-chip-refract; фільтр кладе cards.ts у Shadow DOM хоста).
 // Кромка — ::before маскою лише по краю (padding-box/border-box тут не годиться: напівпрозорий фон пропустив би
 // градієнт усередину); відблиск, що пробігає (::after, лише transform — рахує відеокарта). Іній — --hp-sn-frost.
 const CHIP_GLASS = `
@@ -43,7 +44,8 @@ const CHIP_GLASS = `
     var(--hp-sn-frost, linear-gradient(transparent, transparent)) 0 0 / 90px 27px repeat-x,
     var(--hp-lq-chip-fill, var(--hp-noise, linear-gradient(transparent, transparent)) 0 0 / 128px 128px,
       color-mix(in oklab, var(--hp-chip-tint, transparent) 16%, color-mix(in oklab, var(--popover, rgb(18 18 22)) 62%, transparent)));
-  -webkit-backdrop-filter: var(--hp-lq-chip-blur, blur(20px) saturate(1.3)); backdrop-filter: var(--hp-lq-chip-blur, blur(20px) saturate(1.3));
+  -webkit-backdrop-filter: var(--hp-lq-chip-refract, var(--hp-lq-chip-blur, blur(20px) saturate(1.3)));
+  backdrop-filter: var(--hp-lq-chip-refract, var(--hp-lq-chip-blur, blur(20px) saturate(1.3)));
   box-shadow: var(--hp-lq-chip-shadow, 0 2px 10px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.1));
 `;
 const CHIP_PARTS = (sel: string) => `
@@ -123,7 +125,8 @@ img.on ~ .ua.big, .ua.big.off, .ua.big.bare { visibility: visible; }
     var(--hp-lq-sheen, linear-gradient(transparent, transparent)),
     var(--hp-lq-noise, var(--hp-noise, linear-gradient(transparent, transparent))) 0 0 / 128px 128px,
     color-mix(in oklab, var(--popover, rgb(15 15 18)) var(--hp-lq-pop-a, 74%), transparent);
-  -webkit-backdrop-filter: var(--hp-lq-blur, blur(30px) saturate(1.25)); backdrop-filter: var(--hp-lq-blur, blur(30px) saturate(1.25));
+  -webkit-backdrop-filter: var(--hp-lq-refract, var(--hp-lq-blur, blur(30px) saturate(1.25)));
+  backdrop-filter: var(--hp-lq-refract, var(--hp-lq-blur, blur(30px) saturate(1.25)));
   color: var(--popover-foreground, #fff);
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.45), var(--hp-sn-hi, var(--hp-lq-hi, inset 0 1px 0 rgb(255 255 255 / 0.08)));
   font: 500 13px/18px var(--font-sans, ui-sans-serif, system-ui, sans-serif);

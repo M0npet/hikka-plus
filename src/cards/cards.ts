@@ -23,6 +23,7 @@ import type { ContentScriptContext } from '#imports';
 import { CARDS_EVENT, CARDS_REQ, type CardRow } from '../core/bridge';
 import { onBodyMutations } from '../core/dom-watch';
 import { FROST_TAG, posterFrostAttrs, RIME_TAG } from '../core/frost';
+import { lensDefs, REFRACT } from '../core/glass-style';
 import { frostPosters, onFrostChange } from '../core/season';
 import { coverSourceName, coversItem, dropBadCovers, wantAnimeCovers, type CoverKind, type CoverMap } from './covers';
 import {
@@ -218,6 +219,8 @@ export function initCards(ctx: ContentScriptContext) {
         const style = document.createElement('style');
         style.textContent = COVER_CSS;
         const parts: Node[] = [style];
+        // Кнопка й меню — скло з лінзою «Скла Apple»: фільтр має бути в цьому ж Shadow DOM (src/core/glass-style.ts).
+        if (REFRACT && showBtn) parts.push(lensDefs());
         if (showImg) {
           const pic = document.createElement('img');
           pic.alt = '';
@@ -417,6 +420,8 @@ export function initCards(ctx: ContentScriptContext) {
         const style = document.createElement('style');
         style.textContent = BADGES_CSS;
         root.append(style);
+        // Скляна мітка на постері — з лінзою «Скла Apple» (фільтр має бути в цьому ж Shadow DOM).
+        if (REFRACT && kind === 'poster') root.append(lensDefs());
         for (const b of shown) {
           const el = document.createElement('span');
           if (kind === 'poster') {
