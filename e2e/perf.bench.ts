@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { SLUG, installMock } from './mock';
 
-const EXT = fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
+// HP_PERF_EXT=<папка chrome-mv3> — замір іншої збірки (напр. попередньої версії) тим самим сценарієм.
+const EXT = process.env.HP_PERF_EXT || fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
 const OUT = fileURLToPath(new URL('../.output/perf', import.meta.url));
 const CARDS = Number(process.env.HP_PERF_CARDS || 300);
 const WATCHING = 40;
