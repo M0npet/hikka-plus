@@ -2,6 +2,7 @@ import { defineUnlistedScript } from '#imports';
 import {
   CARDS_EVENT,
   CARDS_REQ,
+  EFFECT_EVENT,
   HIKKA_LIST_EVENT,
   ME_EVENT,
   NAV_EVENT,
@@ -77,8 +78,13 @@ export default defineUnlistedScript(() => {
       return;
     }
     if (k._id !== 'profileUi') return;
-    const v = (q.state.data as { preferences?: { title_language?: unknown } } | null)?.preferences?.title_language;
+    const prefs = (q.state.data as { preferences?: { title_language?: unknown; effect?: unknown } } | null)
+      ?.preferences;
+    const v = prefs?.title_language;
     if (typeof v === 'string' && v) document.dispatchEvent(new CustomEvent(TITLE_LANG_EVENT, { detail: v }));
+    // Сезонний ефект (сніжинки / сакура) — наше оформлення підлаштовується (src/core/season.ts). null — вимкнено.
+    const fx = prefs?.effect;
+    document.dispatchEvent(new CustomEvent(EFFECT_EVENT, { detail: typeof fx === 'string' ? fx : '' }));
   }
   function scanLang() {
     client ??= findClient();

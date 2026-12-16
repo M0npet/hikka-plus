@@ -105,3 +105,24 @@ test('великий постер тайтлу: кнопка лишається 
   await expect(page.locator('#content-cover hikka-plus-cover')).toHaveCount(0);
   await page.close();
 });
+
+test('сезон Hikka: сніжинки в налаштуваннях Hikka → морозні змінні; вимикач прибирає', async () => {
+  page = await context.newPage();
+  await page.goto(`https://hikka.io/anime/${SLUG}`);
+  const edge = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--hp-sn-edge').trim());
+  // Міст на справжньому сайті шле це з кешу `profileUi` (preferences.effect).
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('hikka-plus:effect', { detail: 'snowfall' })));
+  await expect.poll(edge, { timeout: 10_000 }).toContain('oklch(88% 0.06 230)');
+  await expect
+    .poll(() => sw.evaluate(() => chrome.storage.local.get('hp:season').then((x) => x['hp:season'])))
+    .toBe('snowfall');
+  await sw.evaluate(() => chrome.storage.local.set({ 'hp:seasonOn': false }));
+  await expect.poll(edge).toBe('');
+  await sw.evaluate(() => chrome.storage.local.set({ 'hp:seasonOn': true }));
+  await expect.poll(edge).not.toBe('');
+  // Ефект вимкнули на Hikka — оформлення звичайне.
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('hikka-plus:effect', { detail: '' })));
+  await expect.poll(edge).toBe('');
+  await page.close();
+});

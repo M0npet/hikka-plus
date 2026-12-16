@@ -64,6 +64,8 @@ export const NAV_EVENT = 'hikka-plus:nav';
 export const TITLE_LANG_EVENT = 'hikka-plus:title-lang';
 /** Content script → сторінка: «повідом мову назв» (і заодно ім'я, ME_EVENT). */
 export const TITLE_LANG_REQ = 'hikka-plus:title-lang-req';
+/** Сезонний ефект з налаштувань Hikka (`profileUi` → preferences.effect): 'snowfall' | 'sakura' | '' (вимкнено). */
+export const EFFECT_EVENT = 'hikka-plus:effect';
 /** Ім'я того, хто зайшов на Hikka (кеш `profile`) → content script, detail — username. Для «Далі з Дивлюсь» (src/watch/up-next.ts). */
 export const ME_EVENT = 'hikka-plus:me';
 

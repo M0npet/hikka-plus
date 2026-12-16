@@ -80,8 +80,9 @@ select {
   --hp-glass-card: color-mix(in oklab, var(--hp-card, var(--hp-bg)) 74%, transparent);
   --hp-glass-panel: color-mix(in oklab, var(--hp-bg) 82%, transparent);
   --hp-glass-blur: blur(20px) saturate(1.6);
-  --hp-glass-edge: color-mix(in oklab, var(--hp-fg) 12%, transparent);
-  --hp-glass-hi: inset 0 1px 0 color-mix(in oklab, #fff 8%, transparent);
+  /* Сезон Hikka (src/core/season.ts): морозний/рожевий край і відблиск, якщо на Hikka ввімкнено сніжинки чи сакуру. */
+  --hp-glass-edge: var(--hp-sn-edge, color-mix(in oklab, var(--hp-fg) 12%, transparent));
+  --hp-glass-hi: var(--hp-sn-hi, inset 0 1px 0 color-mix(in oklab, #fff 8%, transparent));
 }
 
 /* Світла тема Hikka (і світлі теми читалки). */
@@ -435,7 +436,21 @@ select {
 @keyframes hp-pop {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+.hp-popover--up {
+  animation-name: hp-pop-up;
+}
+@keyframes hp-pop-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-popover {
+    animation: none;
   }
 }
 .hp-option {
@@ -443,14 +458,21 @@ select {
   align-items: center;
   gap: 8px;
   padding: 8px;
-  border-radius: var(--hp-r-lg);
+  border-radius: var(--hp-r-md);
   font-size: 14px;
   line-height: 20px;
   cursor: pointer;
   user-select: none;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
 }
+/* На склі — напівпрозоре підсвічування замість суцільного (суцільне перекривало розмите тло меню). */
 .hp-option--active {
-  background: var(--hp-muted);
+  background: color-mix(in oklab, var(--hp-fg) 9%, transparent);
+}
+.hp-option[aria-selected='true'] {
+  color: var(--hp-primary-fg);
 }
 .hp-option__hint {
   font-size: 12px;
@@ -3435,6 +3457,10 @@ a.hp-voc__tl:focus-visible,
   line-height: 16px;
 }
 .hp-dnotes__item {
+  position: relative;
+  /* Розмитий постер (.hp-dnotes__bg) — шаром під вмістом пункту, не виходить за його межі. */
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   gap: 12px;
   padding: 10px 12px;
@@ -3463,6 +3489,23 @@ a.hp-voc__tl:focus-visible,
   .hp-dnotes__item:hover .hp-dnotes__time {
     color: var(--hp-fg);
     opacity: 1;
+  }
+}
+.hp-dnotes__bg {
+  position: absolute;
+  inset: -24px;
+  z-index: -1;
+  background: center / cover no-repeat;
+  filter: blur(20px) saturate(1.5);
+  opacity: 0.28;
+  /* Колір іде від постера й гасне праворуч — текст пункту лишається на тлі меню Hikka. */
+  mask-image: linear-gradient(to right, #000 10%, transparent 80%);
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+@media (hover: hover) {
+  .hp-dnotes__item:hover .hp-dnotes__bg {
+    opacity: 0.45;
   }
 }
 .hp-dnotes__pic {
@@ -3595,4 +3638,12 @@ a.hp-voc__tl:focus-visible,
   background: rgb(0 0 0 / 0.75);
   color: #fff;
   font-size: 13px;
+}
+
+/* Сезон Hikka: іній згори скляних поверхонь (без сезону — none). Наприкінці — після їхніх `background`. */
+.hp-popover,
+.hp-news-toast,
+.hp-panel,
+.hp-watch__tools .hp-popover {
+  background-image: var(--hp-sn-cap, none);
 }

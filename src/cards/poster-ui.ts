@@ -53,7 +53,7 @@ img.on { opacity: 1; transform: scale(calc(1 + var(--hp-hov, 0) * 0.04)); }
   all: unset; pointer-events: auto; cursor: pointer; box-sizing: border-box;
   position: absolute; right: 8px; bottom: 8px; z-index: 3;
   display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 26px; min-width: 26px; padding: 0 7px;
-  border-radius: 7px; border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 7px; border: 1px solid var(--hp-sn-edge, rgb(255 255 255 / 0.16));
   font: 600 12px/1 var(--font-sans, ui-sans-serif, system-ui, sans-serif); letter-spacing: 0.03em;
   background: color-mix(in oklab, var(--primary, oklch(30% 0.05 343)) 55%, rgb(0 0 0 / 0.35));
   color: var(--primary-foreground, oklch(80% 0.15 343));
@@ -81,11 +81,11 @@ img.on ~ .ua, .ua.off, .ua.bare {
 .menu {
   pointer-events: auto; position: absolute; right: 8px; bottom: 40px; z-index: 4; box-sizing: border-box;
   min-width: 170px; max-width: calc(100% - 16px); max-height: calc(100% - 52px); overflow: auto;
-  padding: 5px; border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.14);
-  background: color-mix(in oklab, var(--popover, rgb(15 15 18)) 68%, transparent);
+  padding: 5px; border-radius: 12px; border: 1px solid var(--hp-sn-edge, rgb(255 255 255 / 0.14));
+  background: var(--hp-sn-cap, none), color-mix(in oklab, var(--popover, rgb(15 15 18)) 68%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7);
   color: var(--popover-foreground, #fff);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45), var(--hp-sn-hi, inset 0 1px 0 rgb(255 255 255 / 0.08));
   font: 500 13px/18px var(--font-sans, ui-sans-serif, system-ui, sans-serif);
   animation: pop 0.14s ease-out;
 }
@@ -110,7 +110,7 @@ img.on ~ .ua, .ua.off, .ua.bare {
 .menu button.opt[aria-checked="true"] .sw { background: var(--primary-foreground, oklch(72% 0.18 343)); }
 .menu button.opt[aria-checked="true"] .sw::after { transform: translateX(11px); }
 .menu .note { padding: 4px 8px; font-size: 12px; opacity: 0.7; white-space: normal; }
-.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--primary-foreground, oklch(72% 0.18 343)); box-shadow: 0 0 8px var(--primary-foreground, oklch(72% 0.18 343)); }
+.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))); box-shadow: 0 0 8px var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))); }
 @container (max-width: 89px) { .ua, .menu { display: none; } }
 `;
 
@@ -135,11 +135,11 @@ export const BADGES_CSS = `
   font: 700 11px/1 var(--font-sans, ui-sans-serif, system-ui, sans-serif); letter-spacing: 0.04em; text-transform: uppercase;
   color: var(--primary-foreground, oklch(80% 0.15 343));
   background: color-mix(in oklab, var(--primary, oklch(30% 0.05 343)) 45%, rgb(0 0 0 / 0.4));
-  border: 1px solid color-mix(in oklab, var(--primary-foreground, oklch(72% 0.18 343)) 25%, transparent);
+  border: 1px solid var(--hp-sn-edge, color-mix(in oklab, var(--primary-foreground, oklch(72% 0.18 343)) 25%, transparent));
   -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5);
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
 }
-.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary-foreground, oklch(72% 0.18 343)); box-shadow: 0 0 8px var(--primary-foreground, oklch(72% 0.18 343)); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))); box-shadow: 0 0 8px var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))); }
 `;
 
 const NS = 'http://www.w3.org/2000/svg';

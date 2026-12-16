@@ -4,6 +4,7 @@
   /* М'яке світіння кольором акценту теми Hikka по кутах — під склом меню й пошуку видно глибину. */
   background-color: var(--hp-bg);
   background-image:
+    var(--hp-sn-bg, linear-gradient(transparent, transparent)),
     radial-gradient(60% 45% at 0% 0%, color-mix(in oklab, var(--hp-primary-fg) 18%, transparent), transparent 72%),
     radial-gradient(55% 45% at 100% 100%, color-mix(in oklab, var(--hp-primary-fg) 11%, transparent), transparent 72%);
   background-attachment: fixed;

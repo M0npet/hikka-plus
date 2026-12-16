@@ -80,6 +80,14 @@ export function NoteItem({ path, title, img, icon, badge, at, children }: NoteIt
         navigate(path, true);
       }}
     >
+      {/* Розмитий постер фоном пункту (як у карток Hikka Forge) — сам постер тайтлу, без нових запитів. */}
+      {img && (
+        <span
+          className="hp-dnotes__bg"
+          style={{ backgroundImage: `url("${img.replace(/["\\]/g, '')}")` }}
+          aria-hidden
+        />
+      )}
       <span className="hp-dnotes__pic">
         {img ? (
           <img src={img} alt="" referrerPolicy="no-referrer" loading="lazy" />

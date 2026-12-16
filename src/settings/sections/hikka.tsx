@@ -12,6 +12,7 @@ import {
   tokenItem,
   watchLoginItem,
 } from '../../core/hikka-auth';
+import { seasonOnItem } from '../../core/season';
 import { syncOnItem } from '../../core/sync-flag';
 import { autoSyncItem } from '../../features/hikka-sync';
 import { Button, Header, SwitchRow } from '../../ui/kit';
@@ -40,6 +41,19 @@ function PosterButtonField() {
       hint="З'являється при наведенні на постер: що нового (точне число серій і розділів) і вибір постера. На сторінці тайтлу — завжди"
       checked={c.btn}
       onChange={(btn) => setC({ btn })}
+    />
+  );
+}
+
+/** Сезонне оформлення разом із Hikka (src/core/season.ts). */
+function SeasonField() {
+  const on = useItem(seasonOnItem, true);
+  return (
+    <SwitchRow
+      label="Сезонне оформлення"
+      hint="Коли на Hikka ввімкнено сніжинки чи сакуру (налаштування Hikka → ефекти), меню, панелі й кнопки Hikka Plus теж стають морозними чи рожевими"
+      checked={on}
+      onChange={(v) => void seasonOnItem.setValue(v)}
     />
   );
 }
@@ -131,6 +145,7 @@ export default function HikkaSection({ mode }: { mode: SettingsMode }) {
       <Header title="Сайт Hikka" />
       <UaCoversField />
       <PosterButtonField />
+      <SeasonField />
     </>
   );
 }
