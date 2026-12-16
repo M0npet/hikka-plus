@@ -37,7 +37,7 @@ export async function updateBadge() {
     dubsItem.getValue(),
     chapsItem.getValue(),
   ]);
-  const n = (dp.on && dp.badge ? dubNewTotal(dubs) : 0) + (cp.on && cp.badge ? chapNewTotal(chaps) : 0);
+  const n = (dp.on && dp.badge ? dubNewTotal(dubs, dp.kind) : 0) + (cp.on && cp.badge ? chapNewTotal(chaps) : 0);
   try {
     await api.setBadgeBackgroundColor({ color: '#d93b8c' });
     await api.setBadgeText({ text: n ? (n > 99 ? '99+' : String(n)) : '' });

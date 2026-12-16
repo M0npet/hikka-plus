@@ -1,15 +1,16 @@
 /*
- * Спільне для наших пунктів у виспадному списку «Сповіщення» самої Hikka: нові серії в озвучках
- * (src/watch/dub-notes.tsx) і нові розділи (src/features/chapter-notes.tsx). Свої хости `hikka-plus-dub-notes` і
- * `hikka-plus-chap-notes` першими у прокрутці списку (на телефоні — у шторці знизу); DOM Hikka не змінюємо, клік по пункту — SPA-перехід на тайтл.
+ * Розмітка наших пунктів сповіщень у стилі Hikka (група, пункт) і робота з виспадним списком «Сповіщення» самої Hikka:
+ * де він, чи відкритий, «Прочитати всі». Стрічку новин (серії й розділи одним списком) малює src/ui/notes-list.tsx —
+ * і в списку Hikka (хост `hikka-plus-notes` першим у прокрутці; на телефоні — у шторці знизу), і в нашій кнопці.
+ * DOM Hikka не змінюємо, клік по пункту — SPA-перехід на тайтл.
  * Розмітку списку перевірено за hikka-next (features/notifications) 2026-12-05: меню — Base UI
  * `[data-slot=dropdown-menu-content]` (шапка «Сповіщення», роздільник, прокрутка), шторка —
  * `[data-slot=drawer-content]` (`drawer-header` з прихованим заголовком «Сповіщення», далі прокрутка).
  */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { navigate } from '../cards/popup';
-import { updateDubs } from '../watch/dub-alerts';
-import { updateChaps } from '../features/chapter-alerts';
+import { markDubsSeen } from '../watch/dub-alerts';
+import { markChapsSeen } from '../features/chapter-alerts';
 
 /** Прокрутка списку сповіщень Hikka: у меню (комп'ютер) і в шторці (телефон). */
 export const NOTES_ANCHORS = [
@@ -44,28 +45,18 @@ function closeMenu() {
   el?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 }
 
-/** Усі наші новини побачено: серії в озвучках і розділи (пункти зникають, число на дзвіночку зменшується). */
-export const markDubsSeen = () =>
-  updateDubs((m) => {
-    for (const t of Object.values(m)) t.seen = Math.max(t.seen, t.n);
-    return m;
-  });
-export const markChapsSeen = () =>
-  updateChaps((m) => {
-    for (const t of Object.values(m)) t.seen = Math.max(t.seen, t.n);
-    return m;
-  });
+/** Усі наші новини побачено: серії й розділи (пункти лишаються тьмяними, число зменшується). */
 export const markAllNotesSeen = () => Promise.all([markDubsSeen(), markChapsSeen()]);
 
 const READ_ALL = 'Прочитати всі';
-// Меню/шторки, де вже слухаємо «Прочитати всі» Hikka (обидві наші групи в одному меню — один слухач).
+// Меню/шторки, де вже слухаємо «Прочитати всі» Hikka — один слухач на меню.
 const hooked = new WeakSet<Element>();
 
 /**
  * «Прочитати всі» самої Hikka позначає лише її сповіщення — слухаємо клік у її меню (не в документі) і позначаємо
  * й наші. DOM Hikka не змінюємо. Кнопку Hikka показує лише за своїх непрочитаних — тоді в групі є своя «Прочитати».
  */
-function useHikkaReadAll(ref: { current: HTMLElement | null }) {
+export function useHikkaReadAll(ref: { current: HTMLElement | null }) {
   useEffect(() => {
     const root = ref.current?.getRootNode();
     const host = root instanceof ShadowRoot ? root.host : null;
@@ -84,22 +75,28 @@ function useHikkaReadAll(ref: { current: HTMLElement | null }) {
   }, [ref]);
 }
 
-/** Група пунктів з підписом — як групи «Сьогодні» / «Вчора» у списку Hikka; «Прочитати» — позначити групу. */
-export function NoteGroup({ label, children, onRead }: { label: string; children: ReactNode; onRead: () => void }) {
+/**
+ * Група пунктів з підписом — як групи «Сьогодні» / «Вчора» у списку Hikka; «Прочитати» — позначити все (лише коли є
+ * непрочитане). У списку Hikka слухаємо її «Прочитати всі» (`hikka`).
+ */
+export function NoteGroup(p: { label: string; children: ReactNode; onRead?: () => void; hikka?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  useHikkaReadAll(ref);
+  useHikkaReadAll(p.hikka ? ref : NO_REF);
   return (
-    <div className="hp-dnotes" role="group" aria-label={label} ref={ref}>
+    <div className="hp-dnotes" role="group" aria-label={p.label} ref={ref}>
       <div className="hp-dnotes__head">
-        <span className="hp-dnotes__label">{label} · Hikka Plus</span>
-        <button type="button" className="hp-dnotes__read" onClick={onRead}>
-          Прочитати
-        </button>
+        <span className="hp-dnotes__label">{p.label}</span>
+        {p.onRead && (
+          <button type="button" className="hp-dnotes__read" onClick={p.onRead}>
+            Прочитати
+          </button>
+        )}
       </div>
-      {children}
+      {p.children}
     </div>
   );
 }
+const NO_REF = { current: null };
 
 type NoteItemProps = {
   /** Шлях тайтлу на hikka.io. */
@@ -112,20 +109,25 @@ type NoteItemProps = {
   badge?: ReactNode;
   /** Коли з'явилась новина. */
   at: number;
+  /** Прочитано — пункт тьмяний, без крапки. */
+  read?: boolean;
+  /** Перед переходом (закрити наше меню). */
+  onGo?: () => void;
   /** Текст пункту. */
   children: ReactNode;
 };
 
 /** Пункт як у Hikka: постер 40 px зі значком, назва, опис, час. */
-export function NoteItem({ path, title, img, icon, badge, at, children }: NoteItemProps) {
+export function NoteItem({ path, title, img, icon, badge, at, read, onGo, children }: NoteItemProps) {
   return (
     <a
-      className="hp-dnotes__item"
+      className={read ? 'hp-dnotes__item hp-dnotes__item--read' : 'hp-dnotes__item'}
       href={path}
       onClick={(e) => {
         if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; // нова вкладка — як звичайне посилання
         e.preventDefault();
-        closeMenu();
+        if (onGo) onGo();
+        else closeMenu();
         navigate(path, true);
       }}
     >
@@ -150,6 +152,7 @@ export function NoteItem({ path, title, img, icon, badge, at, children }: NoteIt
         <span className="hp-dnotes__desc">{children}</span>
         <span className="hp-dnotes__time">{noteAgo(at)}</span>
       </span>
+      {!read && <span className="hp-dnotes__dot" aria-label="Нове" />}
     </a>
   );
 }

@@ -19,6 +19,7 @@ import {
   type WatchSaved,
 } from './watch-store';
 import { noteDubSeen } from './dub-alerts';
+import { seenTeams } from './dub-teams';
 import { epTitleText, getEpisodeTitles, type EpTitles } from './episode-titles';
 import { getSequel, sequelTitle, type Sequel } from './sequel';
 import { hikkaMeItem, pickTitle, titleLangItem } from '../core/title-lang';
@@ -159,19 +160,15 @@ function WatchRoot({ slug }: { slug: string }) {
   const noteDub = useCallback(
     (s: WatchSaved) => {
       const d = dubRef.current;
-      if (!d || !s.team || (!Object.keys(s.eps).length && siteRef.current.n <= 0)) return;
-      // Команда може бути лише на AnimeON (на Mikai її немає) — тоді стежимо там; є на обох — більше з двох.
-      const tm = d.mikai.find((x) => x.id === s.team);
-      const ta = d.animeon.find((x) => x.id === s.team);
-      const eps = (t?: WatchTeam) => (t ? Math.max(0, ...t.players.flatMap((p) => p.episodes)) : 0);
+      if (!d) return;
+      // Команда, яку дивляться (є переглянута серія тут чи відмічена на Hikka), стає під нагляд; решта команд, на які
+      // підписані, — лише «усе побачено».
+      const watched = !!s.team && (Object.keys(s.eps).length > 0 || siteRef.current.n > 0);
       void noteDubSeen(slug, {
         name: d.name,
         img: d.img,
-        logo: tm?.avatar,
-        team: s.team,
-        tn: tm?.name ?? ta?.name ?? s.team,
-        n: Math.max(eps(tm), eps(ta)),
-        ao: ta ? d.ao : undefined,
+        teams: seenTeams(d.mikai, d.animeon, d.ao),
+        watching: watched ? s.team : undefined,
       });
     },
     [slug],

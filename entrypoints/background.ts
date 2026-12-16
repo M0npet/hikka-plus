@@ -107,6 +107,13 @@ export default defineBackground(() => {
         void browser.tabs.create({ url: browser.runtime.getURL('/options.html#home') });
       return;
     }
+    // Наша кнопка сповіщень на hikka.io → «Налаштування сповіщень» (лише відомі розділи).
+    const opt = raw as { type?: string; section?: string };
+    if (opt?.type === 'hp-options' && (opt.section === 'player' || opt.section === 'reader')) {
+      if (sender.id === browser.runtime.id)
+        void browser.tabs.create({ url: browser.runtime.getURL(`/options.html#${opt.section}`) });
+      return;
+    }
     // Читалка → «Камера по панелях» без дозволу на сайт картинок: дозвіл просить лише сторінка налаштувань.
     if ((raw as { type?: string })?.type === 'hp-guided-perm') {
       if (sender.id === browser.runtime.id)

@@ -80,6 +80,22 @@ test('перевірка: команда з Mikai і команда лише з 
       }),
     }),
   );
+  await context.route('https://api.mikai.me/public/v1/anime/hikka:show-c/player', (r) =>
+    r.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        result: {
+          releases: [
+            {
+              kind: 'voice',
+              teams: [{ name: 'Команда А' }],
+              episodes: [1, 2, 3, 4, 5].map((number) => ({ number, sources: [{ provider: 'moon' }] })),
+            },
+          ],
+        },
+      }),
+    }),
+  );
   await context.route('https://api.mikai.me/public/v1/anime/hikka:show-b/player', (r) => r.fulfill({ status: 404 }));
   await context.route('https://animeon.club/api/player/42/translations', (r) =>
     r.fulfill({
@@ -96,8 +112,15 @@ test('перевірка: команда з Mikai і команда лише з 
     const now = Date.now();
     await chrome.storage.local.set({
       'hp:dubs': {
-        'show-a': { name: 'А', team: 'командаа', tn: 'Команда А', n: 3, seen: 3, at: now, nu: now },
-        'show-b': { name: 'Б', team: 'командаб', tn: 'Команда Б', n: 6, seen: 6, at: now, nu: now, ao: 42 },
+        'show-a': { name: 'А', at: now, teams: { командаа: { tn: 'Команда А', n: 3, seen: 3, nu: now } } },
+        'show-b': { name: 'Б', at: now, teams: { командаб: { tn: 'Команда Б', n: 6, seen: 6, nu: now, ao: 42 } } },
+        // Лише плеєр Ashdi — серії Moon у Mikai не рахуються.
+        'show-c': {
+          name: 'В',
+          at: now,
+          pl: ['ashdi'],
+          teams: { командаа: { tn: 'Команда А', n: 3, seen: 3, nu: now } },
+        },
       },
       'hp:dubPrefs': { on: true, badge: true, notify: false, every: 180 },
     });
@@ -107,10 +130,24 @@ test('перевірка: команда з Mikai і команда лише з 
   await p.getByRole('button', { name: 'Перевірити зараз' }).click();
   const dubs = () =>
     sw.evaluate(async () => {
-      const m = (await chrome.storage.local.get('hp:dubs'))['hp:dubs'] as Record<string, { n: number; ck?: number }>;
-      return Object.fromEntries(Object.entries(m).map(([k, v]) => [k, [v.n, !!v.ck]]));
+      type T = { ck?: number; teams: Record<string, { n: number; nf?: number }> };
+      const m = (await chrome.storage.local.get('hp:dubs'))['hp:dubs'] as Record<string, T>;
+      return Object.fromEntries(
+        Object.entries(m).map(([k, v]) => [
+          k,
+          [Object.values(v.teams)[0].n, Object.values(v.teams)[0].nf ?? 0, !!v.ck],
+        ]),
+      );
     });
-  await expect.poll(dubs, { timeout: 15_000 }).toEqual({ 'show-a': [5, true], 'show-b': [7, true] });
+  // Новина починається з наступного після прочитаного (nf); show-c не виріс — у плеєрі Ashdi серій немає.
+  await expect
+    .poll(dubs, { timeout: 15_000 })
+    .toEqual({ 'show-a': [5, 4, true], 'show-b': [7, 7, true], 'show-c': [3, 0, true] });
   expect(await sw.evaluate(() => chrome.action.getBadgeText({}))).toBe('3');
+  // Фільтр «лише субтитри»: озвучки не рахуються ні в значку, ні в перевірці.
+  await sw.evaluate(() =>
+    chrome.storage.local.set({ 'hp:dubPrefs': { on: true, badge: true, notify: false, every: 180, kind: 'sub' } }),
+  );
+  await expect.poll(() => sw.evaluate(() => chrome.action.getBadgeText({}))).toBe('');
   await p.close();
 });

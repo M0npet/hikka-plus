@@ -1,6 +1,7 @@
 /*
- * Число на дзвіночку Hikka разом із нашими новинами: непрочитані сповіщення Hikka + наші пункти в «Сповіщеннях»
- * (нові серії в озвучках і нові розділи — по пункту на тайтл, як рахує сама Hikka).
+ * Телефон: число на дзвіночку Hikka в нижній панелі разом із нашими новинами — непрочитані сповіщення Hikka + наші
+ * непрочитані пункти (src/ui/notes-feed.ts). На комп'ютері в шапці є наша окрема кнопка (src/ui/notes-button.tsx) —
+ * там дзвіночок Hikka не чіпаємо.
  *
  * DOM Hikka не змінюємо: у контейнер значка (кнопка дзвіночка на комп'ютері, `span.relative` у нижній панелі на
  * телефоні) додаємо свій `<hikka-plus-bell>` зі своїм Shadow DOM — на місці значка Hikka, тим самим видом
@@ -14,13 +15,13 @@ import { onBodyMutations } from '../core/dom-watch';
 
 const TAG = 'hikka-plus-bell';
 /** Початок path іконки дзвіночка Hikka (MaterialSymbolsNotificationsRounded). */
-const BELL = 'svg path[d^="M5 19q-.425 0-.712-.288T4 18"]';
+export const BELL_PATH = 'path[d^="M5 19q-.425 0-.712-.288T4 18"]';
+const BELL = `svg ${BELL_PATH}`;
 
 // Значок Hikka: `h-4 min-w-4 rounded-full border bg-warning px-1 font-bold text-[0.625rem] leading-none tabular-nums`;
-// на комп'ютері `-right-1 -bottom-1`, на телефоні `-top-1 -right-2`.
+// на телефоні `-top-1 -right-2`.
 const CSS = `
-:host { all: initial; position: absolute; z-index: 1; pointer-events: none; right: -4px; bottom: -4px; }
-:host([data-tab]) { bottom: auto; top: -4px; right: -8px; }
+:host { all: initial; position: absolute; z-index: 1; pointer-events: none; top: -4px; right: -8px; }
 span {
   box-sizing: border-box; display: flex; align-items: center; justify-content: center;
   height: 16px; min-width: 16px; padding: 0 4px; border-radius: 9999px;
@@ -45,13 +46,12 @@ function domCount(box: Element): number {
 
 function render(box: Element) {
   let host = [...box.children].find((el) => el.tagName === TAG.toUpperCase()) as HTMLElement | undefined;
-  const mine = ours();
+  // Кнопка в шапці (комп'ютер) — поруч наша кнопка зі своїм числом.
+  const mine = box.tagName === 'BUTTON' ? 0 : ours();
   if (!mine) return host?.remove();
   if (!host) {
     host = document.createElement(TAG);
     host.setAttribute('aria-hidden', 'true');
-    // На телефоні значок у span.relative під кнопкою вкладки, на комп'ютері — у самій кнопці.
-    if (box.tagName !== 'BUTTON') host.dataset.tab = '';
     const root = host.attachShadow({ mode: 'open' });
     const style = document.createElement('style');
     style.textContent = CSS;

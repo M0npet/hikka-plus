@@ -1,8 +1,8 @@
 /*
- * E2E: число на дзвіночку Hikka = її непрочитані + наші пункти в «Сповіщеннях» (src/ui/hikka-bell.ts).
- * Розмітка дзвіночка — як у hikka-next: на комп'ютері значок у кнопці (`-right-1 -bottom-1`), на телефоні — у
- * `span.relative` вкладки «Сповіщення» (`-top-1 -right-2`). Число Hikka — з її кешу через міст; тут сторінка шле
- * ту саму подію сама.
+ * E2E: наша кнопка сповіщень і число на дзвіночку Hikka. Комп'ютер: дзвіночок Hikka в шапці не чіпаємо — перед ним
+ * наша кнопка зі своїм числом (src/ui/notes-button.tsx). Телефон (дзвіночок — вкладка нижньої панелі): число на
+ * дзвіночку Hikka = її непрочитані + наші (src/ui/hikka-bell.ts). Розмітка — як у hikka-next. Записи — старого виду
+ * (до 0.8.8): заодно перевіряємо міграцію сховища.
  */
 import { chromium, expect, test, type BrowserContext, type Page, type Worker } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
@@ -60,21 +60,17 @@ test.afterAll(async () => {
 
 const label = (p: Page) => p.locator('hikka-plus-bell span');
 
-test('комп’ютер: значок Hikka 3 + 3 наші пункти = 6, поверх її значка; число з кешу Hikka — замість тексту', async () => {
+test('комп’ютер: значок Hikka не чіпаємо, перед дзвіночком — наша кнопка зі своїм числом', async () => {
   const p = await context.newPage();
   await p.goto('https://hikka.io/bell-desk');
-  await expect(label(p)).toHaveText('6');
-  await expect(p.locator('#bell > hikka-plus-bell')).toHaveCount(1);
-  // На місці значка Hikka і того самого розміру або більший.
-  const [ours, theirs] = await Promise.all([label(p).boundingBox(), p.locator('.hk').boundingBox()]);
-  expect(Math.abs(ours!.x + ours!.width - (theirs!.x + theirs!.width))).toBeLessThan(2);
-  expect(Math.abs(ours!.y + ours!.height - (theirs!.y + theirs!.height))).toBeLessThan(2);
-  expect(ours!.height).toBe(16);
-
-  await p.evaluate(() => document.dispatchEvent(new CustomEvent('hikka-plus:note-count', { detail: '98' })));
-  await expect(label(p)).toHaveText('99+');
-  await p.evaluate(() => document.dispatchEvent(new CustomEvent('hikka-plus:note-count', { detail: '0' })));
-  await expect(label(p)).toHaveText('3');
+  const btn = p.locator('hikka-plus-notes-btn');
+  // 3 пункти: дві команди з новими серіями й манґа (тайтл з усім побаченим — без пункту).
+  await expect(btn.locator('.hp-nbtn__count')).toHaveText('3', { timeout: 10_000 });
+  await expect(p.locator('hikka-plus-notes-btn + #bell')).toHaveCount(1);
+  await p.evaluate(() => document.dispatchEvent(new CustomEvent('hikka-plus:note-count', { detail: '7' })));
+  await p.waitForTimeout(300);
+  await expect(p.locator('hikka-plus-bell')).toHaveCount(0);
+  await expect(p.locator('.hk')).toHaveText('3');
   await p.close();
 });
 
@@ -82,7 +78,12 @@ test('телефон: значка Hikka немає — лише наші; ви�
   const p = await context.newPage();
   await p.goto('https://hikka.io/bell-tab');
   await expect(label(p)).toHaveText('3');
-  await expect(p.locator('#box > hikka-plus-bell')).toHaveAttribute('data-tab', '');
+  await expect(p.locator('#box > hikka-plus-bell')).toHaveCount(1);
+  // Число Hikka — з її кешу (міст): її + наші.
+  await p.evaluate(() => document.dispatchEvent(new CustomEvent('hikka-plus:note-count', { detail: '98' })));
+  await expect(label(p)).toHaveText('99+');
+  await p.evaluate(() => document.dispatchEvent(new CustomEvent('hikka-plus:note-count', { detail: '0' })));
+  await expect(label(p)).toHaveText('3');
 
   await sw.evaluate(() =>
     chrome.storage.local.set({ 'hp:dubPrefs': { on: true, badge: true, notify: false, every: 30, hikka: false } }),

@@ -9,16 +9,11 @@ import { parseAnimePage, parseTitlePage } from '@/src/core/page';
 import { AnimeWatch, animePageStore } from '@/src/watch/watch-root';
 import { getWatchPrefs, vocSide, watchWatchPrefs } from '@/src/watch/watch-store';
 import { VocBlock } from '@/src/voc/voc-block';
-import { DubNotes, dubNoteCount, shouldMountDubNotes, watchDubNotes } from '@/src/watch/dub-notes';
 import { watchHikkaBell } from '@/src/ui/hikka-bell';
 import { NOTES_ANCHORS } from '@/src/ui/hikka-notes';
-import {
-  CHAP_NOTES_ANCHORS,
-  ChapNotes,
-  chapNoteCount,
-  shouldMountChapNotes,
-  watchChapNotes,
-} from '@/src/features/chapter-notes';
+import { HikkaNotes, shouldMountHikkaNotes } from '@/src/ui/notes-list';
+import { feedOf, notesOn, unreadCount, watchFeed } from '@/src/ui/notes-feed';
+import { NOTES_BTN_ANCHOR, NotesButton } from '@/src/ui/notes-button';
 import { ChaptersBlock } from '@/src/features/chapters-block';
 import { ReadButton } from '@/src/features/read-button';
 import { Reader } from '@/src/features/reader/reader';
@@ -134,20 +129,18 @@ export default defineContentScript({
         render: () => <VocBlock />,
       },
       {
-        // Нові серії в озвучках — пунктами у виспадному списку «Сповіщення» Hikka (src/watch/dub-notes.tsx).
-        name: 'hikka-plus-dub-notes',
-        shouldMount: shouldMountDubNotes,
-        anchors: [...NOTES_ANCHORS],
-        render: () => <DubNotes />,
+        // Наша кнопка сповіщень перед дзвіночком Hikka в шапці (src/ui/notes-button.tsx).
+        name: 'hikka-plus-notes-btn',
+        shouldMount: notesOn,
+        anchors: [NOTES_BTN_ANCHOR],
+        render: () => <NotesButton />,
       },
       {
-        // Нові розділи — там само, під серіями (src/features/chapter-notes.tsx). Монтування асинхронне, тому чекаємо
-        // на хост серій (його поява — мутація body → нова перевірка): інакше порядок двох хостів випадковий.
-        name: 'hikka-plus-chap-notes',
-        shouldMount: () =>
-          shouldMountChapNotes() && (!shouldMountDubNotes() || !!document.querySelector('hikka-plus-dub-notes')),
-        anchors: [...CHAP_NOTES_ANCHORS],
-        render: () => <ChapNotes />,
+        // Нові серії й розділи одним списком — групою у виспадному списку «Сповіщення» Hikka (src/ui/notes-list.tsx).
+        name: 'hikka-plus-notes',
+        shouldMount: shouldMountHikkaNotes,
+        anchors: [...NOTES_ANCHORS],
+        render: () => <HikkaNotes />,
       },
     ]);
 
@@ -157,15 +150,15 @@ export default defineContentScript({
     });
     syncPage();
     mounter.start();
-    // Число на дзвіночку Hikka = її непрочитані + наші пункти в «Сповіщеннях» (src/ui/hikka-bell.ts).
-    const [bell, offBell] = watchHikkaBell(() => dubNoteCount() + chapNoteCount());
+    // Наша кнопка сповіщень поруч із дзвіночком Hikka (на телефоні — наше число на її дзвіночку): src/ui/hikka-bell.ts.
+    const [bell, offBell] = watchHikkaBell(() => unreadCount(feedOf('hikka')));
     ctx.onInvalidated(offBell);
-    const onNotes = () => {
-      mounter.schedule();
-      bell();
-    };
-    ctx.onInvalidated(watchDubNotes(onNotes));
-    ctx.onInvalidated(watchChapNotes(onNotes));
+    ctx.onInvalidated(
+      watchFeed(() => {
+        mounter.schedule();
+        bell();
+      }),
+    );
     // «Що нового» після оновлення — плашка внизу праворуч, доки не закриють (src/ui/whats-new.tsx).
     // Плюс попередження, якщо браузер стирає дані hikka.io при закритті (src/core/data-wipe.ts) — у тій самій колонці.
     void checkSiteWipe();

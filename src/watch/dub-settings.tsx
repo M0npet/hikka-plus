@@ -1,12 +1,13 @@
 /*
- * Налаштування й список «Нові серії в озвучках» (dub-alerts.ts): вкладка «Плеєр» і верх вікна по іконці, коли є нові.
+ * Налаштування й список «Нові серії» (dub-alerts.ts): вкладка «Плеєр» і верх вікна по іконці, коли є нові.
+ * Загальний фільтр «озвучки / субтитри», список тайтлів з командами, «Не сповіщати» (і повернути вимкнені).
  * Дозвіл notifications просимо по кліку першим у обробнику; у popup Firefox закриває вікно на запит дозволу → там «у вкладці».
  */
 import { browser } from '#imports';
 import { useEffect, useState } from 'react';
 import { everyLabel } from '../core/check-every';
 import { EveryField } from '../ui/every-field';
-import { Button, Header, SwitchRow } from '../ui/kit';
+import { Button, Field, Header, SwitchRow, Tabs } from '../ui/kit';
 import { IconClose } from '../ui/icons';
 import {
   DEFAULT_DUB_PREFS,
@@ -14,16 +15,20 @@ import {
   dubEvery,
   dubCheckItem,
   dubNew,
+  dubOffItem,
   dubPrefsItem,
   dubsItem,
-  forgetDub,
   getDubPrefs,
+  setDubOff,
+  shownTeams,
+  type DubKind,
   type DubPrefs,
   type DubCheckRequest,
   type DubCheckResult,
   type DubMap,
 } from './dub-alerts';
 import { getChapPrefs } from '../features/chapter-alerts';
+import { PLAYER_NAMES } from './types';
 
 function useDubs(): DubMap {
   const [v, setV] = useState<DubMap>({});
@@ -76,15 +81,16 @@ export function ago(ms: number) {
 }
 
 /** Список тайтлів: спершу з новими серіями. onlyNew — лише вони (верх вікна по іконці). */
-function DubList({ dubs, onlyNew }: { dubs: DubMap; onlyNew?: boolean }) {
+function DubList({ dubs, kind, onlyNew }: { dubs: DubMap; kind?: DubKind; onlyNew?: boolean }) {
   const rows = Object.entries(dubs)
-    .filter(([, t]) => !onlyNew || dubNew(t) > 0)
-    .sort(([, a], [, b]) => dubNew(b) - dubNew(a) || b.nu - a.nu);
+    .filter(([, t]) => !onlyNew || dubNew(t, kind) > 0)
+    .sort(([, a], [, b]) => dubNew(b, kind) - dubNew(a, kind) || b.at - a.at);
   if (!rows.length) return null;
   return (
     <ul className="hp-set__list">
       {rows.map(([slug, t]) => {
-        const k = dubNew(t);
+        const k = dubNew(t, kind);
+        const teams = shownTeams(t, kind);
         return (
           <li key={slug} className="hp-set__item hp-dub" data-new={k > 0 || undefined}>
             <a
@@ -96,7 +102,10 @@ function DubList({ dubs, onlyNew }: { dubs: DubMap; onlyNew?: boolean }) {
             >
               <span className="hp-set__name hp-dub__name">{t.name || slug}</span>
               <span className="hp-xs hp-muted hp-dub__meta">
-                {t.n < 0 ? 'зі списку «Дивлюсь» · ще не перевірено' : `${t.tn} · ${t.n} сер.${t.auto ? ' · авто' : ''}`}
+                {teams.length && teams.some(([, x]) => x.n >= 0)
+                  ? teams.map(([, x]) => `${x.tn} · ${Math.max(0, x.n)} сер.`).join(' / ') + (t.auto ? ' · авто' : '')
+                  : 'зі списку «Дивлюсь» · ще не перевірено'}
+                {t.pl ? ` · лише ${t.pl.map((x) => PLAYER_NAMES[x]).join(', ')}` : ''}
               </span>
             </a>
             {k > 0 && <span className="hp-dub__new">+{k}</span>}
@@ -105,9 +114,9 @@ function DubList({ dubs, onlyNew }: { dubs: DubMap; onlyNew?: boolean }) {
                 variant="ghost"
                 size="xs"
                 icon
-                title="Не стежити"
-                aria-label={`Не стежити: ${t.name}`}
-                onClick={() => void forgetDub(slug)}
+                title="Не сповіщати про цей тайтл"
+                aria-label={`Не сповіщати: ${t.name}`}
+                onClick={() => void setDubOff(slug, true)}
               >
                 <IconClose />
               </Button>
@@ -127,8 +136,33 @@ export function DubPopupNews() {
   return (
     <div className="hp-dub-news">
       <Header title="Нові серії в озвучках" />
-      <DubList dubs={dubs} onlyNew />
+      <DubList dubs={dubs} kind={p.kind} onlyNew />
     </div>
+  );
+}
+
+/** Вимкнені тайтли («Не сповіщати») — щоб їх можна було повернути. Назв не зберігаємо: показуємо slug. */
+function OffList() {
+  const [off, setOff] = useState<string[]>([]);
+  useEffect(() => {
+    void dubOffItem.getValue().then(setOff);
+    return dubOffItem.watch((v) => setOff(v ?? []));
+  }, []);
+  if (!off.length) return null;
+  return (
+    <details className="hp-dub-off">
+      <summary className="hp-xs hp-muted">Не сповіщати: {off.length}</summary>
+      <ul className="hp-set__list">
+        {off.map((slug) => (
+          <li key={slug} className="hp-set__item">
+            <span className="hp-grow hp-xs">{slug}</span>
+            <Button size="xs" variant="ghost" onClick={() => void setDubOff(slug, false)}>
+              Повернути
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -180,12 +214,24 @@ export function DubFields({ mode }: { mode: 'popup' | 'page' }) {
     <>
       <SwitchRow
         label="Нові серії в озвучках"
-        hint={`Раз на ${everyLabel(every)} перевіряє на Mikai тайтли, які ви дивились у плеєрі (до ${MAX_TRACK}): чи вийшла нова серія у вашої команди`}
+        hint={`Раз на ${everyLabel(every)} перевіряє тайтли, які ви дивитесь (до ${MAX_TRACK}): чи вийшла нова серія в обраних командах. Які команди й плеєри — дзвіночок у плеєрі на сторінці аніме`}
         checked={p.on}
         onChange={(on) => setP({ on })}
       />
       {p.on && (
         <>
+          <Field label="Які серії" hint="Для всіх тайтлів: лише озвучки, лише субтитри чи все">
+            <Tabs
+              value={p.kind ?? 'all'}
+              options={[
+                ['all', 'Усе'],
+                ['dub', 'Озвучки'],
+                ['sub', 'Субтитри'],
+              ]}
+              onChange={(kind) => setP({ kind: kind as DubKind })}
+              label="Які серії"
+            />
+          </Field>
           <EveryField
             value={every}
             onChange={(v) => setP({ every: v })}
@@ -224,12 +270,13 @@ export function DubFields({ mode }: { mode: 'popup' | 'page' }) {
             </div>
             {msg && <p className="hp-xs hp-muted hp-set__msg">{msg}</p>}
             {count ? (
-              <DubList dubs={dubs} />
+              <DubList dubs={dubs} kind={p.kind} />
             ) : (
               <p className="hp-xs hp-muted hp-set__msg">
                 Подивіться серію в плеєрі на сторінці аніме — тайтл з'явиться тут.
               </p>
             )}
+            <OffList />
           </div>
         </>
       )}

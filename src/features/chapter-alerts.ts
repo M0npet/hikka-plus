@@ -12,9 +12,10 @@
  */
 import { pickEvery } from '../core/check-every';
 import { storage } from '#imports';
+import { markSeen, unread, type NewsCounter } from '../core/news';
 import type { ReadKind } from '../core/page';
 
-type ChapTrack = {
+export type ChapTrack = NewsCounter & {
   /** Назва тайтлу (з Hikka). */
   name: string;
   kind: ReadKind;
@@ -23,14 +24,8 @@ type ChapTrack = {
   sn: string;
   id: string;
   t: string;
-  /** Найбільший номер розділу — за останньою перевіркою. */
-  n: number;
-  /** Скільки було, коли користувач востаннє відкривав тайтл. */
-  seen: number;
-  /** Коли користувач востаннє відкривав тайтл. */
+  /** Коли користувач востаннє відкривав тайтл. (`n` — найбільший номер розділу, `seen`, `nu`, `nf` — NewsCounter.) */
   at: number;
-  /** Коли востаннє з'явився новий розділ (або коли почали стежити). */
-  nu: number;
   /** Постер тайтлу з Hikka — для пункту в її «Сповіщеннях» (chapter-notes.tsx). */
   img?: string;
 };
@@ -58,7 +53,21 @@ export const ONE_REQUEST = new Set(['zenko', 'dgmanga']);
 /** Тайтл без нових розділів і без заходів так довго — перестаємо стежити. */
 const STALE_MS = 90 * 86_400_000;
 
-export const chapsItem = storage.defineItem<ChapMap>('local:hp:chaps', { fallback: {} });
+/** v1 → v2: непрочитане стає новиною (`nf`), щоб лишилось у списку сповіщень і після прочитання. */
+export function migrateChapsV1(old: ChapMap | null): ChapMap {
+  const out: ChapMap = {};
+  for (const [k, t] of Object.entries(old ?? {})) {
+    if (!t || typeof t !== 'object') continue;
+    out[k] = t.nf === undefined && t.n > t.seen ? { ...t, nf: t.seen + 1 } : t;
+  }
+  return out;
+}
+
+export const chapsItem = storage.defineItem<ChapMap>('local:hp:chaps', {
+  fallback: {},
+  version: 2,
+  migrations: { 2: migrateChapsV1 },
+});
 export const chapPrefsItem = storage.defineItem<ChapPrefs>('local:hp:chapPrefs', { fallback: DEFAULT_CHAP_PREFS });
 export const chapCheckItem = storage.defineItem<number>('local:hp:chapCheck', { fallback: 0 });
 
@@ -67,7 +76,7 @@ export const getChapPrefs = async (): Promise<ChapPrefs> => ({
   ...(await chapPrefsItem.getValue()),
 });
 
-export const chapNew = (t: ChapTrack) => Math.max(0, t.n - t.seen);
+export const chapNew = unread;
 export const chapNewTotal = (m: ChapMap) => Object.values(m).reduce((s, t) => s + chapNew(t), 0);
 export const chapUrl = (key: string) => {
   const i = key.indexOf(':');
@@ -104,6 +113,8 @@ export async function noteChapSeen(kind: ReadKind, slug: string, t: Omit<ChapTra
     // Те саме й щойно записане — не смикаємо сховище (стан тайтлу оновлюється часто).
     if (same && cur.n === t.n && cur.seen === t.n && cur.img === img && now - cur.at < 60_000) return m;
     m[key] = { ...t, img, kind, seen: t.n, at: now, nu: same && cur.n === t.n ? cur.nu : now };
+    // Остання новина того ж джерела лишається в списку (тьмяною), доки не прийде наступна.
+    if (same && cur.nf && cur.n === t.n) m[key].nf = cur.nf;
     return pruneChaps(m, now);
   });
 }
@@ -112,6 +123,13 @@ export async function noteChapSeen(kind: ReadKind, slug: string, t: Omit<ChapTra
 export const setChapImg = (key: string, img: string) =>
   updateChaps((m) => {
     if (m[key] && /^https:\/\//.test(img)) m[key].img = img;
+    return m;
+  });
+
+/** Усі новини розділів побачено (лишаються в списку тьмяними). */
+export const markChapsSeen = (key?: string) =>
+  updateChaps((m) => {
+    for (const [k, t] of Object.entries(m)) if (!key || k === key) m[k] = markSeen(t);
     return m;
   });
 

@@ -52,8 +52,10 @@ test('аніме: серії в нашому плеєрі не дивились,
     SLUG,
   );
   await expect
-    .poll(() => stored('hp:dubs', SLUG), { timeout: 10_000 })
-    .toMatchObject({ n: expect.any(Number), seen: expect.any(Number) });
+    .poll(async () => Object.keys(((await stored('hp:dubs', SLUG)) as { teams?: object } | null)?.teams ?? {}).length, {
+      timeout: 10_000,
+    })
+    .toBe(1);
   await page.close();
 });
 
@@ -89,7 +91,7 @@ test('аніме зі списку «Дивлюсь», не відкрите з 
       ),
     LONG,
   );
-  await expect.poll(() => stored('hp:dubs', LONG), { timeout: 10_000 }).toMatchObject({ n: -1, auto: 1 });
+  await expect.poll(() => stored('hp:dubs', LONG), { timeout: 10_000 }).toMatchObject({ teams: {}, auto: 1 });
 
   const id = sw.url().split('/')[2];
   const popup = await context.newPage();
@@ -97,9 +99,11 @@ test('аніме зі списку «Дивлюсь», не відкрите з 
   const check = () => popup.evaluate(() => chrome.runtime.sendMessage({ type: 'hp-dubs', op: 'check' }));
   await check();
   // Відлік: усе, що вже вийшло, — побачене; команда й назва — від фону.
-  await expect
-    .poll(() => stored('hp:dubs', LONG))
-    .toMatchObject({ n: LONG_EPS, seen: LONG_EPS, tn: TEAM, name: expect.stringMatching(/\S/) });
+  const team = async () => {
+    const t = (await stored('hp:dubs', LONG)) as { name: string; teams: Record<string, object> } | null;
+    return t && { name: t.name, ...Object.values(t.teams)[0] };
+  };
+  await expect.poll(team).toMatchObject({ n: LONG_EPS, seen: LONG_EPS, tn: TEAM, name: expect.stringMatching(/\S/) });
 
   // Вийшла ще серія — нове.
   await context.route(`https://api.mikai.me/public/v1/anime/hikka:${LONG}/player`, (r) =>
@@ -123,7 +127,7 @@ test('аніме зі списку «Дивлюсь», не відкрите з 
     }),
   );
   await check();
-  await expect.poll(() => stored('hp:dubs', LONG)).toMatchObject({ n: LONG_EPS + 1, seen: LONG_EPS });
+  await expect.poll(team).toMatchObject({ n: LONG_EPS + 1, seen: LONG_EPS, nf: LONG_EPS + 1 });
   await popup.close();
   await page.close();
 });

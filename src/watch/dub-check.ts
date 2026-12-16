@@ -7,7 +7,8 @@
  * подій розширення, а 40 тайтлів × (запит + пауза) — довше. Раніше все писалося наприкінці — перервана перевірка губила
  * знайдені серії, і сповіщення «не доходили». Тепер: кожен тайтл — свій запис і своє сповіщення, перед кожним — дешевий
  * виклик API розширення (тримає фон живим), найдавніше перевірені — першими (`ck`), тож перервана перевірка
- * продовжиться з того місця. Команди, яких немає на Mikai, — з AnimeON (`ao`).
+ * продовжиться з того місця. Команди, яких немає на Mikai, — з AnimeON (`ao`). Рахуємо кожну команду тайтлу, що
+ * проходить загальний фільтр «озвучки / субтитри», лише в обраних плеєрах тайтлу (`pl`).
  */
 import { everyMs, syncAlarm } from '../core/check-every';
 import { browser } from '#imports';
@@ -17,16 +18,19 @@ import {
   dubEvery,
   dubPrefsItem,
   animeonTeam,
+  bestMikaiTeam,
   dubsItem,
   getDubPrefs,
+  growTeam,
+  kindAllows,
   mikaiTeam,
-  bestMikaiTeam,
-  type MikaiPlayerLite,
-  type AnimeonLite,
-  type DubTrack,
   pruneDubs,
   updateDubs,
+  type AnimeonLite,
   type DubCheckResult,
+  type DubKind,
+  type DubTrack,
+  type MikaiPlayerLite,
 } from './dub-alerts';
 
 const ALARM = 'hp-dubs';
@@ -117,7 +121,7 @@ async function run(force: boolean): Promise<DubCheckResult> {
   for (const [i, [slug, t]] of order.entries()) {
     if (i) await sleep(GAP_MS);
     void browser.runtime.getPlatformInfo().catch(() => {}); // подія розширення — фон не заснув посеред перевірки
-    const r = await checkOne(slug, t);
+    const r = await checkOne(slug, t, prefs.kind);
     if (r === 'limit') {
       error = 'Mikai просить почекати — решту перевіримо наступного разу';
       break;
@@ -141,59 +145,55 @@ async function hikkaArt(slug: string): Promise<{ name?: string; img?: string } |
 }
 
 /**
- * Один тайтл: Mikai (+ AnimeON, якщо команда там) → одразу запис і сповіщення. Повертає, скільки тайтлів з новими
- * серіями (0 / 1), або 'limit' (429 — зупинитись) / 'down' (сайт не відповів).
+ * Один тайтл: Mikai (+ AnimeON для команд, що там) → одразу запис і сповіщення. Повертає, скільки команд з новими
+ * серіями, або 'limit' (429 — зупинитись) / 'down' (сайт не відповів).
  */
-async function checkOne(slug: string, t: DubTrack): Promise<number | 'limit' | 'down'> {
+async function checkOne(slug: string, t: DubTrack, kind: DubKind | undefined): Promise<number | 'limit' | 'down'> {
   const mk = await fetchJson(`https://api.mikai.me/public/v1/anime/hikka:${encodeURIComponent(slug)}/player`);
   if (mk.status === 429) return 'limit';
   const res = mk.status === 200 ? (mk.body as { result?: MikaiPlayerLite })?.result : undefined;
   // Зі списку «Дивлюсь» без обраної команди — озвучка з найбільшим числом серій (може змінитися, доки команду не обрали).
-  const best = t.auto ? bestMikaiTeam(res) : null;
-  const team = best?.team ?? t.team;
-  const fromMikai = res ? mikaiTeam(res, team) : { max: 0, logo: undefined };
-  // Назва й постер для пункту в «Сповіщеннях» — тайтл з «Дивлюсь» ще не відкривали з розширенням.
+  const best = t.auto ? bestMikaiTeam(res, kind, t.pl) : null;
+  // Назва й постер для пунктів сповіщень — тайтл з «Дивлюсь» ще не відкривали з розширенням.
   const art = t.auto && !t.name ? await hikkaArt(slug) : null;
-  let max = fromMikai.max;
-  if (t.ao) {
-    const ao = await fetchJson(`https://animeon.club/api/player/${t.ao}/translations`);
-    if (ao.status === 200) max = Math.max(max, animeonTeam(ao.body as AnimeonLite, t.team));
+  const keys = best ? [best.team] : Object.keys(t.teams).filter((k) => kindAllows(kind, k));
+  // AnimeON — один запит на тайтл, навіть якщо там кілька команд.
+  const aoId = keys.map((k) => t.teams[k]?.ao).find(Boolean);
+  const ao = aoId ? await fetchJson(`https://animeon.club/api/player/${aoId}/translations`) : null;
+  const counts = new Map<string, { max: number; logo?: string }>();
+  for (const k of keys) {
+    const m = res ? mikaiTeam(res, k, t.pl) : { max: 0 };
+    if (ao?.status === 200 && t.teams[k]?.ao) m.max = Math.max(m.max, animeonTeam(ao.body as AnimeonLite, k, t.pl));
+    counts.set(k, m);
   }
   const down = mk.status === 0 || mk.status >= 500;
   const now = Date.now();
-  const hit: { f?: Fresh } = {};
+  const fresh: Fresh[] = [];
   await updateDubs((m) => {
     const cur = m[slug];
     if (!cur) return m;
     cur.ck = now;
     if (art?.name) cur.name = art.name;
     if (art?.img) cur.img = art.img;
-    if (cur.auto && best && best.team !== cur.team) {
-      cur.team = best.team;
-      cur.tn = best.tn;
-      delete cur.logo;
-    }
-    if (fromMikai.logo && fromMikai.logo !== cur.logo) cur.logo = fromMikai.logo;
-    // Перша перевірка запису з «Дивлюсь» — лише відлік: усе, що вже вийшло, не нове.
-    if (cur.n < 0) {
-      if (max > 0 && cur.name) {
-        cur.n = max;
-        cur.seen = max;
-      }
-      return m;
-    }
-    // max ≤ n — користувач щойно відкрив тайтл і вже побачив; або сайт ще не віддав.
-    if (max > cur.n) {
-      hit.f = { slug, name: cur.name, tn: cur.tn, n: max, added: max - cur.n };
-      m[slug] = { ...cur, n: max, nu: now };
+    if (cur.auto && best && !cur.teams[best.team])
+      cur.teams = { [best.team]: { tn: best.tn, n: -1, seen: 0, nu: now } };
+    for (const [k, c] of counts) {
+      const x = cur.teams[k];
+      if (!x || !c.max) continue;
+      if (c.logo) x.logo = c.logo;
+      // Без назви тайтлу першу перевірку відкладаємо: пункт без назви показувати нема чого.
+      if (x.n < 0 && !cur.name) continue;
+      const g = growTeam(x, c.max, now);
+      cur.teams[k] = g.team;
+      if (g.added) fresh.push({ slug, name: cur.name, tn: x.tn, n: c.max, added: g.added });
     }
     return m;
   });
-  if (hit.f) {
-    if ((await getDubPrefs()).notify) await notify([hit.f]);
-    return 1;
+  if (fresh.length) {
+    if ((await getDubPrefs()).notify) await notify(fresh);
+    return fresh.length;
   }
-  return down && !max ? 'down' : 0;
+  return down && ![...counts.values()].some((c) => c.max) ? 'down' : 0;
 }
 
 /** Запуск у фоні: будильник і клік по сповіщенню (число на іконці — src/core/notify.ts, watchBadge). */

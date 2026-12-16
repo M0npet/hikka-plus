@@ -12,6 +12,7 @@ import { baka } from '../sources/baka';
 import { dgManga } from '../sources/dgmanga';
 import { honeyManga } from '../sources/honeymanga';
 import { mangaInUa } from '../sources/mangainua';
+import { addNews } from '../core/news';
 import { uaManga } from '../sources/uamanga';
 import { zenko } from '../sources/zenko';
 import {
@@ -120,7 +121,7 @@ async function run(force: boolean): Promise<ChapCheckResult> {
       const t = m[key];
       if (!t || max <= t.n) continue; // користувач щойно відкрив тайтл — уже побачив
       fresh.push({ key, name: t.name, sn: t.sn, n: max, added: max - t.n });
-      m[key] = { ...t, n: max, nu: now };
+      m[key] = addNews(t, max, now);
     }
     return pruneChaps(m, now);
   });

@@ -496,11 +496,15 @@ export function createSpot(
     const d = o.dubs && t.kind === 'anime' ? dubs[t.slug] : undefined;
     const dn = d ? dubNew(d) : 0;
     if (dn > 0) {
+      const names = Object.values(d!.teams)
+        .filter((x) => x.n > x.seen)
+        .map((x) => x.tn)
+        .join(', ');
       line ??= { chips: [] };
       line.chips.unshift({
         cls: 'new',
-        text: `+${dn} в озвучці`,
-        title: `${d!.tn}: ${dn} ${plural(dn, 'нова серія', 'нові серії', 'нових серій')} з минулого перегляду`,
+        text: `+${dn} нових`,
+        title: `${names}: ${dn} ${plural(dn, 'нова серія', 'нові серії', 'нових серій')} з минулого перегляду`,
       });
     }
     if (o.back && !st.prefs.btn) {
