@@ -21,6 +21,7 @@ import { Leaving, createPosStore } from './over-state';
 import { OverButtons } from './over-buttons';
 import { ToolsPanel } from './tools-panel';
 import { LeftTools, RightTools } from './player-tools';
+import type { NotifySubject } from './notify-tool';
 import { useSkip } from './skip';
 import { usePlayerHold, useStill, useToolsIdle } from './overlay-hold';
 
@@ -49,6 +50,8 @@ type WatchBlockProps = {
   edInfo?: EdInfo | null;
   prefs: WatchPrefs;
   onPrefs: (p: Partial<WatchPrefs>) => void;
+  /** Тайтл для підписки на нові серії (кнопка «Сповіщення» на панелі плеєра). */
+  notify?: NotifySubject | null;
   /** Куди переносити плеєр у режимі «Ширше» (host над колонками сторінки). */
   /** Останній вибір і позиція (зі сховища). */
   initial?: { team?: string; player?: string; ep?: number; t?: number };
@@ -455,6 +458,7 @@ export function WatchBlock(p: WatchBlockProps) {
           dark={dark}
           onDark={() => setDark((x) => !x)}
           size={size}
+          notify={p.notify}
         />
       </ToolsPanel>
     </div>

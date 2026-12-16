@@ -20,6 +20,7 @@ import {
 } from './watch-store';
 import { noteDubSeen } from './dub-alerts';
 import { seenTeams } from './dub-teams';
+import type { NotifySubject } from './notify-tool';
 import { epTitleText, getEpisodeTitles, type EpTitles } from './episode-titles';
 import { getSequel, sequelTitle, type Sequel } from './sequel';
 import { hikkaMeItem, pickTitle, titleLangItem } from '../core/title-lang';
@@ -152,6 +153,8 @@ function WatchRoot({ slug }: { slug: string }) {
     animeon: WatchTeam[];
     ao?: number;
   } | null>(null);
+  // Тайтл для підписки на нові серії (кнопка «Сповіщення» на панелі плеєра, notify-tool.tsx).
+  const [notify, setNotify] = useState<NotifySubject | null>(null);
   // Лічильник серій із віджета «у списку» Hikka (site-tracker.ts, нові серії): число й чи тайтл у списку — у ref,
   // щоб не чекати перемальовки.
   const siteRef = useRef({ n: -1, listed: false });
@@ -179,6 +182,7 @@ function WatchRoot({ slug }: { slug: string }) {
     let off = false;
     setLoad({ status: 'loading' });
     setSaved(null);
+    setNotify(null);
     void (async () => {
       try {
         const anime = await fetchHikkaAnime(slug);
@@ -196,6 +200,7 @@ function WatchRoot({ slug }: { slug: string }) {
         setSaved(s);
         const name = pickTitle({ ua: anime.title_ua, en: anime.title_en, ja: anime.title_ja }, lang) || slug;
         dubRef.current = { name, img: anime.image, mikai: mk.teams, animeon: ao, ao: links.animeon ?? undefined };
+        setNotify({ slug, name, img: anime.image, teams: seenTeams(mk.teams, ao, links.animeon ?? undefined) });
         noteDub(s);
         // Без серій на Mikai/AnimeON — теж 'ready': можуть бути свої плеєри (custom-players.ts), «не знайшли» вирішує список нижче.
         setLoad({ status: 'ready', teams, anime, license });
@@ -568,6 +573,7 @@ function WatchRoot({ slug }: { slug: string }) {
       }
       error={load.status === 'error' ? load.message : undefined}
       teams={teams}
+      notify={notify}
       headerExtra={
         load.status !== 'loading' && <AddPlayerButton open={addOpen} onToggle={() => setAddOpen((v) => !v)} />
       }

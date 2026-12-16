@@ -1,9 +1,10 @@
 /** Кнопка ⚙ «Налаштування плеєра» на правій панелі поверх плеєра (з watch-block.tsx). */
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, SwitchRow } from '../ui/kit';
 import { IconSettings } from '../ui/icons';
 import { NEXT_COUNTDOWN, type WatchPrefs } from './watch-store';
 import { AmbientFields, MenuOpacityField } from './ambient-fields';
+import { useToolMenu } from './tool-menu';
 
 /** Меню налаштувань плеєра. onOpen — щоб панель кнопок не ховалась, поки меню відкрите. */
 export function SettingsTool({
@@ -23,28 +24,7 @@ export function SettingsTool({
   };
   const ambient = prefs.ambient !== false;
   const marksOn = prefs.marks !== false;
-  // Меню закривається кліком поза ним, Esc і кліком у плеєр (iframe забирає фокус — у вікна blur).
-  useEffect(() => {
-    if (!open || !wrap.current) return;
-    const root = wrap.current.getRootNode() as Document | ShadowRoot;
-    const close = () => {
-      setOpen(false);
-      onOpen(false);
-    };
-    const onRoot = (e: Event) => !wrap.current?.contains(e.target as Node) && close();
-    const onDoc = (e: Event) => root instanceof ShadowRoot && e.target !== root.host && close();
-    const onEsc = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    root.addEventListener('pointerdown', onRoot, true);
-    if (root !== document) document.addEventListener('pointerdown', onDoc, true);
-    window.addEventListener('keydown', onEsc, true);
-    window.addEventListener('blur', close);
-    return () => {
-      root.removeEventListener('pointerdown', onRoot, true);
-      document.removeEventListener('pointerdown', onDoc, true);
-      window.removeEventListener('keydown', onEsc, true);
-      window.removeEventListener('blur', close);
-    };
-  }, [open, onOpen]);
+  useToolMenu(wrap, open, () => set(false));
   return (
     <div className="hp-select" ref={wrap}>
       <Button

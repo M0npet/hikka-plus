@@ -3521,6 +3521,64 @@ a.hp-voc__tl:focus-visible,
   text-decoration: none;
   transition: background-color 0.15s;
 }
+/* ---------- Підписка на нові серії в плеєрі (src/watch/notify-tool.tsx) ---------- */
+.hp-notify {
+  min-width: 260px;
+}
+.hp-notify__h {
+  padding: 6px 8px 2px;
+  font-weight: 600;
+}
+.hp-notify__sub {
+  padding: 8px 8px 4px;
+  color: var(--hp-muted-fg);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.hp-notify__hint {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.hp-notify__eps {
+  flex: none;
+  color: var(--hp-muted-fg);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.hp-notify__note {
+  margin: 4px 8px;
+  color: var(--hp-muted-fg);
+  font-size: 12px;
+}
+.hp-notify__players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 8px 4px;
+}
+.hp-notify__players .hp-chip {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.hp-notify .hp-chip[aria-checked='true'] {
+  border-color: var(--hp-tint-border);
+  background: var(--hp-tint-bg);
+  color: var(--hp-primary-fg);
+}
+.hp-notify__sep {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--hp-border);
+}
+/* Підписані — дзвіночок кольором акценту. */
+.hp-watch__tool[data-on] {
+  color: var(--hp-primary-fg);
+}
+
 /* ---------- Наша кнопка сповіщень у шапці Hikka (src/ui/notes-button.tsx) ---------- */
 .hp-nbtn-wrap {
   display: inline-flex;

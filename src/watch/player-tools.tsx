@@ -22,6 +22,7 @@ import { EpisodeMenu } from './episode-menu';
 import { MarksTool } from './marks-tool';
 import type { usePlayerSize } from './player-size';
 import { SettingsTool } from './settings-tool';
+import { NotifyTool, type NotifySubject } from './notify-tool';
 import { Avatar, Picker, TeamLine } from './team-picker';
 import {
   PLAYER_NAMES,
@@ -212,6 +213,8 @@ type RightToolsProps = {
   dark: boolean;
   onDark: () => void;
   size: ReturnType<typeof usePlayerSize>;
+  /** Тайтл для підписки на нові серії (кнопка «Сповіщення»); немає — команд ще не знаємо. */
+  notify?: NotifySubject | null;
 };
 
 export function RightTools({
@@ -226,6 +229,7 @@ export function RightTools({
   dark,
   onDark,
   size,
+  notify,
 }: RightToolsProps) {
   const {
     wide,
@@ -247,6 +251,7 @@ export function RightTools({
       {mk && (mk.m.op || mk.m.ed) && (
         <MarksTool key={ep} info={mk} onSeek={(sec) => onSeek(sec)} onOpen={onMarksOpen} />
       )}
+      {notify && notify.teams.length > 0 && <NotifyTool subject={notify} onOpen={onMenu} />}
       <SettingsTool prefs={prefs} onPrefs={onPrefs} onOpen={onMenu} />
       <Button
         variant="ghost"
