@@ -9,6 +9,7 @@ import { browser } from '#imports';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PanelsRequest, PanelsResponse } from './guided-bg';
 import type { Panel } from './panels';
+import { whenIdle } from '../../core/idle';
 
 /** Панелі за адресою сторінки (у межах відкритої сторінки hikka.io). */
 const known = new Map<string, Panel[] | null>();
@@ -33,9 +34,6 @@ function ask(url: string, rtl: boolean): Promise<PanelsResponse> {
   }
   return p;
 }
-
-const idle = (f: () => void) =>
-  typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300);
 
 /** Попросити налаштування дати дозвіл на сайт картинок (content script сам дозвіл не попросить). */
 export const openGuidedPermission = () => void browser.runtime.sendMessage({ type: 'hp-guided-perm' });
@@ -75,8 +73,7 @@ export function useGuidedView({
 
   useEffect(() => {
     if (!on || !nextUrl) return;
-    const id = idle(() => void ask(nextUrl, rtl));
-    return () => (typeof cancelIdleCallback === 'function' ? cancelIdleCallback(id as number) : clearTimeout(id));
+    return whenIdle(() => void ask(nextUrl, rtl), 2000);
   }, [on, nextUrl, rtl]);
 
   // Стан — і в ref: крок стабільний, тож слухач клавіш читалки не перепідписується на кожну панель.

@@ -4,6 +4,7 @@ import { Mounter, mountFloating, mountOverlay } from '@/src/core/mount';
 import { WhatsNewToast } from '@/src/ui/whats-new';
 import { WipeToast } from '@/src/ui/data-wipe';
 import { checkSiteWipe } from '@/src/core/data-wipe';
+import { whenIdle } from '@/src/core/idle';
 import { onBodyMutations } from '@/src/core/dom-watch';
 import { parseAnimePage, parseTitlePage } from '@/src/core/page';
 import { AnimeWatch, animePageStore } from '@/src/watch/watch-root';
@@ -161,7 +162,8 @@ export default defineContentScript({
     );
     // «Що нового» після оновлення — плашка внизу праворуч, доки не закриють (src/ui/whats-new.tsx).
     // Плюс попередження, якщо браузер стирає дані hikka.io при закритті (src/core/data-wipe.ts) — у тій самій колонці.
-    void checkSiteWipe();
+    // Не до першого кадру: перше читання localStorage сайту вантажить його цілком (у Hikka — кеш запитів).
+    ctx.onInvalidated(whenIdle(() => void checkSiteWipe()));
     void mountFloating(
       ctx,
       'hikka-plus-news',

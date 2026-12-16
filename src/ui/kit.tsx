@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from 'react';
 import { IconInfo } from './icons';
-import { lensDefs, REFRACT } from '../core/glass-style';
+import { lensDefs, lensOn, onLensChange } from '../core/glass-style';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -51,7 +51,7 @@ export function ThemeRoot({ children }: { children: ReactNode }) {
   const dark = useSyncExternalStore(darkStore.subscribe, darkStore.get);
   return (
     <div className={cx('hp-root', dark && 'hp-dark')}>
-      {REFRACT && <LensDefs />}
+      <LensDefs />
       {children}
     </div>
   );
@@ -62,12 +62,13 @@ export function ThemeRoot({ children }: { children: ReactNode }) {
  * Не `hidden`: фільтр у прихованому (display: none) піддереві браузер може не застосувати.
  */
 function LensDefs() {
+  const on = useSyncExternalStore(onLensChange, lensOn);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const box = ref.current;
-    if (box && !box.firstChild) box.append(lensDefs());
-  }, []);
-  return <span ref={ref} className="hp-lens" aria-hidden="true" />;
+    if (on && box && !box.firstChild) box.append(lensDefs());
+  }, [on]);
+  return on ? <span ref={ref} className="hp-lens" aria-hidden="true" /> : null;
 }
 
 /* ---------- Button ---------- */

@@ -23,7 +23,7 @@ import type { ContentScriptContext } from '#imports';
 import { CARDS_EVENT, CARDS_REQ, type CardRow } from '../core/bridge';
 import { onBodyMutations } from '../core/dom-watch';
 import { FROST_TAG, posterFrostAttrs, RIME_TAG } from '../core/frost';
-import { lensDefs, REFRACT } from '../core/glass-style';
+import { lensDefs, lensOn, onLensChange } from '../core/glass-style';
 import { frostPosters, onFrostChange } from '../core/season';
 import { coverSourceName, coversItem, dropBadCovers, wantAnimeCovers, type CoverKind, type CoverMap } from './covers';
 import {
@@ -56,15 +56,12 @@ const coverKeyOf = (a: HTMLAnchorElement) => {
   return m ? `${m[1]}:${m[2]}` : null;
 };
 /** Картинку постера вже підмінило інше розширення (не з hikka.io) — не чіпаємо. */
+// Відносна адреса (сама Hikka, /_next/image…) або hikka.io чи його піддомен. Регулярка, а не new URL: перевіряємо
+// кожен постер на кожному проході.
+const HIKKA_SRC = /^(?:\/(?!\/)|(?:https?:)?\/\/(?:[^/?#]*\.)?hikka\.io(?:[/:?#]|$))/i;
 const fromHikka = (img: HTMLImageElement) => {
   const src = img.getAttribute('src');
-  if (!src) return true;
-  try {
-    const h = new URL(src, location.href).hostname;
-    return h === 'hikka.io' || h.endsWith('.hikka.io');
-  } catch {
-    return false;
-  }
+  return !src || HIKKA_SRC.test(src);
 };
 /** Мініатюри (віджет «Історія» у профілі, ~44 px) — той самий aspect-ratio, що й картки; плашки туди не лізуть. */
 const MIN_POSTER = 90;
@@ -155,34 +152,43 @@ export function initCards(ctx: ContentScriptContext) {
   const books = createBookWatcher();
   ctx.onInvalidated(books.dispose);
   ctx.onInvalidated(installHoverStyle());
+  // «Скло Apple» ↔ акрил: лінзу в хостах постерів додати чи прибрати (стан хоста враховує lensOn()).
+  ctx.onInvalidated(onLensChange(() => schedule_()));
 
-  // Картка, ще не розкладена (ширина 0: карусель, прихована вкладка, щойно вставлений блок), — розмір невідомий.
-  // DOM її далі не зміниться, зміниться лише розмір, тож без цього вона назавжди лишилась би без інею й мітки.
-  // Стежимо до першої ненульової ширини; від'єднаних вузлів не тримаємо безмежно — не більше UNSIZED_MAX.
-  const UNSIZED_MAX = 200;
-  const unsized = new Set<Element>();
+  // Ширина постерів — від ResizeObserver (браузер повідомляє сам, після розкладки), а не clientWidth на кожному
+  // проході: читання розміру після змін DOM Hikka змушує браузер рахувати розкладку синхронно, і так для сотень карток
+  // щопроходу (замір: ~18 мс на 25 проходів). Невідома ширина (картку щойно побачили) — поки «замала»: відповідь
+  // прийде після розкладки й запустить прохід. Так і ще не розкладена картка (ширина 0: карусель, прихована вкладка)
+  // отримає іній і мітку, щойно з'явиться.
+  const widths = new WeakMap<Element, number>();
+  const watched = new Set<Element>();
   const sizeWatch = new ResizeObserver((entries) => {
-    let grew = false;
-    for (const e of entries)
-      if (e.contentRect.width > 0) {
-        sizeWatch.unobserve(e.target);
-        unsized.delete(e.target);
-        grew = true;
-      }
-    if (grew) schedule_();
+    let changed = false;
+    for (const e of entries) {
+      const w = e.contentRect.width;
+      const was = widths.get(e.target);
+      widths.set(e.target, w);
+      if (was === undefined || was < MIN_POSTER !== w < MIN_POSTER) changed = true;
+    }
+    if (changed) schedule_(true);
   });
   ctx.onInvalidated(() => sizeWatch.disconnect());
   const tooSmall = (box: Element) => {
-    const w = (box as HTMLElement).clientWidth;
-    if (!w && !unsized.has(box)) {
-      if (unsized.size >= UNSIZED_MAX) {
-        sizeWatch.disconnect();
-        unsized.clear();
-      }
-      unsized.add(box);
+    const w = widths.get(box);
+    if (w !== undefined) return w < MIN_POSTER;
+    if (!watched.has(box)) {
+      watched.add(box);
       sizeWatch.observe(box);
     }
-    return w < MIN_POSTER;
+    return true;
+  };
+  /** Картки, яких уже немає (SPA-перехід, перемальовка Hikka), — більше не стежимо. */
+  const pruneWatched = () => {
+    for (const b of watched)
+      if (!b.isConnected) {
+        sizeWatch.unobserve(b);
+        watched.delete(b);
+      }
   };
 
   /**
@@ -191,6 +197,7 @@ export function initCards(ctx: ContentScriptContext) {
    */
   const renderCovers = (news: Map<Element, string>) => {
     const seen = new Set<Element>();
+    const lens = lensOn();
     if (prefs.ua || news.size || !prefs.btn) {
       const pageKey = pageCoverKey();
       const anime: string[] = [];
@@ -242,7 +249,7 @@ export function initCards(ctx: ContentScriptContext) {
           img.after(host);
         }
         seen.add(host);
-        const state = `${showImg ? src : '-'}|${orig ? 'o' : usable ? 'u' : 'n'}|${showBtn ? 1 : 0}|${newsText ?? ''}|${prefs.btn ? 1 : 0}`;
+        const state = `${showImg ? src : '-'}|${orig ? 'o' : usable ? 'u' : 'n'}|${showBtn ? 1 : 0}|${newsText ?? ''}|${prefs.btn ? 1 : 0}|${lens ? 1 : 0}`;
         if (host.dataset.s === state) continue;
         host.dataset.s = state;
         const root = host.shadowRoot!;
@@ -250,7 +257,7 @@ export function initCards(ctx: ContentScriptContext) {
         style.textContent = COVER_CSS;
         const parts: Node[] = [style];
         // Кнопка й меню — скло з лінзою «Скла Apple»: фільтр має бути в цьому ж Shadow DOM (src/core/glass-style.ts).
-        if (REFRACT && showBtn) parts.push(lensDefs());
+        if (showBtn && lens) parts.push(lensDefs());
         if (showImg) {
           const pic = document.createElement('img');
           pic.alt = '';
@@ -377,6 +384,7 @@ export function initCards(ctx: ContentScriptContext) {
 
   const render = () => {
     scheduled = false;
+    pruneWatched();
     const seen = new Set<Element>();
     const reading: string[] = [];
     // Спершу лише читаємо DOM (включно з розмірами), потім пишемо — щоб не перераховувати розкладку на кожній картці.
@@ -438,7 +446,7 @@ export function initCards(ctx: ContentScriptContext) {
         seen.add(host);
         // На постері — лише мітка «Нові» (точне число — у меню кнопки); у таблиці — плашки з числом.
         const shown = kind === 'poster' ? list.filter((b) => b.n) : list;
-        const key = `${kind}|${shown.map((b) => `${b.cls}:${b.text}`).join('|')}`;
+        const key = `${kind}|${shown.map((b) => `${b.cls}:${b.text}`).join('|')}|${lensOn() ? 1 : 0}`;
         if (host.dataset.key === key) continue;
         host.dataset.key = key;
         host.dataset.kind = kind;
@@ -451,7 +459,7 @@ export function initCards(ctx: ContentScriptContext) {
         style.textContent = BADGES_CSS;
         root.append(style);
         // Скляна мітка на постері — з лінзою «Скла Apple» (фільтр має бути в цьому ж Shadow DOM).
-        if (REFRACT && kind === 'poster') root.append(lensDefs());
+        if (kind === 'poster' && lensOn()) root.append(lensDefs());
         for (const b of shown) {
           const el = document.createElement('span');
           if (kind === 'poster') {
@@ -480,7 +488,8 @@ export function initCards(ctx: ContentScriptContext) {
   };
   // Hikka міняє DOM часто (таймери, коментарі, плеєр поруч) — перебираємо картки не частіше ніж раз на 250 мс
   // (0.6.0, було на кожному кадрі зі змінами). Плашки вимкнені й на сторінці їх немає — нічого не робимо.
-  const schedule_ = () => {
+  // `soon` — відповідь ResizeObserver: картки щойно розклались, малюємо одразу, без 250 мс.
+  const schedule_ = (soon = false) => {
     if (scheduled) return;
     if (
       !prefs.on &&
@@ -488,11 +497,12 @@ export function initCards(ctx: ContentScriptContext) {
       !prefs.ua &&
       !prefs.pop &&
       !prefs.trk &&
-      !document.querySelector(`${TAG}, ${COVER_TAG}, ${POP_TAG}, ${TRACKER_TAG}`)
+      !frostPosters() &&
+      !document.querySelector(`${TAG}, ${COVER_TAG}, ${POP_TAG}, ${TRACKER_TAG}, ${FROST_TAG}`)
     )
       return;
     scheduled = true;
-    window.setTimeout(render, 250);
+    window.setTimeout(render, soon ? 0 : 250);
   };
 
   // Уже передані в autoTrackDubs на цій сторінці — не писати сховище на кожен знімок.
@@ -575,9 +585,8 @@ export function initCards(ctx: ContentScriptContext) {
   // запускала ще один прохід по всіх картках і навантажувала процесор.
   // Лише текстові вузли (таймери, «N хв тому», лічильники) теж не будять: картка з'являється елементом, а дані плашок
   // беруться з мосту, не з тексту. Замір 2026-11-27 (160 карток, тикер 1/с): +1,7 мс/с на повний перебір щосекунди.
-  const ours = (n: Node) =>
-    n.nodeType !== 1 ||
-    [TAG, COVER_TAG, POP_TAG, TRACKER_TAG, FROST_TAG, RIME_TAG].some((t) => (n as Element).tagName === t.toUpperCase());
+  const OURS = new Set([TAG, COVER_TAG, POP_TAG, TRACKER_TAG, FROST_TAG, RIME_TAG].map((t) => t.toUpperCase()));
+  const ours = (n: Node) => n.nodeType !== 1 || OURS.has((n as Element).tagName);
   const off = onBodyMutations((recs) => {
     // Віконце картки з'являється/зникає — свій блок одразу (за 16 мс), не чекаючи 250 мс перебору карток.
     if (prefs.pop) popup.schedule();

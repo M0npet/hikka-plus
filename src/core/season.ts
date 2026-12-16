@@ -17,7 +17,7 @@ import { EFFECT_EVENT } from './bridge';
 import {
   fixFrost,
   frostItem,
-  GLASS_FROST,
+  glassFrost,
   posterFrostCss,
   rimeCss,
   setRime,
@@ -58,7 +58,7 @@ export function seasonCss(s: Season, f: FrostPrefs = fixFrost(null)): string {
   ];
   const rules: string[] = [];
   if (s === 'snowfall' && f.on) {
-    vars.push(`--hp-sn-frost: ${GLASS_FROST};`, `--hp-sn-spark: ${sparkleTile()};`);
+    vars.push(`--hp-sn-frost: ${glassFrost()};`, `--hp-sn-spark: ${sparkleTile()};`);
     if (f.anim) vars.push('--hp-sn-play: running;', `--hp-sn-snow: ${snowTile()};`);
     if (f.anim && f.live) vars.push('--hp-sn-iter: infinite;');
     if (f.posters) rules.push(posterFrostCss(f.anim));

@@ -80,6 +80,40 @@ test('постери: свій іній на кожному, на замалих
   );
   expect(off).toEqual([]);
   expect(looks.some((l) => l.endsWith('/1'))).toBe(true);
+  // Правило hikka.io: жодної вічної анімації без наведення (кожна — робота на кожному кадрі сторінки годинами).
+  // Обходимо все, і наші Shadow DOM, і ::before/::after; мітки «Нові» теж є.
+  await page.evaluate(() =>
+    document.dispatchEvent(
+      new CustomEvent('hikka-plus:cards', { detail: JSON.stringify([['a-1', 8, 12, 'ongoing', 5, 'watching']]) }),
+    ),
+  );
+  await expect(page.locator('#cards hikka-plus-badges')).toHaveCount(1);
+  await page.mouse.move(5, 700);
+  const endless = () =>
+    page.evaluate(() => {
+      const out: string[] = [];
+      const walk = (root: Document | ShadowRoot) => {
+        for (const el of root.querySelectorAll('*')) {
+          for (const pseudo of [null, '::before', '::after']) {
+            const cs = getComputedStyle(el, pseudo);
+            if (cs.animationName !== 'none' && cs.animationIterationCount.includes('infinite'))
+              out.push(`${el.tagName.toLowerCase()}.${el.className}${pseudo ?? ''}`);
+          }
+          if (el.shadowRoot) walk(el.shadowRoot);
+        }
+      };
+      walk(document);
+      return out;
+    });
+  expect(await endless()).toEqual([]);
+  // Наведення на постер із міткою: хвиля й пульс — поки миша там.
+  await page.locator('#cards [data-slot="aspect-ratio"]').first().hover();
+  expect(
+    await page
+      .locator('#cards hikka-plus-badges')
+      .evaluate((h) => getComputedStyle(h.shadowRoot!.querySelector('.wave')!).animationIterationCount),
+  ).toBe('infinite');
+  await page.mouse.move(5, 700);
   // Під мишею іскри мерехтять, поки мишу не прибрали.
   await page.locator('#cards [data-slot="aspect-ratio"]').first().hover();
   expect(await frost.first().evaluate((e) => getComputedStyle(e, '::after').animationIterationCount)).toBe('infinite');
@@ -87,8 +121,21 @@ test('постери: свій іній на кожному, на замалих
   await page.evaluate(() => (document.getElementById('late')!.style.display = 'block'));
   await expect(page.locator('#late hikka-plus-frost')).toHaveCount(1, { timeout: 5_000 });
   await page.evaluate(() => document.getElementById('late')!.remove());
-  // Малюнок справді є (стилі з нашого <style> у head).
-  expect(await frost.first().evaluate((e) => getComputedStyle(e).backgroundImage)).toContain('data:image/svg+xml');
+  // Малюнок справді є (стилі з нашого <style> у head) — готовий растр із пакета, і сторінка Hikka може його взяти
+  // (web_accessible_resources): інакше іній мовчки зник би.
+  const bg = await frost.first().evaluate((e) => getComputedStyle(e).backgroundImage);
+  expect(bg).toMatch(/\/tex\/poster-\d\.webp/);
+  const loads = (css: string) =>
+    page.evaluate(async (c) => {
+      const img = new Image();
+      img.src = /url\("?([^")]+)"?\)/.exec(c)![1]!;
+      await img.decode();
+      return img.naturalWidth;
+    }, css);
+  expect(await loads(bg)).toBe(300);
+  expect(await loads(await rootVar('--hp-sn-frost'))).toBe(480);
+  const rime = await page.locator('hikka-plus-rime').evaluate((e) => getComputedStyle(e).backgroundImage);
+  expect(rime).toContain('/tex/rime-tl.webp');
   await expect(page.locator('body > hikka-plus-rime')).toHaveCount(1);
   expect(await rootVar('--hp-sn-play')).toBe('running');
 
@@ -109,7 +156,7 @@ test('постери: свій іній на кожному, на замалих
   await setFrost({ on: true, posters: true, edges: true, anim: false });
   await expect.poll(() => rootVar('--hp-sn-play')).toBe('');
   expect(await rootVar('--hp-sn-iter')).toBe('');
-  expect(await rootVar('--hp-sn-frost')).toContain('data:image/svg+xml');
+  expect(await rootVar('--hp-sn-frost')).toContain('/tex/glass.webp');
   await setFrost({ on: false, posters: true, edges: true, anim: true });
   await expect(frost).toHaveCount(0);
   await expect(page.locator('hikka-plus-rime')).toHaveCount(0);

@@ -17,7 +17,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "postinstall": "wxt prepare",
-    "e2e": "wxt build && playwright test -c e2e"
+    "e2e": "wxt build && playwright test -c e2e",
+    "perf": "wxt build && playwright test -c e2e/perf.config.ts",
+    "textures": "node scripts/textures.mjs"
   },
   "dependencies": {
     "dompurify": "^3.5.0",

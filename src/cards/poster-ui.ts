@@ -22,7 +22,7 @@ const HOVER_CSS = `@media (hover: hover) {
   ${COVER_TAG} { --hp-hov: 0; --hp-vis: hidden; }
   [data-slot="aspect-ratio"]:hover ${COVER_TAG}, ${COVER_TAG}:focus-within, ${COVER_TAG}[data-open] { --hp-hov: 1; --hp-vis: visible; }
   ${BADGES_TAG} { --hp-hov: 0; }
-  [data-slot="aspect-ratio"]:hover ${BADGES_TAG} { --hp-hov: 1; }
+  [data-slot="aspect-ratio"]:hover ${BADGES_TAG} { --hp-hov: 1; --hp-tag-n: infinite; }
 }`;
 
 /** Ставить <style> наведення один раз; повертає прибирання (для ctx.onInvalidated). */
@@ -163,9 +163,12 @@ img.on ~ .ua.big, .ua.big.off, .ua.big.bare { visibility: visible; }
 // Мітка «Нові» на постері (зліва внизу) і рядок плашок у таблиці «Мої списки» (там місця вистачає — число).
 export const BADGES_CSS = `
 :host { all: initial; pointer-events: none; font-family: inherit; }
+/* Мітка на постері — свій бокс сталого розміру (contain): розкриття «+N» перераховує розкладку лише всередині,
+   а не картку й сторінку (замір: ~20 перерахунків розкладки сторінки на кожне наведення). Без paint — хвиля
+   виходить за межі. */
 :host([data-kind="poster"]) {
-  position: absolute; left: 8px; bottom: 8px; z-index: 2; max-width: calc(100% - 52px);
-  display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+  position: absolute; left: 8px; bottom: 8px; z-index: 2; width: calc(100% - 60px); height: 22px;
+  contain: size layout style; display: flex; align-items: center;
 }
 :host([data-kind="inline"]) { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 8px; vertical-align: middle; }
 .b {
@@ -177,31 +180,33 @@ export const BADGES_CSS = `
 .new { background: var(--primary, oklch(30% 0.05 343)); color: var(--primary-foreground, oklch(72% 0.18 343)); border-color: var(--primary-border, transparent); }
 :host([data-kind="inline"]) .next { background: var(--secondary, #222); color: var(--secondary-foreground, #ddd); backdrop-filter: none; }
 /* Мітка «є нове» на постері — скляна крапля з камінцем; слово й число — для читачів екрана, число ще й розкривається
-   при наведенні на постер («+3»). Поява — пружинкою, раз; хвиля від краплі — раз на ~3 с. Анімації лише transform і
-   opacity: їх рахує відеокарта, а міток на сторінці небагато (лише тайтли з новим). */
+   при наведенні на постер («+3»). Поява — пружинкою, раз; хвиля й пульс — тричі після появи й далі, поки на постер
+   наведено (--hp-tag-n з installHoverStyle). Вічних анімацій на hikka.io немає: кожна запущена анімація — перерахунок
+   її стилю на кожному кадрі сторінки (замір: 40 міток × 3 анімації = 122 елементи щокадру під час прокрутки).
+   Лише transform і opacity. */
 .wrap { position: relative; display: inline-flex; animation: hp-tag-in 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s backwards; }
 @keyframes hp-tag-in { from { opacity: 0; transform: translateY(6px) scale(0.3); } }
 .wave {
-  position: absolute; inset: 0; border-radius: 999px; pointer-events: none; opacity: 0;
+  position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; pointer-events: none; opacity: 0;
   box-shadow: 0 0 0 1.5px var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))),
     0 0 14px 1px var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343)));
-  animation: hp-wave 3s cubic-bezier(0.2, 0.6, 0.3, 1) 0.9s infinite;
+  animation: hp-wave 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) 0.9s var(--hp-tag-n, 3);
 }
-@keyframes hp-wave { 0% { opacity: 0.8; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.8, 2); } }
+@keyframes hp-wave { 0% { opacity: 0.8; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.9); } }
 .tag {
   position: relative; display: inline-flex; align-items: center; box-sizing: border-box; height: 22px; padding: 0 7px;
   border-radius: 999px; --hp-chip-tint: var(--primary-foreground, oklch(72% 0.18 343));
   ${CHIP_GLASS}
 }
 ${CHIP_PARTS('.tag')}
-.tag::after { animation: hp-sheen 6s ease-in-out 1.2s infinite; }
+.tag::after { animation: hp-sheen 5s ease-in-out 1.2s 1; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .dot {
   flex: none; width: 8px; height: 8px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff 0 35%, color-mix(in oklab, var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))) 55%, #fff));
   box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))) 80%, transparent),
     0 0 10px 2px var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343)));
-  animation: hp-pulse 2.4s ease-in-out infinite;
+  animation: hp-pulse 2.4s ease-in-out 0.9s var(--hp-tag-n, 3);
 }
 @keyframes hp-pulse { 50% { transform: scale(0.78); } }
 .num {

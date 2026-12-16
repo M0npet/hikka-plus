@@ -17,6 +17,7 @@
  * тож без змінних скла скрізь акрил. Кастомні властивості успадковуються в усі наші Shadow DOM.
  */
 import { storage } from '#imports';
+import { texUrl } from './tex-url';
 
 export type GlassStyle = 'auto' | 'acrylic' | 'liquid';
 export const glassItem = storage.defineItem<GlassStyle>('local:hp:glass', { fallback: 'auto' });
@@ -29,9 +30,8 @@ export function isApple(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> = n
 export const resolveGlass = (g: GlassStyle, apple = isApple()): 'acrylic' | 'liquid' =>
   g === 'auto' ? (apple ? 'liquid' : 'acrylic') : g;
 
-/* Зерно акрилу (як у Fluent: шум ~2–4 %): плитка 128×128 (растеризується браузером один раз). */
-const NOISE_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .035 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`;
-export const NOISE = `url("data:image/svg+xml,${encodeURIComponent(NOISE_SVG)}")`;
+/** Зерно акрилу (як у Fluent: шум ~2–4 %) — готова плитка 128×128 (src/core/textures.ts). */
+export const noise = () => texUrl('noise');
 
 /** Преломлення доступне: збірка для Chromium (Firefox не вміє SVG-фільтри в backdrop-filter). */
 export const REFRACT = !import.meta.env.FIREFOX;
@@ -62,6 +62,7 @@ function lensMap(axis: 'x' | 'y'): string {
 /** Сила вигину по краю, px. */
 const LENS_SCALE = 32;
 const SVG_NS = 'http://www.w3.org/2000/svg';
+let maps: [string, string] | undefined;
 
 /**
  * Прихований <svg> з фільтром лінзи для одного Shadow DOM: дві карти зсуву (по X і по Y), два проходи
@@ -82,9 +83,10 @@ export function lensDefs(): SVGSVGElement {
     height: '100%',
     'color-interpolation-filters': 'sRGB',
   });
+  maps ??= [lensMap('x'), lensMap('y')];
   filter.append(
-    el('feImage', { href: lensMap('x'), preserveAspectRatio: 'none', result: 'mx' }),
-    el('feImage', { href: lensMap('y'), preserveAspectRatio: 'none', result: 'my' }),
+    el('feImage', { href: maps[0], preserveAspectRatio: 'none', result: 'mx' }),
+    el('feImage', { href: maps[1], preserveAspectRatio: 'none', result: 'my' }),
     el('feDisplacementMap', {
       in: 'SourceGraphic',
       in2: 'mx',
@@ -132,15 +134,34 @@ const LIQUID = `
 
 /** CSS для документа: зерно завжди, змінні скла — лише для 'liquid'. */
 export function glassCss(mode: 'acrylic' | 'liquid'): string {
-  return `:root {\n  --hp-noise: ${NOISE};${mode === 'liquid' ? LIQUID + REFRACT_VARS : ''}\n}`;
+  return `:root {\n  --hp-noise: ${noise()};${mode === 'liquid' ? LIQUID + REFRACT_VARS : ''}\n}`;
 }
 
 const STYLE_ID = 'hikka-plus-glass';
 
+/*
+ * Лінза потрібна лише «Склу Apple» у збірці Chromium. Кожен lensDefs() — два SVG-документи карт (feImage) у своєму
+ * Shadow DOM, а хостів на постерах сотні: при акрилі їх не кладемо зовсім (`lensOn`), а зміну стилю хости чують
+ * через `onLensChange` і перебудовуються.
+ */
+let liquid: boolean | undefined;
+const lensSubs = new Set<() => void>();
+export const lensOn = () => REFRACT && (liquid ??= resolveGlass('auto') === 'liquid');
+/** Підписка на зміну `lensOn()`; повертає відписку. */
+export function onLensChange(cb: () => void): () => void {
+  lensSubs.add(cb);
+  return () => void lensSubs.delete(cb);
+}
+
 /** Стежити за вибором стилю й тримати <style> у цьому документі; повертає відписку. */
 export function watchGlass(): () => void {
   const apply = (g: GlassStyle) => {
-    const css = glassCss(resolveGlass(g));
+    const mode = resolveGlass(g);
+    if ((mode === 'liquid') !== lensOn() && REFRACT) {
+      liquid = mode === 'liquid';
+      lensSubs.forEach((cb) => cb());
+    }
+    const css = glassCss(mode);
     let el = document.getElementById(STYLE_ID);
     if (!el) {
       el = document.createElement('style');

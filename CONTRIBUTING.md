@@ -41,6 +41,8 @@ npm run dev:firefox   # Firefox із розширенням і перезава�
 | `npm run lint`                             | ESLint                                            |
 | `npm run format` / `format:check`          | Prettier: виправити / лише перевірити             |
 | `npm run e2e`                              | збірка Chrome + усі E2E-тести                     |
+| `npm run perf`                             | замір продуктивності: з розширенням і без (мок)   |
+| `npm run textures`                         | перезібрати растр текстур `public/tex/` (іній…)   |
 | `npm run zip` / `zip:firefox`              | архіви для магазинів                              |
 
 ### Перед комітом

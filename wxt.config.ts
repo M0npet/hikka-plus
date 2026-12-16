@@ -21,7 +21,8 @@ export default defineConfig({
       ? { optional_permissions: ['http://*/*', 'https://*/*', 'notifications'] }
       : { optional_permissions: ['notifications'], optional_host_permissions: ['http://*/*', 'https://*/*'] }),
     // Скрипт-міст у контексті сторінки (entrypoints/hikka-bridge.ts) — лише для hikka.io.
-    web_accessible_resources: [{ resources: ['hikka-bridge.js'], matches: ['https://hikka.io/*'] }],
+    // tex/*.webp — текстури інею й зерна скла (src/core/textures.ts): наші <style> на сторінці Hikka беруть ці картинки.
+    web_accessible_resources: [{ resources: ['hikka-bridge.js', 'tex/*.webp'], matches: ['https://hikka.io/*'] }],
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {

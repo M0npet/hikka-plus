@@ -4,6 +4,7 @@
  * вкладка налаштувань малюють себе так само. Поки hikka.io ще не відкривали — системна тема.
  */
 import { storage } from '#imports';
+import { whenIdle } from './idle';
 
 /** Змінні теми Hikka, від яких залежать наші стилі (style.css: --hp-* ← ці). */
 const VARS = [
@@ -51,17 +52,20 @@ function capture(): SiteTheme {
 /** Content script: зберігати тему Hikka зараз і щоразу, коли користувач її змінить. */
 export function trackSiteTheme(onCleanup: (fn: () => void) => void) {
   let last = '';
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancel: (() => void) | undefined;
+  // Читаємо тему, коли браузер вільний: getComputedStyle посеред змін сторінки змушує синхронно перерахувати стилі
+  // всього документа (замір: ~50 мс на каталозі з сотнями карток), а в простої вони вже пораховані.
   const save = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
+    if (cancel) return;
+    cancel = whenIdle(() => {
+      cancel = undefined;
       const t = capture();
       if (!Object.keys(t.vars).length) return;
       const json = JSON.stringify(t);
       if (json === last) return;
       last = json;
       void siteThemeItem.setValue(t).catch(() => {});
-    }, 400);
+    });
   };
   // Те, що вже збережено, — щоб не переписувати ту саму тему при кожному завантаженні сторінки.
   void siteThemeItem
@@ -71,11 +75,15 @@ export function trackSiteTheme(onCleanup: (fn: () => void) => void) {
     })
     .catch(() => {})
     .finally(save);
-  const obs = new MutationObserver(save);
+  // Свої <style> у head (сезон, скло, наведення) тему Hikka не міняють — не будять.
+  const ours = (n: Node) => n instanceof Element && n.id.startsWith('hikka-plus');
+  const obs = new MutationObserver((recs) => {
+    if (recs.some((r) => r.type === 'attributes' || ![...r.addedNodes, ...r.removedNodes].every(ours))) save();
+  });
   obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
   obs.observe(document.head, { childList: true });
   onCleanup(() => {
     obs.disconnect();
-    clearTimeout(timer);
+    cancel?.();
   });
 }

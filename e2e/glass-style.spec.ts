@@ -37,8 +37,11 @@ const rootVar = (name: string) =>
 test('стиль скла: типово акрил, «Скло Apple» і назад', async () => {
   page = await context.newPage();
   await page.goto(`https://hikka.io/anime/${SLUG}`);
-  await expect.poll(() => rootVar('--hp-noise'), { timeout: 10_000 }).toContain('data:image/svg+xml');
+  await expect.poll(() => rootVar('--hp-noise'), { timeout: 10_000 }).toContain('/tex/noise.webp');
   expect(await rootVar('--hp-lq-pop-a')).toBe('');
+  // Акрил — лінзи (два SVG-документи карт у кожному хості) ніде немає.
+  await expect(page.locator('hikka-plus-watch .hp-watch')).toBeAttached({ timeout: 10_000 });
+  await expect(page.locator('hikka-plus-watch filter#hp-lq')).toHaveCount(0);
   await sw.evaluate(() => chrome.storage.local.set({ 'hp:glass': 'liquid' }));
   await expect.poll(() => rootVar('--hp-lq-pop-a')).toBe('58%');
   // Chromium: лінза по краю (SVG-фільтр у backdrop-filter) — і фільтр лежить у Shadow DOM наших блоків.
@@ -47,6 +50,7 @@ test('стиль скла: типово акрил, «Скло Apple» і наз
   await sw.evaluate(() => chrome.storage.local.set({ 'hp:glass': 'acrylic' }));
   await expect.poll(() => rootVar('--hp-lq-refract')).toBe('');
   await expect.poll(() => rootVar('--hp-lq-pop-a')).toBe('');
+  await expect(page.locator('hikka-plus-watch filter#hp-lq')).toHaveCount(0);
   await sw.evaluate(() => chrome.storage.local.set({ 'hp:glass': 'auto' }));
 
   // У вікні налаштувань — рядок «Стиль скла»; вибір пишеться в сховище.
@@ -86,4 +90,18 @@ test('віконце картки: вимкнена кнопка на посте
     .toBe(true);
   // Кнопку повернули — рядка більше немає.
   await expect(back).toHaveCount(0);
+});
+
+test('тема Hikka для вікна налаштувань: зберігається після зміни стилів сторінки', async () => {
+  page = await context.newPage();
+  await page.goto(`https://hikka.io/anime/${SLUG}`);
+  await page.addStyleTag({ content: ':root { --background: oklch(20% 0 0); --primary: oklch(60% 0.2 340); }' });
+  await expect
+    .poll(
+      () =>
+        sw.evaluate(() => chrome.storage.local.get('hp:siteTheme').then((x) => x['hp:siteTheme']?.vars?.['--primary'])),
+      { timeout: 10_000 },
+    )
+    .toBe('oklch(60% 0.2 340)');
+  await page.close();
 });

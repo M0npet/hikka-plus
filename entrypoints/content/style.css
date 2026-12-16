@@ -33,7 +33,7 @@
   all: initial;
   display: block;
   color: var(--hp-fg);
-  /* Шрифт сайту (Geist); @font-face сторінки діє і в Shadow DOM. */
+  /* Шрифт сайту (Geist): шрифти, оголошені сторінкою, діють і в Shadow DOM. */
   font-family: var(
     --font-geist,
     'Geist Variable',

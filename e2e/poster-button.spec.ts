@@ -136,7 +136,7 @@ test('сезон Hikka: сніжинки в налаштуваннях Hikka →
     const frost = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--hp-sn-frost'),
     );
-    expect(frost).toContain('data:image/svg+xml');
+    expect(frost).toContain('/tex/glass.webp');
   } else await expect.poll(edge).toBe('');
   await page.close();
 });
