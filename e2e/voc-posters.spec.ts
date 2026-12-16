@@ -138,6 +138,57 @@ test('у Mikai постера немає — перший з VOC-ALL; меню �
   await page.close();
 });
 
+test('картка: постер під значками Hikka (статус, градієнт) — одразу після картинки в посиланні', async () => {
+  page = await context.newPage();
+  await page.goto(`https://hikka.io/anime/${SLUG}`);
+  // Картка як у hikka-next poster-card.tsx: <a> > img, далі значок статусу Hikka (absolute, z-1).
+  await page.evaluate((slug) => {
+    const d = document.createElement('div');
+    d.id = 'card';
+    d.style.cssText = 'position:fixed;top:10px;left:10px;z-index:99999';
+    d.innerHTML =
+      `<div data-slot="aspect-ratio" style="position:relative;width:200px;height:280px;overflow:hidden">` +
+      `<a href="/anime/${slug}" style="position:absolute;inset:0"><img src="https://hikka.io/poster.jpg" style="width:100%;height:100%">` +
+      `<div class="hk-status" style="position:absolute;top:8px;right:8px;z-index:1;width:20px;height:20px;background:#0f0"></div></a></div>`;
+    document.body.prepend(d);
+  }, SLUG);
+  const host = page.locator('#card hikka-plus-cover');
+  await expect(host.locator('img')).toHaveAttribute('src', /./, { timeout: 15_000 });
+  // Постер — у посиланні після картинки, значок Hikka — після постера (тобто малюється поверх).
+  expect(
+    await page.evaluate(() => {
+      const h = document.querySelector('#card hikka-plus-cover')!;
+      const st = document.querySelector('#card .hk-status')!;
+      return [
+        h.previousElementSibling?.tagName,
+        h.parentElement?.tagName,
+        !!(h.compareDocumentPosition(st) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ];
+    }),
+  ).toEqual(['IMG', 'A', true]);
+  // Видимо саме значок Hikka, а не наш постер: точка значка — зелена.
+  const box = (await page.locator('#card .hk-status').boundingBox())!;
+  const shot = await page.screenshot({ clip: { x: box.x + 5, y: box.y + 5, width: 2, height: 2 } });
+  const color = await page.evaluate(async (b64) => {
+    const im = new Image();
+    im.src = 'data:image/png;base64,' + b64;
+    await im.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
+    const x = c.getContext('2d')!;
+    x.drawImage(im, 0, 0);
+    return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  }, shot.toString('base64'));
+  expect(color[1]).toBeGreaterThan(200);
+  expect(color[0]).toBeLessThan(60);
+  // Клік по кнопці «UA» всередині посилання тайтл не відкриває.
+  const url = page.url();
+  await host.locator('button.ua').click();
+  await expect(host.locator('.menu')).toBeVisible();
+  await host.locator('.menu button').first().click();
+  expect(page.url()).toBe(url);
+  await page.close();
+});
+
 test('у Mikai постер є — за замовчуванням Mikai, VOC-ALL — пунктами нижче', async () => {
   mikaiHas = true;
   await sw.evaluate(() => chrome.storage.local.remove('hp:covers'));

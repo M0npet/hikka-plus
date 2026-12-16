@@ -15,8 +15,8 @@
  * Манґа й ранобе (0.6.1): «▶ N нових розділів» = останній розділ на прив'язаному джерелі (src/cards/released.ts)
  * − прочитано в Hikka, лише статус «Читаю». Прочитане — з того самого кешу Hikka (поле `read`, список читання, `readGet`).
  *
- * Українські постери аніме, манґи й ранобе (src/cards/covers.ts): свій <hikka-plus-cover> одразу після блоку з картинкою Hikka
- * в div[data-slot="aspect-ratio"] — картки, таблиці, «Історія» й великий постер на сторінці тайтлу.
+ * Українські постери аніме, манґи й ранобе (src/cards/covers.ts): свій <hikka-plus-cover> одразу після картинки Hikka
+ * в div[data-slot="aspect-ratio"] (значки Hikka далі в розмітці — поверх нього) — картки, таблиці, «Історія» й великий постер на сторінці тайтлу.
  */
 import type { ContentScriptContext } from '#imports';
 import { CARDS_EVENT, CARDS_REQ, type CardRow } from '../core/bridge';
@@ -327,14 +327,15 @@ export function initCards(ctx: ContentScriptContext) {
         if (!c || !src || badCovers.has(src)) continue;
         const img = box.querySelector('img');
         if (!img || !fromHikka(img)) continue;
-        let top: Element = img;
-        while (top.parentElement && top.parentElement !== box) top = top.parentElement;
-        const next = top.nextElementSibling;
+        // Одразу після самої картинки, у тому ж батьку: значки Hikka (статус «Дивлюсь», градієнт, оцінка) — далі в
+        // посиланні картки й лишаються поверх. Після всього посилання постер накривав їх (розмітка hikka-next
+        // poster-card.tsx: <a> > img, children, ContentStatus; перевірено 2026-12-16).
+        const next = img.nextElementSibling;
         let host = next?.tagName === COVER_TAG.toUpperCase() ? (next as HTMLElement) : undefined;
         if (!host) {
           host = document.createElement(COVER_TAG);
           host.attachShadow({ mode: 'open' });
-          top.after(host);
+          img.after(host);
         }
         seen.add(host);
         // Обрано оригінал (c.o) — картинку не малюємо (видно постер Hikka), лишаємо значок, щоб повернути український.
