@@ -119,10 +119,10 @@ img.on ~ .ua.big, .ua.big.off, .ua.big.bare { visibility: visible; }
   min-width: 170px; max-width: calc(100% - 16px); max-height: calc(100% - 52px); overflow: auto;
   padding: 5px; border-radius: 12px; border: 1px solid var(--hp-sn-edge, var(--hp-lq-edge, rgb(255 255 255 / 0.12)));
   /* Акрил чи «Скло Apple» — ті самі змінні, що й у меню на сторінці (style.css, src/core/glass-style.ts). */
-  background: var(--hp-sn-frost, linear-gradient(transparent, transparent)) 0 0 / 240px 72px repeat-x, var(--hp-sn-cap, none),
+  background: var(--hp-sn-frost, linear-gradient(transparent, transparent)) 0 0 / 240px 56px repeat-x, var(--hp-sn-cap, none),
     var(--hp-lq-sheen, linear-gradient(transparent, transparent)),
     var(--hp-lq-noise, var(--hp-noise, linear-gradient(transparent, transparent))) 0 0 / 128px 128px,
-    var(--hp-lq-pop, color-mix(in oklab, var(--popover, rgb(15 15 18)) 74%, transparent));
+    color-mix(in oklab, var(--popover, rgb(15 15 18)) var(--hp-lq-pop-a, 74%), transparent);
   -webkit-backdrop-filter: var(--hp-lq-blur, blur(30px) saturate(1.25)); backdrop-filter: var(--hp-lq-blur, blur(30px) saturate(1.25));
   color: var(--popover-foreground, #fff);
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.45), var(--hp-sn-hi, var(--hp-lq-hi, inset 0 1px 0 rgb(255 255 255 / 0.08)));

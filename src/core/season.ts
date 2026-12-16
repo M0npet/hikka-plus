@@ -33,10 +33,10 @@ export function calendarSeason(d = new Date()): Season {
 export const effectiveSeason = (hikka: Season): Season => hikka || calendarSeason();
 
 /*
- * Іній: SVG-шум (feTurbulence) лише з найсвітлішими цятками, крижаний відтінок, згасає донизу; плитка 240×72 повторюється
+ * Іній: SVG-шум (feTurbulence) лише з найсвітлішими дрібними цятками (як паморозь) + крижаний серпанок, згасає донизу; плитка 240×56 повторюється
  * вздовж верхнього краю (background-size задає кожна поверхня). Растеризується браузером один раз — без JS і запитів.
  */
-const FROST_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='72'><defs><filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='1.4 1.1' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.92 0 0 0 0 0.97 0 0 0 0 1 9 0 0 0 -5.6'/></filter><linearGradient id='g' x2='0' y2='1'><stop offset='0' stop-color='white'/><stop offset='.3' stop-color='white' stop-opacity='.35'/><stop offset='1' stop-color='white' stop-opacity='0'/></linearGradient><linearGradient id='h' x2='0' y2='1'><stop offset='0' stop-color='#e2f1ff' stop-opacity='.16'/><stop offset='.25' stop-color='#e2f1ff' stop-opacity='.04'/><stop offset='1' stop-color='#e2f1ff' stop-opacity='0'/></linearGradient><mask id='m'><rect width='100%' height='100%' fill='url(#g)'/></mask></defs><rect width='100%' height='100%' fill='url(#h)'/><rect width='100%' height='100%' filter='url(#n)' mask='url(#m)' opacity='.85'/></svg>`;
+const FROST_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='56'><defs><filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='2.4 1.8' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.93 0 0 0 0 0.97 0 0 0 0 1 14 0 0 0 -9.6'/></filter><linearGradient id='g' x2='0' y2='1'><stop offset='0' stop-color='white'/><stop offset='.45' stop-color='white' stop-opacity='0'/></linearGradient><linearGradient id='h' x2='0' y2='1'><stop offset='0' stop-color='#e6f3ff' stop-opacity='.2'/><stop offset='.5' stop-color='#e6f3ff' stop-opacity='0'/></linearGradient><mask id='m'><rect width='100%' height='100%' fill='url(#g)'/></mask></defs><rect width='100%' height='100%' fill='url(#h)'/><rect width='100%' height='100%' filter='url(#n)' mask='url(#m)'/></svg>`;
 export const FROST = `url("data:image/svg+xml,${encodeURIComponent(FROST_SVG)}")`;
 
 /** Змінні `--hp-sn-*` для сезону; '' — без змінних. */

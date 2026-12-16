@@ -45,7 +45,7 @@ const CSS = `
   display: flex; flex-direction: column; gap: 10px; padding: 12px;
   border: 1px solid var(--hp-sn-edge, var(--hp-lq-edge, var(--border, rgb(255 255 255 / 0.1)))); border-radius: calc(var(--radius, 8px) + 4px);
   /* Акрил чи «Скло Apple» (src/core/glass-style.ts) — як інші наші поверхні; саме віконце — Hikka, його не чіпаємо. */
-  background: var(--hp-sn-frost, linear-gradient(transparent, transparent)) 0 0 / 240px 72px repeat-x,
+  background: var(--hp-sn-frost, linear-gradient(transparent, transparent)) 0 0 / 240px 56px repeat-x,
     var(--hp-lq-sheen, linear-gradient(transparent, transparent)),
     var(--hp-lq-noise, var(--hp-noise, linear-gradient(transparent, transparent))) 0 0 / 128px 128px,
     color-mix(in oklab, var(--secondary, #222) 30%, transparent);

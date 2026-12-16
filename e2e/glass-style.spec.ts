@@ -38,11 +38,11 @@ test('стиль скла: типово акрил, «Скло Apple» і наз
   page = await context.newPage();
   await page.goto(`https://hikka.io/anime/${SLUG}`);
   await expect.poll(() => rootVar('--hp-noise'), { timeout: 10_000 }).toContain('data:image/svg+xml');
-  expect(await rootVar('--hp-lq-pop')).toBe('');
+  expect(await rootVar('--hp-lq-pop-a')).toBe('');
   await sw.evaluate(() => chrome.storage.local.set({ 'hp:glass': 'liquid' }));
-  await expect.poll(() => rootVar('--hp-lq-pop')).toContain('color-mix');
+  await expect.poll(() => rootVar('--hp-lq-pop-a')).toBe('58%');
   await sw.evaluate(() => chrome.storage.local.set({ 'hp:glass': 'acrylic' }));
-  await expect.poll(() => rootVar('--hp-lq-pop')).toBe('');
+  await expect.poll(() => rootVar('--hp-lq-pop-a')).toBe('');
   await sw.evaluate(() => chrome.storage.local.set({ 'hp:glass': 'auto' }));
 
   // У вікні налаштувань — рядок «Стиль скла»; вибір пишеться в сховище.
@@ -55,7 +55,7 @@ test('стиль скла: типово акрил, «Скло Apple» і наз
   await expect
     .poll(() => sw.evaluate(() => chrome.storage.local.get('hp:glass').then((x) => x['hp:glass'])))
     .toBe('liquid');
-  await expect.poll(() => rootVar('--hp-lq-pop')).toContain('color-mix');
+  await expect.poll(() => rootVar('--hp-lq-pop-a')).toBe('58%');
   await opt.close();
   await sw.evaluate(() => chrome.storage.local.set({ 'hp:glass': 'auto' }));
 });

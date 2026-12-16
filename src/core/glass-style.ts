@@ -6,7 +6,8 @@
  * Вибір — `glassItem` («Hikka» → «Стиль скла»), 'auto' — за пристроєм.
  *
  * Як застосовуємо: один <style id=hikka-plus-glass> зі змінними на :root (лише наші змінні, стилі Hikka не чіпаємо):
- * завжди `--hp-noise` (зерно акрилу), а для скла ще `--hp-lq-*`. CSS бере їх через `var(--hp-lq-…, акрил)`,
+ * завжди `--hp-noise` (зерно акрилу), а для скла ще `--hp-lq-*` (непрозорість — відсотками `-a`: колір бере поверхня зі
+ * своєї теми, напр. світла тема читалки). CSS бере їх через `var(--hp-lq-…, акрил)`,
  * тож без змінних скла скрізь акрил. Кастомні властивості успадковуються в усі наші Shadow DOM.
  */
 import { storage } from '#imports';
@@ -27,9 +28,9 @@ const NOISE_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='128' height='1
 export const NOISE = `url("data:image/svg+xml,${encodeURIComponent(NOISE_SVG)}")`;
 
 const LIQUID = `
-  --hp-lq-pop: color-mix(in oklab, var(--popover, rgb(15 15 18)) 58%, transparent);
-  --hp-lq-card: color-mix(in oklab, var(--card, rgb(24 24 28)) 52%, transparent);
-  --hp-lq-panel: color-mix(in oklab, var(--background, rgb(0 0 0)) 66%, transparent);
+  --hp-lq-pop-a: 58%;
+  --hp-lq-card-a: 52%;
+  --hp-lq-panel-a: 66%;
   --hp-lq-blur: blur(14px) saturate(1.7);
   --hp-lq-noise: none;
   --hp-lq-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 45%, rgb(255 255 255 / 0.06));

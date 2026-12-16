@@ -669,7 +669,7 @@
 .hp-set--page .hp-nav {
   background-image: var(--hp-sn-frost, none), var(--hp-glass-sheen), var(--hp-glass-noise);
   background-size:
-    240px 72px,
+    240px 56px,
     auto,
     128px 128px;
   background-repeat: repeat-x, no-repeat, repeat;

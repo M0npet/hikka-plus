@@ -78,9 +78,9 @@ select {
      Типово — акрил: тонований напівпрозорий фон теми + сильне розмиття + ледь помітне зерно (--hp-noise), тонка
      кромка. «Скло Apple» (src/core/glass-style.ts) підміняє значення змінними --hp-lq-*. Світлі теми — ті самі
      змінні Hikka. */
-  --hp-glass-pop: var(--hp-lq-pop, color-mix(in oklab, var(--hp-popover) 74%, transparent));
-  --hp-glass-card: var(--hp-lq-card, color-mix(in oklab, var(--hp-card, var(--hp-bg)) 70%, transparent));
-  --hp-glass-panel: var(--hp-lq-panel, color-mix(in oklab, var(--hp-bg) 80%, transparent));
+  --hp-glass-pop: color-mix(in oklab, var(--hp-popover) var(--hp-lq-pop-a, 74%), transparent);
+  --hp-glass-card: color-mix(in oklab, var(--hp-card, var(--hp-bg)) var(--hp-lq-card-a, 70%), transparent);
+  --hp-glass-panel: color-mix(in oklab, var(--hp-bg) var(--hp-lq-panel-a, 80%), transparent);
   --hp-glass-blur: var(--hp-lq-blur, blur(30px) saturate(1.25));
   --hp-glass-noise: var(--hp-lq-noise, var(--hp-noise, none));
   --hp-glass-sheen: var(--hp-lq-sheen, none);
@@ -1266,14 +1266,16 @@ select {
   display: flex;
   align-items: center;
   gap: 4px;
-  background: var(--hp-glass);
-  backdrop-filter: blur(24px) saturate(150%);
+  /* Те саме скло (акрил / «скло Apple»), що й панелі читалки: страница просвічує крізь шапку й нижню панель. */
+  background: var(--hp-glass-panel);
+  -webkit-backdrop-filter: var(--hp-glass-blur);
+  backdrop-filter: var(--hp-glass-blur);
   transition: transform 0.2s ease;
 }
 .hp-bar--top {
   top: 0;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--hp-border);
+  border-bottom: 1px solid var(--hp-glass-edge);
 }
 .hp-bar--bottom {
   bottom: 16px;
@@ -1281,11 +1283,12 @@ select {
   right: auto;
   padding: 4px;
   transform: translateX(-50%);
-  border: 1px solid var(--hp-border);
+  border: 1px solid var(--hp-glass-edge);
   border-radius: calc(var(--hp-r-lg) + 4px);
   box-shadow:
     0 10px 15px -3px rgb(0 0 0 / 0.2),
-    0 4px 6px -4px rgb(0 0 0 / 0.2);
+    0 4px 6px -4px rgb(0 0 0 / 0.2),
+    var(--hp-glass-hi);
 }
 .hp-bars-hidden .hp-bar--top {
   transform: translateY(-100%);
@@ -3691,11 +3694,12 @@ a.hp-voc__tl:focus-visible,
 .hp-popover,
 .hp-news-toast,
 .hp-panel,
+.hp-bar,
 .hp-watch__tools .hp-popover,
 .hp-card {
   background-image: var(--hp-sn-frost, none), var(--hp-sn-cap, none), var(--hp-glass-sheen), var(--hp-glass-noise);
   background-size:
-    240px 72px,
+    240px 56px,
     auto,
     auto,
     128px 128px;
