@@ -15,9 +15,11 @@ export const COVER_TAG = 'hikka-plus-cover';
 
 const HOVER_ID = 'hikka-plus-hover';
 /** Наведення на постер → `--hp-hov: 1` нашому хосту. Лише пристрої з наведенням: на дотику кнопка видна завжди. */
+// --hp-vis: прихована кнопка — visibility: hidden, а не лише opacity 0: інакше браузер рахує backdrop-filter
+// під невидимою кнопкою на кожній картці каталогу (десятки шарів розмиття під час прокрутки).
 const HOVER_CSS = `@media (hover: hover) {
-  ${COVER_TAG} { --hp-hov: 0; }
-  [data-slot="aspect-ratio"]:hover ${COVER_TAG}, ${COVER_TAG}:focus-within, ${COVER_TAG}[data-open] { --hp-hov: 1; }
+  ${COVER_TAG} { --hp-hov: 0; --hp-vis: hidden; }
+  [data-slot="aspect-ratio"]:hover ${COVER_TAG}, ${COVER_TAG}:focus-within, ${COVER_TAG}[data-open] { --hp-hov: 1; --hp-vis: visible; }
 }`;
 
 /** Ставить <style> наведення один раз; повертає прибирання (для ctx.onInvalidated). */
@@ -67,10 +69,12 @@ img.on { opacity: 1; transform: scale(calc(1 + var(--hp-hov, 0) * 0.04)); }
 .ua.bare { padding: 0; }
 /* Видна: постер завантажився (або показуємо оригінал / лише меню) і на постер навели. */
 img.on ~ .ua, .ua.off, .ua.bare {
-  visibility: visible; opacity: var(--hp-hov, 1);
+  visibility: var(--hp-vis, visible); opacity: var(--hp-hov, 1);
   transform: translateY(calc((1 - var(--hp-hov, 1)) * 4px)) scale(calc(0.96 + var(--hp-hov, 1) * 0.04));
   transition: opacity 0.18s ease-out, transform 0.18s ease-out, filter 0.15s;
 }
+/* Великий постер тайтлу один — його кнопка лишається в дереві фокусу (Tab), показ — через :focus-within. */
+img.on ~ .ua.big, .ua.big.off, .ua.big.bare { visibility: visible; }
 @media (hover: hover) { .ua:hover { filter: brightness(1.2); } }
 .ua:active { transform: scale(0.94); }
 .ua:focus-visible { outline: 2px solid var(--ring, #fff); outline-offset: 2px; }

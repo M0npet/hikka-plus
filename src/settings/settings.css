@@ -1,14 +1,25 @@
 /* Вікно налаштувань (popup і вкладка). Базові стилі й змінні — з content/style.css (той самий Shadow DOM). */
 .hp-set {
+  position: relative;
+  /* Шар світіння (::before) — під вмістом, але над власним тлом. */
+  isolation: isolate;
   display: grid;
-  /* М'яке світіння кольором акценту теми Hikka по кутах — під склом меню й пошуку видно глибину. */
   background-color: var(--hp-bg);
+  color: var(--hp-fg);
+}
+/* М'яке світіння кольором акценту теми Hikka по кутах (+ сезон Hikka) — під склом меню й пошуку видно глибину.
+   Окремим нерухомим шаром, а не background-attachment: fixed: той змушує браузер перемальовувати весь фон на
+   кожен крок прокрутки. */
+.hp-set::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
     var(--hp-sn-bg, linear-gradient(transparent, transparent)),
     radial-gradient(60% 45% at 0% 0%, color-mix(in oklab, var(--hp-primary-fg) 18%, transparent), transparent 72%),
     radial-gradient(55% 45% at 100% 100%, color-mix(in oklab, var(--hp-primary-fg) 11%, transparent), transparent 72%);
-  background-attachment: fixed;
-  color: var(--hp-fg);
 }
 .hp-set__main {
   display: flex;

@@ -160,7 +160,12 @@ export function initCards(ctx: ContentScriptContext) {
     if (prefs.ua || news.size || !prefs.btn) {
       const pageKey = pageCoverKey();
       const anime: string[] = [];
-      for (const box of document.querySelectorAll<HTMLElement>('[data-slot="aspect-ratio"]')) {
+      // Без українських постерів і без нового на картках шукати є що лише на великому постері тайтлу — не перебираємо
+      // сотні карток каталогу щопроходу.
+      const boxes = document.querySelectorAll<HTMLElement>(
+        prefs.ua || news.size ? '[data-slot="aspect-ratio"]' : '#content-cover [data-slot="aspect-ratio"]',
+      );
+      for (const box of boxes) {
         let key: string | null = null;
         let big = false;
         const a = box.querySelector<HTMLAnchorElement>(

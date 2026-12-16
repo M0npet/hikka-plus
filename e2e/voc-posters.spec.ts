@@ -166,7 +166,10 @@ test('картка: постер під значками Hikka (статус, г
       ];
     }),
   ).toEqual(['IMG', 'A', true]);
-  // Видимо саме значок Hikka, а не наш постер: точка значка — зелена.
+  // Видимо саме значок Hikka, а не наш постер: точка значка — зелена. Знімок — після появи постера (0,2 с):
+  // під навантаженням повного прогону кадр інколи потрапляв на середину переходу.
+  await expect(host.locator('img.on')).toHaveCount(1);
+  await page.waitForTimeout(400);
   const box = (await page.locator('#card .hk-status').boundingBox())!;
   const shot = await page.screenshot({ clip: { x: box.x + 5, y: box.y + 5, width: 2, height: 2 } });
   const color = await page.evaluate(async (b64) => {
@@ -182,6 +185,8 @@ test('картка: постер під значками Hikka (статус, г
   expect(color[0]).toBeLessThan(60);
   // Клік по кнопці «UA» всередині посилання тайтл не відкриває.
   const url = page.url();
+  // Кнопка на картці з'являється лише при наведенні на постер.
+  await page.locator('#card [data-slot="aspect-ratio"]').hover();
   await host.locator('button.ua').click();
   await expect(host.locator('.menu')).toBeVisible();
   await host.locator('.menu button.pick').first().click();
