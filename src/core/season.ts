@@ -9,10 +9,22 @@
  *
  * Як застосовуємо: один <style> зі змінними `--hp-sn-*` на :root — лише наші змінні, стилі Hikka не чіпаємо;
  * кастомні властивості успадковуються в усі наші Shadow DOM (`all: initial` їх не скидає). Без сезону змінних немає —
- * скрізь спрацьовують звичайні значення (`var(--hp-sn-edge, …)`).
+ * скрізь спрацьовують звичайні значення (`var(--hp-sn-edge, …)`). Іній (src/core/frost.ts) — лише взимку й зі своїми
+ * вимикачами: на склі (`--hp-sn-frost`, іскри `--hp-sn-spark`), на постерах і по краях вікна; анімації холоду — `--hp-sn-play`.
  */
 import { storage } from '#imports';
 import { EFFECT_EVENT } from './bridge';
+import {
+  fixFrost,
+  frostItem,
+  GLASS_FROST,
+  posterFrostCss,
+  rimeCss,
+  setRime,
+  snowTile,
+  sparkleTile,
+  type FrostPrefs,
+} from './frost';
 
 export type Season = 'snowfall' | 'sakura' | '';
 const SEASONS: Season[] = ['snowfall', 'sakura', ''];
@@ -32,34 +44,50 @@ export function calendarSeason(d = new Date()): Season {
 /** Сезон, що показуємо: вибір на Hikka, інакше календар. */
 export const effectiveSeason = (hikka: Season): Season => hikka || calendarSeason();
 
-/*
- * Іній: SVG-шум (feTurbulence) лише з найсвітлішими дрібними цятками (як паморозь) + крижаний серпанок, згасає донизу; плитка 240×56 повторюється
- * вздовж верхнього краю (background-size задає кожна поверхня). Растеризується браузером один раз — без JS і запитів.
- */
-const FROST_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='56'><defs><filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='2.4 1.8' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.93 0 0 0 0 0.97 0 0 0 0 1 14 0 0 0 -9.6'/></filter><linearGradient id='g' x2='0' y2='1'><stop offset='0' stop-color='white'/><stop offset='.45' stop-color='white' stop-opacity='0'/></linearGradient><linearGradient id='h' x2='0' y2='1'><stop offset='0' stop-color='#e6f3ff' stop-opacity='.2'/><stop offset='.5' stop-color='#e6f3ff' stop-opacity='0'/></linearGradient><mask id='m'><rect width='100%' height='100%' fill='url(#g)'/></mask></defs><rect width='100%' height='100%' fill='url(#h)'/><rect width='100%' height='100%' filter='url(#n)' mask='url(#m)'/></svg>`;
-export const FROST = `url("data:image/svg+xml,${encodeURIComponent(FROST_SVG)}")`;
-
-/** Змінні `--hp-sn-*` для сезону; '' — без змінних. */
-export function seasonCss(s: Season): string {
+/** Змінні `--hp-sn-*` для сезону, а взимку й іній за вимикачами `f` (src/core/frost.ts); '' — без сезону. */
+export function seasonCss(s: Season, f: FrostPrefs = fixFrost(null)): string {
   if (!s) return '';
   const [h, c] = HUE[s];
   const tone = (l: number) => `oklch(${l}% ${c} ${h})`;
-  return `:root {
-  --hp-sn-edge: color-mix(in oklab, ${tone(88)} 38%, transparent);
-  --hp-sn-hi: inset 1px 1px 0 color-mix(in oklab, ${tone(96)} 42%, transparent),
-    inset -1px -1px 0 color-mix(in oklab, ${tone(96)} 10%, transparent);
-  --hp-sn-cap: linear-gradient(to bottom, color-mix(in oklab, ${tone(92)} 11%, transparent), transparent 40px);
-  --hp-sn-glow: ${tone(84)};
-  --hp-sn-bg: radial-gradient(70% 45% at 50% -8%, color-mix(in oklab, ${tone(80)} 16%, transparent), transparent 72%);${
-    s === 'snowfall' ? `\n  --hp-sn-frost: ${FROST};` : ''
+  const vars = [
+    `--hp-sn-edge: color-mix(in oklab, ${tone(88)} 38%, transparent);`,
+    `--hp-sn-hi: inset 1px 1px 0 color-mix(in oklab, ${tone(96)} 42%, transparent), inset -1px -1px 0 color-mix(in oklab, ${tone(96)} 10%, transparent);`,
+    `--hp-sn-cap: linear-gradient(to bottom, color-mix(in oklab, ${tone(92)} 11%, transparent), transparent 40px);`,
+    `--hp-sn-glow: ${tone(84)};`,
+    `--hp-sn-bg: radial-gradient(70% 45% at 50% -8%, color-mix(in oklab, ${tone(80)} 16%, transparent), transparent 72%);`,
+  ];
+  const rules: string[] = [];
+  if (s === 'snowfall' && f.on) {
+    vars.push(`--hp-sn-frost: ${GLASS_FROST};`, `--hp-sn-spark: ${sparkleTile()};`);
+    if (f.anim) vars.push('--hp-sn-play: running;', `--hp-sn-snow: ${snowTile()};`);
+    if (f.posters) rules.push(posterFrostCss(f.anim));
+    if (f.edges) rules.push(rimeCss(f.anim));
   }
-}`;
+  return [`:root {\n  ${vars.join('\n  ')}\n}`, ...rules].join('\n');
+}
+
+/** Що з інею зараз видно (для карток: малювати <hikka-plus-frost> на постерах чи ні). */
+let postersOn = false;
+const postersSubs = new Set<() => void>();
+export const frostPosters = () => postersOn;
+/** Підписка на зміну `frostPosters()`; повертає відписку. */
+export function onFrostChange(cb: () => void): () => void {
+  postersSubs.add(cb);
+  return () => void postersSubs.delete(cb);
 }
 
 const STYLE_ID = 'hikka-plus-season';
 /** Поставити/прибрати наш <style> зі змінними сезону в цьому документі. */
-function apply(s: Season, on: boolean) {
-  const css = on ? seasonCss(effectiveSeason(s)) : '';
+function apply(s: Season, on: boolean, f: FrostPrefs) {
+  const season = on ? effectiveSeason(s) : '';
+  const frost = season === 'snowfall' && f.on;
+  setRime(frost && f.edges);
+  const posters = frost && f.posters;
+  if (posters !== postersOn) {
+    postersOn = posters;
+    postersSubs.forEach((cb) => cb());
+  }
+  const css = seasonCss(season, f);
   let el = document.getElementById(STYLE_ID);
   if (!css) return el?.remove();
   if (!el) {
@@ -74,10 +102,12 @@ function apply(s: Season, on: boolean) {
 export function watchSeason(listen: boolean): () => void {
   let s: Season = '';
   let on = true;
-  const redraw = () => apply(s, on);
-  void Promise.all([seasonItem.getValue(), seasonOnItem.getValue()]).then(([a, b]) => {
+  let f = fixFrost(null);
+  const redraw = () => apply(s, on, f);
+  void Promise.all([seasonItem.getValue(), seasonOnItem.getValue(), frostItem.getValue()]).then(([a, b, c]) => {
     s = a;
     on = b;
+    f = fixFrost(c);
     redraw();
   });
   const offs = [
@@ -87,6 +117,10 @@ export function watchSeason(listen: boolean): () => void {
     }),
     seasonOnItem.watch((v) => {
       on = v !== false;
+      redraw();
+    }),
+    frostItem.watch((v) => {
+      f = fixFrost(v);
       redraw();
     }),
   ];
@@ -100,7 +134,8 @@ export function watchSeason(listen: boolean): () => void {
     offs.push(() => document.removeEventListener(EFFECT_EVENT, onFx));
   }
   return () => {
-    offs.forEach((f) => f());
+    offs.forEach((off) => off());
     document.getElementById(STYLE_ID)?.remove();
+    setRime(false);
   };
 }

@@ -13,6 +13,7 @@ import {
   watchLoginItem,
 } from '../../core/hikka-auth';
 import { glassItem, isApple, type GlassStyle } from '../../core/glass-style';
+import { fixFrost, frostItem, type FrostPrefs } from '../../core/frost';
 import { seasonOnItem } from '../../core/season';
 import { syncOnItem } from '../../core/sync-flag';
 import { autoSyncItem } from '../../features/hikka-sync';
@@ -79,6 +80,45 @@ function SeasonField() {
       checked={on}
       onChange={(v) => void seasonOnItem.setValue(v)}
     />
+  );
+}
+
+/** Іній узимку (src/core/frost.ts): загальний вимикач і окремо — постери, краї вікна, анімації. */
+function FrostField() {
+  const raw = useItem(frostItem, null);
+  const f = fixFrost(raw);
+  const set = (p: Partial<FrostPrefs>) => void frostItem.setValue({ ...f, ...p });
+  return (
+    <>
+      <SwitchRow
+        label="Іній"
+        hint="Узимку, разом із сезонним оформленням: іній по краю скла меню й блоків"
+        checked={f.on}
+        onChange={(on) => set({ on })}
+      />
+      {f.on && (
+        <div className="hp-set__sub">
+          <SwitchRow
+            label="Іній на постерах"
+            hint="На кожному постері свій: морозна імла, кристалики й паморозь. При наведенні тане"
+            checked={f.posters}
+            onChange={(posters) => set({ posters })}
+          />
+          <SwitchRow
+            label="Іній по краях вікна"
+            hint="Паморозь по кутах сторінки, як на шибці. Кліки не заважає"
+            checked={f.edges}
+            onChange={(edges) => set({ edges })}
+          />
+          <SwitchRow
+            label="Анімації холоду"
+            hint="Іскри в інеї мерехтять, на постері спалахують при наведенні, у вікні налаштувань падає сніг. Якщо в системі ввімкнено «менше руху» — без анімацій"
+            checked={f.anim}
+            onChange={(anim) => set({ anim })}
+          />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -171,6 +211,7 @@ export default function HikkaSection({ mode }: { mode: SettingsMode }) {
       <PosterButtonField />
       <GlassField />
       <SeasonField />
+      <FrostField />
     </>
   );
 }

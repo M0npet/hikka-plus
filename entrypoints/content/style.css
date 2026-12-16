@@ -3705,3 +3705,34 @@ a.hp-voc__tl:focus-visible,
     128px 128px;
   background-repeat: repeat-x, no-repeat, no-repeat, repeat;
 }
+
+/* Взимку — іскри в інеї згори скла (src/core/frost.ts, `--hp-sn-spark`): мерехтять три цикли, коли меню чи блок
+   з'являється, і завмирають — без вічної анімації. Анімації холоду вимкнено (`--hp-sn-play` немає) — іскри стоять. */
+.hp-card:not(.hp-card--player)::after,
+.hp-popover::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 56px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--hp-sn-spark, none) 0 0 / 240px 56px repeat-x;
+  opacity: 0.55;
+  animation: hp-sn-twinkle 3.8s ease-in-out 3;
+  animation-play-state: var(--hp-sn-play, paused);
+}
+@keyframes hp-sn-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-card:not(.hp-card--player)::after,
+  .hp-popover::after {
+    animation: none;
+  }
+}

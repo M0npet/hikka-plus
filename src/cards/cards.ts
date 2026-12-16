@@ -22,6 +22,8 @@
 import type { ContentScriptContext } from '#imports';
 import { CARDS_EVENT, CARDS_REQ, type CardRow } from '../core/bridge';
 import { onBodyMutations } from '../core/dom-watch';
+import { FROST_TAG, posterFrostAttrs, RIME_TAG } from '../core/frost';
+import { frostPosters, onFrostChange } from '../core/season';
 import { coverSourceName, coversItem, dropBadCovers, wantAnimeCovers, type CoverKind, type CoverMap } from './covers';
 import {
   BADGES_CSS,
@@ -291,6 +293,55 @@ export function initCards(ctx: ContentScriptContext) {
     for (const h of document.querySelectorAll(COVER_TAG)) if (!seen.has(h)) h.remove();
   };
 
+  /**
+   * Іній на постерах (узимку, src/core/frost.ts): спершу лише читаємо, які постери досить великі (`readFrost`), потім
+   * пишемо (`writeFrost`) — після постерів, щоб наш іній ліг поверх українського постера, але під значки Hikka.
+   */
+  type FrostJob = { img: HTMLImageElement; key: string };
+  const readFrost = (): FrostJob[] | null => {
+    if (!frostPosters()) return null;
+    const pageKey = pageCoverKey();
+    const out: FrostJob[] = [];
+    for (const box of document.querySelectorAll<HTMLElement>('[data-slot="aspect-ratio"]')) {
+      const a = box.querySelector<HTMLAnchorElement>(
+        ':scope > a[href^="/anime/"], :scope > a[href^="/manga/"], :scope > a[href^="/novel/"]',
+      );
+      const key = a ? coverKeyOf(a) : pageKey && box.closest('#content-left-side #content-cover') ? pageKey : null;
+      const img = key ? box.querySelector('img') : null;
+      if (!img || !fromHikka(img)) continue;
+      // Постер з інеєм цього ж тайтлу — без замірів (прохід по каталогу не читає розміри сотень карток щоразу).
+      const had = img.parentElement!.querySelector<HTMLElement>(`:scope > ${FROST_TAG}`);
+      // Таблиця «Мої списки» й мініатюри «Історії» — замалі: там іній був би просто плямою.
+      if (had?.dataset.k !== key && (box.closest('td') || box.clientWidth < MIN_POSTER)) continue;
+      out.push({ img, key: key! });
+    }
+    return out;
+  };
+  const writeFrost = (jobs: FrostJob[] | null) => {
+    const seen = new Set<Element>();
+    for (const { img, key } of jobs ?? []) {
+      const parent = img.parentElement!;
+      let el = parent.querySelector<HTMLElement>(`:scope > ${FROST_TAG}`);
+      if (!el) {
+        el = document.createElement(FROST_TAG);
+        el.setAttribute('aria-hidden', 'true');
+        const next = img.nextElementSibling;
+        (next?.tagName === COVER_TAG.toUpperCase() ? next : img).after(el);
+      }
+      seen.add(el);
+      // Картку Hikka може перевикористати для іншого тайтлу — тоді й іній інший.
+      if (el.dataset.k === key) continue;
+      const v = posterFrostAttrs(key);
+      el.dataset.k = key;
+      el.dataset.v = v.v;
+      el.dataset.m = v.m;
+      el.dataset.d = v.d;
+    }
+    for (const el of document.querySelectorAll(FROST_TAG)) if (!seen.has(el)) el.remove();
+  };
+  ctx.onInvalidated(onFrostChange(() => schedule_()));
+  ctx.onInvalidated(() => document.querySelectorAll(FROST_TAG).forEach((el) => el.remove()));
+
   const render = () => {
     scheduled = false;
     const seen = new Set<Element>();
@@ -339,7 +390,9 @@ export function initCards(ctx: ContentScriptContext) {
     }
     // Постери пишуть у DOM — лише після того, як прочитали розміри карток (clientWidth після запису змушує браузер
     // перерахувати розкладку: замір 2026-11-25 — 5,5 мс замість 0,05 мс на прохід каталогу).
+    const frost = readFrost();
     renderCovers(news);
+    writeFrost(frost);
     if (jobs.length) {
       for (const { a, box, kind, list } of jobs) {
         let host = [...box.children].find((c) => c.tagName === TAG.toUpperCase()) as HTMLElement | undefined;
@@ -481,12 +534,13 @@ export function initCards(ctx: ContentScriptContext) {
     }),
   );
 
-  // Свої вставки (<hikka-plus-badges>/<hikka-plus-cover>) не будять перебір знову — інакше кожна вставка постера
+  // Свої вставки (<hikka-plus-badges>/<hikka-plus-cover>/іній) не будять перебір знову — інакше кожна вставка постера
   // запускала ще один прохід по всіх картках і навантажувала процесор.
   // Лише текстові вузли (таймери, «N хв тому», лічильники) теж не будять: картка з'являється елементом, а дані плашок
   // беруться з мосту, не з тексту. Замір 2026-11-27 (160 карток, тикер 1/с): +1,7 мс/с на повний перебір щосекунди.
   const ours = (n: Node) =>
-    n.nodeType !== 1 || [TAG, COVER_TAG, POP_TAG, TRACKER_TAG].some((t) => (n as Element).tagName === t.toUpperCase());
+    n.nodeType !== 1 ||
+    [TAG, COVER_TAG, POP_TAG, TRACKER_TAG, FROST_TAG, RIME_TAG].some((t) => (n as Element).tagName === t.toUpperCase());
   const off = onBodyMutations((recs) => {
     // Віконце картки з'являється/зникає — свій блок одразу (за 16 мс), не чекаючи 250 мс перебору карток.
     if (prefs.pop) popup.schedule();

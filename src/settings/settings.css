@@ -368,6 +368,16 @@
   border-top: 1px solid var(--hp-border);
 }
 
+/* Пункти, що залежать від вимикача над ними (напр. «Іній» → де саме), — з відступом і лінією зліва. */
+.hp-set__sub {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  margin-left: 6px;
+  padding-left: 14px;
+  border-left: 2px solid var(--hp-border);
+}
+
 /* ---------- «Що нового» стрічкою версій (ui/whats-new.tsx → WhatsNewLog) ---------- */
 .hp-log-wrap {
   display: flex;
@@ -673,4 +683,30 @@
     auto,
     128px 128px;
   background-repeat: repeat-x, no-repeat, repeat;
+}
+
+/* Взимку з анімаціями холоду — тихий сніг у вікні налаштувань (`--hp-sn-snow`, src/core/season.ts): два шари
+   сніжинок (220 і 110 px — плитка повторюється без стрибка), рух лише transform. Під вмістом, над світінням. */
+.hp-set::after {
+  content: '';
+  position: fixed;
+  inset: -220px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    var(--hp-sn-snow, none) 0 0 / 220px 220px,
+    var(--hp-sn-snow, none) 70px 40px / 110px 110px;
+  opacity: 0.55;
+  animation: hp-snow 16s linear infinite;
+  animation-play-state: var(--hp-sn-play, paused);
+}
+@keyframes hp-snow {
+  to {
+    transform: translateY(220px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-set::after {
+    display: none;
+  }
 }
