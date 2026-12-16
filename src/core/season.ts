@@ -60,8 +60,9 @@ export function seasonCss(s: Season, f: FrostPrefs = fixFrost(null)): string {
   if (s === 'snowfall' && f.on) {
     vars.push(`--hp-sn-frost: ${GLASS_FROST};`, `--hp-sn-spark: ${sparkleTile()};`);
     if (f.anim) vars.push('--hp-sn-play: running;', `--hp-sn-snow: ${snowTile()};`);
+    if (f.anim && f.live) vars.push('--hp-sn-iter: infinite;');
     if (f.posters) rules.push(posterFrostCss(f.anim));
-    if (f.edges) rules.push(rimeCss(f.anim));
+    if (f.edges) rules.push(rimeCss(f.anim, f.live));
   }
   return [`:root {\n  ${vars.join('\n  ')}\n}`, ...rules].join('\n');
 }

@@ -75,8 +75,18 @@ test('постери: свій іній на кожному, на замалих
   await setFrost({ on: true, posters: true, edges: false, anim: true });
   await expect(frost).toHaveCount(6);
   await expect(page.locator('hikka-plus-rime')).toHaveCount(0);
+  // Без «Живого інею» мерехтіння скінченне; з ним — безперервне.
+  expect(await rootVar('--hp-sn-iter')).toBe('');
+  await setFrost({ on: true, posters: true, edges: true, anim: true, live: true });
+  await expect.poll(() => rootVar('--hp-sn-iter')).toBe('infinite');
+  expect(
+    await page.locator('hikka-plus-rime').evaluate((e) => getComputedStyle(e, '::before').animationIterationCount),
+  ).toBe('infinite');
+  // На постерах — ні: сотні карток.
+  expect(await frost.first().evaluate((e) => getComputedStyle(e, '::after').animationIterationCount)).toBe('1');
   await setFrost({ on: true, posters: true, edges: true, anim: false });
   await expect.poll(() => rootVar('--hp-sn-play')).toBe('');
+  expect(await rootVar('--hp-sn-iter')).toBe('');
   expect(await rootVar('--hp-sn-frost')).toContain('data:image/svg+xml');
   await setFrost({ on: false, posters: true, edges: true, anim: true });
   await expect(frost).toHaveCount(0);
@@ -100,6 +110,11 @@ test('налаштування: «Іній» ховає й показує сво
   await expect
     .poll(() => sw.evaluate(() => chrome.storage.local.get('hp:frost').then((x) => x['hp:frost']?.posters)))
     .toBe(false);
+  await expect(row('Живий іній')).toBeVisible();
+  await row('Живий іній').getByRole('switch').click();
+  await expect
+    .poll(() => sw.evaluate(() => chrome.storage.local.get('hp:frost').then((x) => x['hp:frost']?.live)))
+    .toBe(true);
   await row('Іній').getByRole('switch').click();
   await expect(row('Анімації холоду')).toHaveCount(0);
   await expect

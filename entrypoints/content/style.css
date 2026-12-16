@@ -3899,7 +3899,8 @@ a.hp-voc__tl:focus-visible,
 }
 
 /* Взимку — іскри в інеї згори скла (src/core/frost.ts, `--hp-sn-spark`): мерехтять три цикли, коли меню чи блок
-   з'являється, і завмирають — без вічної анімації. Анімації холоду вимкнено (`--hp-sn-play` немає) — іскри стоять. */
+   з'являється, і завмирають; «Живий іній» — безперервно (`--hp-sn-iter`). Анімації холоду вимкнено (`--hp-sn-play`
+   немає) — іскри стоять. */
 .hp-card:not(.hp-card--player)::after,
 .hp-popover::after {
   content: '';
@@ -3910,7 +3911,7 @@ a.hp-voc__tl:focus-visible,
   pointer-events: none;
   background: var(--hp-sn-spark, none) 0 0 / 240px 56px repeat-x;
   opacity: 0.55;
-  animation: hp-sn-twinkle 3.8s ease-in-out 3;
+  animation: hp-sn-twinkle 3.8s ease-in-out var(--hp-sn-iter, 3);
   animation-play-state: var(--hp-sn-play, paused);
 }
 @keyframes hp-sn-twinkle {

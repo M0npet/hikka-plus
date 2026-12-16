@@ -5,9 +5,12 @@
  *    стилі — з нашого <style id=hikka-plus-season> лише за нашим тегом. На кожному постері свій іній: варіант
  *    (форма + візерунок + зерно шуму) і дзеркало — з хешу тайтлу, тож той самий тайтл завжди однаковий.
  *  - Краї вікна: <hikka-plus-rime> — паморозь по кутах, як на шибці (fixed, pointer-events: none, під меню Hikka).
- *  - Анімації холоду (`anim`): іскри мерехтять кілька циклів, коли з'являються (краї вікна, меню, блоки), і спалахують
- *    при наведенні на постер; іній на постері при наведенні тане; у вікні налаштувань падає сніг. Лише opacity/transform;
- *    на hikka.io жодної вічної анімації (сторінка відкрита годинами); `prefers-reduced-motion` — без руху.
+ *  - Анімації холоду (`anim`): іній наростає від свого кута, коли з'являється; іскри мерехтять кілька циклів (краї вікна,
+ *    меню, блоки) і спалахують при наведенні на постер; іній на постері при наведенні тане; у вікні налаштувань падає
+ *    сніг. Лише opacity/scale/transform (рахує відеокарта); на hikka.io вічних анімацій немає (сторінка відкрита годинами).
+ *  - «Живий іній» (`live`, вимкнено): іскри паморозі по краях і на склі мерехтять безперервно — свідомий вибір, бо це
+ *    постійна робота щокадру; на постерах — ні (сотні карток).
+ *  `prefers-reduced-motion` — без руху.
  *
  * Малюнки — SVG (feTurbulence) у data-URI: браузер растеризує кожен варіант раз на розмір, без JS на кадрі й без запитів.
  */
@@ -18,10 +21,12 @@ export type FrostPrefs = {
   on: boolean;
   posters: boolean;
   edges: boolean;
-  /** Анімації холоду. */
+  /** Анімації холоду: іній наростає, коли з'являється; іскри мерехтять кілька циклів і спалахують при наведенні. */
   anim: boolean;
+  /** «Живий іній»: іскри мерехтять безперервно (постійна, хоч і мала робота відеокарти) — лише на бажання. */
+  live?: boolean;
 };
-export const DEFAULT_FROST: FrostPrefs = { on: true, posters: true, edges: true, anim: true };
+export const DEFAULT_FROST: FrostPrefs = { on: true, posters: true, edges: true, anim: true, live: false };
 export const frostItem = storage.defineItem<FrostPrefs>('local:hp:frost', { fallback: DEFAULT_FROST });
 export const fixFrost = (v: Partial<FrostPrefs> | null | undefined): FrostPrefs => ({ ...DEFAULT_FROST, ...v });
 
@@ -100,6 +105,19 @@ function sparkles(n: number, seed: number, w: number, h: number, bias: [number, 
   }
   return out;
 }
+
+/** Звідки наростає іній (transform-origin) — від кута чи краю форми. */
+const ORIGIN: Record<Shape, string> = {
+  top: '50% 0',
+  bottom: '50% 100%',
+  left: '0 50%',
+  tl: '0 0',
+  tr: '100% 0',
+  bl: '0 100%',
+  br: '100% 100%',
+  pair: '50% 50%',
+  edges: '50% 50%',
+};
 
 const BIAS: Record<Shape, [number, number]> = {
   top: [0.5, 0.08],
@@ -184,20 +202,27 @@ ${FROST_TAG}::after {
 `;
   POSTER_VARIANTS.forEach((v, i) => {
     const seed = 3 + i * 7;
-    css += `${FROST_TAG}[data-v="${i}"] { background-image: ${url(frostSvg({ w: W, h: H, shape: v.shape, seed, cloud: v.cloud, ice: v.ice, freq: v.freq }))}; }
+    css += `${FROST_TAG}[data-v="${i}"] { background-image: ${url(frostSvg({ w: W, h: H, shape: v.shape, seed, cloud: v.cloud, ice: v.ice, freq: v.freq }))}; transform-origin: ${ORIGIN[v.shape]}; }
 ${FROST_TAG}[data-v="${i}"]::after { background-image: ${url(sparkleSvg(W, H, v.shape, seed * 31, 5, 4.2))}; }
 `;
   });
-  if (anim) {
-    // Мерехтіння іскор — лише при наведенні (сотні карток із вічною анімацією тримали б сотні шарів у пам'яті відеокарти);
-    // у кожного постера своя затримка (`data-d`).
-    css += `@keyframes hp-frost-glint { 0% { opacity: 0.45; transform: scale(1); } 35% { opacity: 1; transform: scale(1.03); } 100% { opacity: 0.2; transform: scale(1); } }
+  if (!anim) return css;
+  // Наростання — окремою властивістю scale (не transform): дзеркало data-m лишається; fill backwards — після
+  // анімації прозорість знову керується наведенням.
+  css += `@keyframes hp-frost-in { from { opacity: 0; scale: 1.12; } }
+@keyframes hp-frost-glint { 0% { opacity: 0.45; scale: 1; } 35% { opacity: 1; scale: 1.03; } 100% { opacity: 0.2; scale: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  ${FROST_TAG} { animation: hp-frost-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+`;
+  for (let d = 1; d < 6; d++) css += `  ${FROST_TAG}[data-d="${d}"] { animation-delay: ${d * 0.06}s; }\n`;
+  // Безперервно на постерах не мерехтить навіть «Живий іній»: сотні карток — сотні шарів, що оновлюються щокадру
+  // (замір: прокрутка в ~5 разів дорожча). Живуть паморозь по краях і скло — їх кілька.
+  // Мерехтіння при наведенні — лише там, де наведення є (сотні карток з вічною анімацією тримали б сотні шарів).
+  css += `}
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   [data-slot="aspect-ratio"]:hover ${FROST_TAG}::after { animation: hp-frost-glint 1.4s ease-out both; }
 }
 `;
-    for (let d = 1; d < 6; d++) css += `${FROST_TAG}[data-d="${d}"]::after { animation-delay: ${d * 0.07}s; }\n`;
-  }
   return css;
 }
 
@@ -207,41 +232,47 @@ export function sparkleTile(): string {
 }
 
 /**
- * Паморозь по кутах вікна. Сам елемент нерухомий (малюється раз); мерехтять лише іскри — у двох смугах ::before
- * (верх) і ::after (низ) на висоту кута, а не на весь екран: шар відеокарти під анімацію в рази менший.
+ * Паморозь по кутах вікна. Сам елемент нерухомий (малюється раз); мерехтять лише іскри верхніх кутів — ::before і
+ * ::after розміром із кут, а не на весь екран: шари відеокарти під анімацію в рази менші.
  */
-export function rimeCss(anim: boolean): string {
+export function rimeCss(anim: boolean, live = false): string {
   const S = 340;
   const corner = (shape: Shape, seed: number, ice: number) =>
     url(frostSvg({ w: S, h: S, shape, seed, cloud: 0.45, ice, freq: 1.9 }));
   const spark = (shape: Shape, seed: number) => url(sparkleSvg(S, S, shape, seed, 6, 5));
+  const big = 'var(--hp-rime) var(--hp-rime)';
+  const small = 'var(--hp-rime-s) var(--hp-rime-s)';
+  // Нерухомий шар: іній чотирьох кутів + іскри нижніх кутів (верхні — окремо, щоб мерехтіли).
+  const layers: [string, string, string][] = [
+    [spark('bl', 17), '0 100%', small],
+    [spark('br', 9), '100% 100%', small],
+    [corner('tl', 41, 1.2), '0 0', big],
+    [corner('tr', 57, 0.8), '100% 0', big],
+    [corner('bl', 73, 0.9), '0 100%', small],
+    [corner('br', 89, 1.2), '100% 100%', small],
+  ];
   let css = `${RIME_TAG} {
   all: initial; position: fixed; inset: 0; z-index: 30; display: block; pointer-events: none; opacity: 0.7;
   --hp-rime: min(34vmin, 340px); --hp-rime-s: min(24vmin, 240px);
-  background:
-    ${corner('tl', 41, 1.2)} 0 0 / var(--hp-rime) var(--hp-rime) no-repeat,
-    ${corner('tr', 57, 0.8)} 100% 0 / var(--hp-rime) var(--hp-rime) no-repeat,
-    ${corner('bl', 73, 0.9)} 0 100% / var(--hp-rime-s) var(--hp-rime-s) no-repeat,
-    ${corner('br', 89, 1.2)} 100% 100% / var(--hp-rime-s) var(--hp-rime-s) no-repeat;
+  background: ${layers.map(([img, pos, size]) => `${img} ${pos} / ${size} no-repeat`).join(',\n    ')};
 }
-${RIME_TAG}::before, ${RIME_TAG}::after { content: ""; position: absolute; left: 0; right: 0; opacity: 0.5; }
-${RIME_TAG}::before {
-  top: 0; height: var(--hp-rime);
-  background: ${spark('tl', 5)} 0 0 / var(--hp-rime) 100% no-repeat, ${spark('tr', 13)} 100% 0 / var(--hp-rime) 100% no-repeat;
+${RIME_TAG}::before, ${RIME_TAG}::after {
+  content: ""; position: absolute; top: 0; width: var(--hp-rime); height: var(--hp-rime); opacity: 0.5;
 }
-${RIME_TAG}::after {
-  bottom: 0; height: var(--hp-rime-s);
-  background: ${spark('bl', 17)} 0 0 / var(--hp-rime-s) 100% no-repeat, ${spark('br', 9)} 100% 0 / var(--hp-rime-s) 100% no-repeat;
-}
+${RIME_TAG}::before { left: 0; background: ${spark('tl', 5)} 0 0 / 100% 100% no-repeat; }
+${RIME_TAG}::after { right: 0; background: ${spark('tr', 13)} 0 0 / 100% 100% no-repeat; }
 @media print { ${RIME_TAG} { display: none; } }
 `;
-  // Іскри мерехтять два цикли при появі й завмирають: вічна анімація на сторінці тримала б браузер у роботі
-  // щокадру (замір: +~1 с роботи на 6 с прокрутки без відеокарти) — а сторінку Hikka відкрито годинами.
+  // Паморозь проступає, іскри мерехтять два цикли й завмирають: вічна анімація на сторінці тримала б браузер у роботі
+  // щокадру, а сторінку Hikka відкрито годинами. «Живий іній» — безперервно, на бажання.
+  const n = live ? 'infinite' : '2';
   if (anim)
-    css += `@keyframes hp-rime-tw { 0%, 100% { opacity: 0.5; } 25% { opacity: 0.95; } 75% { opacity: 0.15; } }
+    css += `@keyframes hp-rime-in { from { opacity: 0; } }
+@keyframes hp-rime-tw { 0%, 100% { opacity: 0.5; } 25% { opacity: 0.95; } 75% { opacity: 0.15; } }
 @media (prefers-reduced-motion: no-preference) {
-  ${RIME_TAG}::before { animation: hp-rime-tw 3.2s ease-in-out 2; }
-  ${RIME_TAG}::after { animation: hp-rime-tw 4.1s ease-in-out 0.9s 2; }
+  ${RIME_TAG} { animation: hp-rime-in 1.8s ease-out backwards; }
+  ${RIME_TAG}::before { animation: hp-rime-tw 3.2s ease-in-out 1.2s ${n}; }
+  ${RIME_TAG}::after { animation: hp-rime-tw 4.1s ease-in-out 2.1s ${n}; }
 }
 `;
   return css;
