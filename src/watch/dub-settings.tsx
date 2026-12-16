@@ -94,9 +94,9 @@ function DubList({ dubs, onlyNew }: { dubs: DubMap; onlyNew?: boolean }) {
               rel="noreferrer noopener"
               title="Відкрити тайтл на Hikka"
             >
-              <span className="hp-set__name hp-dub__name">{t.name}</span>
+              <span className="hp-set__name hp-dub__name">{t.name || slug}</span>
               <span className="hp-xs hp-muted hp-dub__meta">
-                {t.tn} · {t.n} сер.
+                {t.n < 0 ? 'зі списку «Дивлюсь» · ще не перевірено' : `${t.tn} · ${t.n} сер.${t.auto ? ' · авто' : ''}`}
               </span>
             </a>
             {k > 0 && <span className="hp-dub__new">+{k}</span>}

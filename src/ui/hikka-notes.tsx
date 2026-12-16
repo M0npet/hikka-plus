@@ -6,8 +6,10 @@
  * `[data-slot=dropdown-menu-content]` (шапка «Сповіщення», роздільник, прокрутка), шторка —
  * `[data-slot=drawer-content]` (`drawer-header` з прихованим заголовком «Сповіщення», далі прокрутка).
  */
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { navigate } from '../cards/popup';
+import { updateDubs } from '../watch/dub-alerts';
+import { updateChaps } from '../features/chapter-alerts';
 
 /** Прокрутка списку сповіщень Hikka: у меню (комп'ютер) і в шторці (телефон). */
 export const NOTES_ANCHORS = [
@@ -42,11 +44,58 @@ function closeMenu() {
   el?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 }
 
-/** Група пунктів з підписом — як групи «Сьогодні» / «Вчора» у списку Hikka. */
-export function NoteGroup({ label, children }: { label: string; children: ReactNode }) {
+/** Усі наші новини побачено: серії в озвучках і розділи (пункти зникають, число на дзвіночку зменшується). */
+export const markDubsSeen = () =>
+  updateDubs((m) => {
+    for (const t of Object.values(m)) t.seen = Math.max(t.seen, t.n);
+    return m;
+  });
+export const markChapsSeen = () =>
+  updateChaps((m) => {
+    for (const t of Object.values(m)) t.seen = Math.max(t.seen, t.n);
+    return m;
+  });
+export const markAllNotesSeen = () => Promise.all([markDubsSeen(), markChapsSeen()]);
+
+const READ_ALL = 'Прочитати всі';
+// Меню/шторки, де вже слухаємо «Прочитати всі» Hikka (обидві наші групи в одному меню — один слухач).
+const hooked = new WeakSet<Element>();
+
+/**
+ * «Прочитати всі» самої Hikka позначає лише її сповіщення — слухаємо клік у її меню (не в документі) і позначаємо
+ * й наші. DOM Hikka не змінюємо. Кнопку Hikka показує лише за своїх непрочитаних — тоді в групі є своя «Прочитати».
+ */
+function useHikkaReadAll(ref: { current: HTMLElement | null }) {
+  useEffect(() => {
+    const root = ref.current?.getRootNode();
+    const host = root instanceof ShadowRoot ? root.host : null;
+    const menu = host?.closest('[data-slot="dropdown-menu-content"], [data-slot="drawer-content"]');
+    if (!menu || hooked.has(menu)) return;
+    hooked.add(menu);
+    const onClick = (e: Event) => {
+      const b = (e.target as Element | null)?.closest?.('button');
+      if (b?.textContent?.trim() === READ_ALL) void markAllNotesSeen();
+    };
+    menu.addEventListener('click', onClick, true);
+    return () => {
+      menu.removeEventListener('click', onClick, true);
+      hooked.delete(menu);
+    };
+  }, [ref]);
+}
+
+/** Група пунктів з підписом — як групи «Сьогодні» / «Вчора» у списку Hikka; «Прочитати» — позначити групу. */
+export function NoteGroup({ label, children, onRead }: { label: string; children: ReactNode; onRead: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useHikkaReadAll(ref);
   return (
-    <div className="hp-dnotes" role="group" aria-label={label}>
-      <div className="hp-dnotes__label">{label} · Hikka Plus</div>
+    <div className="hp-dnotes" role="group" aria-label={label} ref={ref}>
+      <div className="hp-dnotes__head">
+        <span className="hp-dnotes__label">{label} · Hikka Plus</span>
+        <button type="button" className="hp-dnotes__read" onClick={onRead}>
+          Прочитати
+        </button>
+      </div>
       {children}
     </div>
   );

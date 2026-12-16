@@ -20,6 +20,8 @@ import {
   dubsItem,
   getDubPrefs,
   mikaiTeam,
+  bestMikaiTeam,
+  type MikaiPlayerLite,
   type AnimeonLite,
   type DubTrack,
   pruneDubs,
@@ -128,6 +130,16 @@ async function run(force: boolean): Promise<DubCheckResult> {
   return { ok: !error, found, error };
 }
 
+/** Назва (укр., інакше англ./яп.) і постер тайтлу з Hikka — для записів зі списку «Дивлюсь». */
+async function hikkaArt(slug: string): Promise<{ name?: string; img?: string } | null> {
+  const r = await fetchJson(`https://api.hikka.io/anime/${encodeURIComponent(slug)}`);
+  const a =
+    r.status === 200 ? (r.body as { title_ua?: string; title_en?: string; title_ja?: string; image?: string }) : null;
+  if (!a) return null;
+  const img = a.image && /^https:\/\//.test(a.image) ? a.image : undefined;
+  return { name: a.title_ua || a.title_en || a.title_ja || undefined, img };
+}
+
 /**
  * Один тайтл: Mikai (+ AnimeON, якщо команда там) → одразу запис і сповіщення. Повертає, скільки тайтлів з новими
  * серіями (0 / 1), або 'limit' (429 — зупинитись) / 'down' (сайт не відповів).
@@ -135,10 +147,13 @@ async function run(force: boolean): Promise<DubCheckResult> {
 async function checkOne(slug: string, t: DubTrack): Promise<number | 'limit' | 'down'> {
   const mk = await fetchJson(`https://api.mikai.me/public/v1/anime/hikka:${encodeURIComponent(slug)}/player`);
   if (mk.status === 429) return 'limit';
-  const fromMikai =
-    mk.status === 200
-      ? mikaiTeam((mk.body as { result?: Parameters<typeof mikaiTeam>[0] })?.result, t.team)
-      : { max: 0, logo: undefined };
+  const res = mk.status === 200 ? (mk.body as { result?: MikaiPlayerLite })?.result : undefined;
+  // Зі списку «Дивлюсь» без обраної команди — озвучка з найбільшим числом серій (може змінитися, доки команду не обрали).
+  const best = t.auto ? bestMikaiTeam(res) : null;
+  const team = best?.team ?? t.team;
+  const fromMikai = res ? mikaiTeam(res, team) : { max: 0, logo: undefined };
+  // Назва й постер для пункту в «Сповіщеннях» — тайтл з «Дивлюсь» ще не відкривали з розширенням.
+  const art = t.auto && !t.name ? await hikkaArt(slug) : null;
   let max = fromMikai.max;
   if (t.ao) {
     const ao = await fetchJson(`https://animeon.club/api/player/${t.ao}/translations`);
@@ -151,7 +166,22 @@ async function checkOne(slug: string, t: DubTrack): Promise<number | 'limit' | '
     const cur = m[slug];
     if (!cur) return m;
     cur.ck = now;
+    if (art?.name) cur.name = art.name;
+    if (art?.img) cur.img = art.img;
+    if (cur.auto && best && best.team !== cur.team) {
+      cur.team = best.team;
+      cur.tn = best.tn;
+      delete cur.logo;
+    }
     if (fromMikai.logo && fromMikai.logo !== cur.logo) cur.logo = fromMikai.logo;
+    // Перша перевірка запису з «Дивлюсь» — лише відлік: усе, що вже вийшло, не нове.
+    if (cur.n < 0) {
+      if (max > 0 && cur.name) {
+        cur.n = max;
+        cur.seen = max;
+      }
+      return m;
+    }
     // max ≤ n — користувач щойно відкрив тайтл і вже побачив; або сайт ще не віддав.
     if (max > cur.n) {
       hit.f = { slug, name: cur.name, tn: cur.tn, n: max, added: max - cur.n };

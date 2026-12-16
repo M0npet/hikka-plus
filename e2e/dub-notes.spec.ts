@@ -28,7 +28,7 @@ const page = (kind: 'menu' | 'drawer' | 'other') => `<!doctype html><html><head>
     const p = document.getElementById('portal');
     p.innerHTML = ${JSON.stringify(
       kind === 'menu'
-        ? `<div data-slot="dropdown-menu-content" role="menu"><div><span>Сповіщення</span></div>
+        ? `<div data-slot="dropdown-menu-content" role="menu"><div><span>Сповіщення</span><button>Прочитати всі</button></div>
              <div data-slot="dropdown-menu-separator"></div>
              <div class="overflow-y-auto"><div>Вчора</div><div>Вийшов 10 епізод аніме</div></div></div>`
         : kind === 'drawer'
@@ -173,5 +173,36 @@ test('шторка на телефоні — ті самі пункти; вим�
     await chrome.storage.local.set({ 'hp:dubPrefs': { ...cur, hikka: true } });
   });
   await expect(host(p).locator('.hp-dnotes__item')).toHaveCount(2);
+  await p.close();
+});
+
+test('«Прочитати всі» Hikka позначає й наші пункти; своя «Прочитати» — групу', async () => {
+  const seenAll = () =>
+    sw.evaluate(async () => {
+      const m = (await chrome.storage.local.get('hp:dubs'))['hp:dubs'];
+      return Object.values(m as Record<string, { n: number; seen: number }>).every((t) => t.seen >= t.n);
+    });
+  const reset = () =>
+    sw.evaluate(async () => {
+      const m = (await chrome.storage.local.get('hp:dubs'))['hp:dubs'];
+      m['new-show'].seen = 3;
+      await chrome.storage.local.set({ 'hp:dubs': m });
+    });
+  await reset();
+  const p = await context.newPage();
+  await p.goto('https://hikka.io/notes-menu');
+  await p.click('#bell');
+  await expect(host(p).locator('.hp-dnotes__item')).not.toHaveCount(0);
+  await p.getByRole('button', { name: 'Прочитати всі' }).click();
+  await expect.poll(seenAll).toBe(true);
+  await expect(host(p)).toHaveCount(0);
+
+  // Кнопки Hikka немає (у неї самої все прочитано) — своя «Прочитати» в групі.
+  await reset();
+  await p.goto('https://hikka.io/notes-drawer');
+  await p.click('#bell');
+  await host(p).locator('.hp-dnotes__read').click();
+  await expect.poll(seenAll).toBe(true);
+  await expect(host(p)).toHaveCount(0);
   await p.close();
 });

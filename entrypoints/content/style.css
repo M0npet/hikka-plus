@@ -3462,14 +3462,46 @@ a.hp-voc__tl:focus-visible,
   display: flex;
   flex-direction: column;
 }
-.hp-dnotes__label {
-  padding: 6px 12px;
+.hp-dnotes__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
   border-bottom: 1px solid var(--hp-border);
   background: var(--hp-surface-inset);
+}
+.hp-dnotes__label {
+  min-width: 0;
+  overflow: hidden;
   color: var(--hp-muted-fg);
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* «Прочитати» — як маленька кнопка outline Hikka (size badge). */
+.hp-dnotes__read {
+  flex: none;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--hp-border);
+  border-radius: var(--hp-r-sm);
+  background: transparent;
+  color: var(--hp-fg);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .hp-dnotes__read:hover {
+    background: var(--hp-accent);
+  }
+}
+.hp-dnotes__read:focus-visible {
+  outline: 2px solid var(--hp-ring);
 }
 .hp-dnotes__item {
   position: relative;
@@ -3486,7 +3518,7 @@ a.hp-voc__tl:focus-visible,
   text-decoration: none;
   transition: background-color 0.15s;
 }
-.hp-dnotes__label + .hp-dnotes__item {
+.hp-dnotes__head + .hp-dnotes__item {
   border-top: 0;
 }
 .hp-dnotes__item:last-child {

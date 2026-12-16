@@ -38,6 +38,7 @@ import { createBookWatcher, forgetTried } from './prefetch';
 import { getSchedule, type Schedule } from './schedule';
 import { createPopup, POP_TAG } from './popup';
 import { createTracker, TRACKER_TAG } from './tracker';
+import { autoTrackDubs } from '../watch/dub-alerts';
 
 const TAG = 'hikka-plus-badges';
 /** Сторінка тайтлу → ключ обкладинки (`<anime|manga|novel>:<slug>`) для великого постера (`#content-cover`). */
@@ -404,6 +405,8 @@ export function initCards(ctx: ContentScriptContext) {
     window.setTimeout(render, 250);
   };
 
+  // Уже передані в autoTrackDubs на цій сторінці — не писати сховище на кожен знімок.
+  const autoSeen = new Set<string>();
   const onCards = (e: Event) => {
     const raw = (e as CustomEvent<unknown>).detail;
     if (typeof raw !== 'string') return;
@@ -422,6 +425,12 @@ export function initCards(ctx: ContentScriptContext) {
       }
     } catch {
       return;
+    }
+    // Свої тайтли «Дивлюсь» — під нагляд нових серій в озвучках, навіть не відкриті з розширенням (dub-alerts.ts).
+    const watching = [...info].filter(([k, v]) => v.ws === 'watching' && !k.includes(':')).map(([k]) => k);
+    if (watching.some((k) => !autoSeen.has(k))) {
+      for (const k of watching) autoSeen.add(k);
+      void autoTrackDubs(watching);
     }
     schedule_();
   };

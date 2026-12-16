@@ -1,7 +1,9 @@
 /*
  * Нові серії в озвучках (не нові серії взагалі — це є на Hikka, а нові серії в обраній озвучці).
  *
- * Що стежимо: тайтли, які користувач дивився в нашому плеєрі (є переглянута серія й обрана команда Mikai), — до MAX_TRACK.
+ * Що стежимо: тайтли, які користувач дивився в нашому плеєрі (є переглянута серія й обрана команда Mikai), і всі тайтли
+ * його списку «Дивлюсь» (`autoTrackDubs`, зі знімка кешу Hikka): там команду не обирали — фон бере озвучку з найбільшим
+ * числом серій (`auto`), перша перевірка — лише відлік (`n` = −1 → без сповіщення). Разом — до MAX_TRACK.
  * Content script при відкритті тайтлу записує `local:hp:dubs[slug]` = {назва, команда, скільки серій у команди на Mikai};
  * `seen` = те саме число (користувач бачив, що вийшло). Фон раз на `dubEvery` хв (налаштування) питає публічний API Mikai
  * (GET api.mikai.me/public/v1/anime/hikka:<slug>/player — той самий запит, що й плеєр, Mikai дозволили) і, якщо в команди
@@ -35,6 +37,8 @@ export type DubTrack = {
   ao?: number;
   /** Коли фон востаннє перевірив тайтл — першими перевіряємо найдавніші (перевірку могли перервати). */
   ck?: number;
+  /** Зі списку «Дивлюсь»: команду обрав фон (найбільше серій), доки користувач не вибере свою в плеєрі. */
+  auto?: 1;
 };
 
 export type DubMap = Record<string, DubTrack>;
@@ -52,10 +56,10 @@ export type DubPrefs = {
   hikka?: boolean;
 };
 
-/** Навіть 15 хв × MAX_TRACK — ≈ 3 запити на хвилину, ліміт Mikai — 300/хв. */
+/** Навіть 15 хв × MAX_TRACK — ≈ 6 запитів на хвилину, ліміт Mikai — 300/хв. */
 export const DEFAULT_EVERY = 30;
 export const DEFAULT_DUB_PREFS: DubPrefs = { on: true, badge: true, notify: false, every: DEFAULT_EVERY };
-export const MAX_TRACK = 40;
+export const MAX_TRACK = 80;
 
 /** Частота з налаштувань; зіпсоване чи старе значення — типова. */
 export const dubEvery = (p: Pick<DubPrefs, 'every'>): number => pickEvery(p.every, DEFAULT_EVERY);
@@ -184,6 +188,46 @@ export async function noteDubSeen(
     if (cur?.ck) m[slug].ck = cur.ck;
     return pruneDubs(m, now);
   });
+}
+
+/**
+ * Тайтли зі статусом «Дивлюсь» у списку Hikka (знімок кешу Hikka, src/cards/cards.ts) — під нагляд, навіть якщо їх
+ * не відкривали з розширенням: команда — та, де найбільше серій (`auto`), назву й постер дописує фон. Наявні записи
+ * (команду обрано в плеєрі) не чіпаємо, лише освіжаємо `at` раз на добу — інакше їх прибрала б чистка через 60 днів.
+ */
+export async function autoTrackDubs(slugs: string[]) {
+  if (!slugs.length || !(await getDubPrefs()).on) return;
+  const now = Date.now();
+  await updateDubs((m) => {
+    for (const slug of slugs) {
+      const cur = m[slug];
+      if (cur) {
+        if (now - cur.at > DAY_MS) cur.at = now;
+        continue;
+      }
+      if (Object.keys(m).length >= MAX_TRACK) break;
+      m[slug] = { name: '', team: '', tn: '', n: -1, seen: 0, at: now, nu: now, auto: 1 };
+    }
+    return m;
+  });
+}
+
+/** Озвучка з найбільшим числом серій у відповіді плеєра Mikai (для `auto`); субтитри — лише якщо озвучки немає. */
+export function bestMikaiTeam(
+  r: MikaiPlayerLite | undefined,
+): { team: string; tn: string; max: number; logo?: string } | null {
+  let best: { team: string; tn: string; max: number; logo?: string; sub: boolean } | null = null;
+  for (const rel of r?.releases ?? []) {
+    const names = (rel.teams ?? []).map((t) => t?.name?.trim()).filter(Boolean) as string[];
+    if (!names.length) continue;
+    const sub = rel.kind === 'sub';
+    const team = teamKey(names.join(' & '), sub);
+    const { max, logo } = mikaiTeam(r, team);
+    if (!max) continue;
+    if (!best || (best.sub && !sub) || (best.sub === sub && max > best.max))
+      best = { team, tn: names.join(' & '), max, logo, sub };
+  }
+  return best && { team: best.team, tn: best.tn, max: best.max, logo: best.logo };
 }
 
 export const forgetDub = (slug: string) =>

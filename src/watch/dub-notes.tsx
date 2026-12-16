@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { IconMic } from '../ui/icons';
-import { NoteGroup, NoteItem, notesOpen } from '../ui/hikka-notes';
+import { markDubsSeen, NoteGroup, NoteItem, notesOpen } from '../ui/hikka-notes';
 import { getJson } from '../core/net';
 import { fetchHikkaAnime } from './hikka-anime';
 import {
@@ -96,7 +96,7 @@ export function DubNotes() {
   }, [missing]);
   if (!rows.length) return null;
   return (
-    <NoteGroup label="Нові серії в озвучках">
+    <NoteGroup label="Нові серії в озвучках" onRead={() => void markDubsSeen()}>
       {rows.map(([slug, t]) => (
         <NoteItem
           key={slug}

@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { fetchHikkaTitle } from '../core/hikka';
 import type { ReadKind } from '../core/page';
 import { IconBook } from '../ui/icons';
-import { NOTES_ANCHORS, NoteGroup, NoteItem, notesOpen } from '../ui/hikka-notes';
+import { markChapsSeen, NOTES_ANCHORS, NoteGroup, NoteItem, notesOpen } from '../ui/hikka-notes';
 import {
   chapNew,
   chapPrefsItem,
@@ -86,7 +86,7 @@ export function ChapNotes() {
   }, [missing]);
   if (!rows.length) return null;
   return (
-    <NoteGroup label="Нові розділи">
+    <NoteGroup label="Нові розділи" onRead={() => void markChapsSeen()}>
       {rows.map(([key, t]) => {
         const [kind, slug] = splitKey(key);
         return (
