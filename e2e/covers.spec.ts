@@ -50,7 +50,7 @@ test('«UA» на постері тайтлу: меню з пунктами, «�
   await page.waitForTimeout(500);
   await ua.click();
   await page.waitForTimeout(300);
-  const items = page.locator('hikka-plus-cover').locator('.menu button');
+  const items = page.locator('hikka-plus-cover').locator('.menu button.pick');
   await expect(items).toHaveText(['Оригінал Hikka', 'Mikai (uaposters)']);
   for (const b of await items.all()) expect((await b.boundingBox())!.height).toBeGreaterThan(20);
   await page.locator('#content-left-side').screenshot({ path: '.output/e2e/ua-menu.png' });

@@ -79,7 +79,7 @@ test('картки манґи: плашка й постер без заходу 
     );
   await send();
   const badges = page.locator('hikka-plus-badges');
-  await expect(badges).toContainText('4', { timeout: 20_000 });
+  await expect(badges).toHaveAttribute('data-n', '4', { timeout: 20_000 });
   await expect(page.locator('hikka-plus-cover img')).toHaveAttribute('src', /storage\.zenko\.online\/cov.*width=480/, {
     timeout: 10_000,
   });

@@ -31,6 +31,19 @@ function UaCoversField() {
   );
 }
 
+/** Кнопка з меню при наведенні на постер картки (src/cards/poster-ui.ts). */
+function PosterButtonField() {
+  const [c, setC] = useCardsPrefs();
+  return (
+    <SwitchRow
+      label="Кнопка на постерах"
+      hint="З'являється при наведенні на постер: що нового (точне число серій і розділів) і вибір постера. На сторінці тайтлу — завжди"
+      checked={c.btn}
+      onChange={(btn) => setC({ btn })}
+    />
+  );
+}
+
 export default function HikkaSection({ mode }: { mode: SettingsMode }) {
   const token = useItem(tokenItem, null);
   const error = useItem(authErrorItem, null);
@@ -117,6 +130,7 @@ export default function HikkaSection({ mode }: { mode: SettingsMode }) {
 
       <Header title="Сайт Hikka" />
       <UaCoversField />
+      <PosterButtonField />
     </>
   );
 }

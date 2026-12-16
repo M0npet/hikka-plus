@@ -9,8 +9,9 @@
  *
  * DOM Hikka не змінюємо: у картку додаємо лише свій елемент <hikka-plus-badges> зі своїм Shadow DOM
  * (без Preact — на сторінці бувають сотні карток), pointer-events: none — клік іде в картку.
- * Постер: div[data-slot="aspect-ratio"] > a[href^="/anime/"] — плашки внизу зліва (справа вгорі — значок статусу Hikka).
- * Таблиця «Мої списки»: постер там крихітний — плашки в рядок після назви.
+ * Постер: div[data-slot="aspect-ratio"] > a[href^="/anime/"] — внизу зліва лише мітка «Нові» (справа вгорі — значок
+ * статусу Hikka); точне число — у меню кнопки, що з'являється при наведенні (src/cards/poster-ui.ts).
+ * Таблиця «Мої списки»: постер там крихітний — плашки з числом у рядок після назви.
  *
  * Манґа й ранобе (0.6.1): «▶ N нових розділів» = останній розділ на прив'язаному джерелі (src/cards/released.ts)
  * − прочитано в Hikka, лише статус «Читаю». Прочитане — з того самого кешу Hikka (поле `read`, список читання, `readGet`).
@@ -21,18 +22,17 @@
 import type { ContentScriptContext } from '#imports';
 import { CARDS_EVENT, CARDS_REQ, type CardRow } from '../core/bridge';
 import { onBodyMutations } from '../core/dom-watch';
-import { RATE_LIMIT_TEXT } from '../core/net';
+import { coverSourceName, coversItem, dropBadCovers, wantAnimeCovers, type CoverKind, type CoverMap } from './covers';
 import {
-  coverChoices,
-  coverSourceName,
-  coversItem,
-  dropBadCovers,
-  setCoverSource,
-  wantAnimeCovers,
-  type CoverKind,
-  type CoverMap,
-} from './covers';
-import { cardsItem, DEFAULT_CARDS, type CardsPrefs } from './prefs';
+  BADGES_CSS,
+  COVER_CSS,
+  COVER_TAG,
+  imageIcon,
+  installHoverStyle,
+  moreIcon,
+  togglePosterMenu,
+} from './poster-ui';
+import { cardsItem, DEFAULT_CARDS, setCardsPrefs, type CardsPrefs } from './prefs';
 import { refreshReleased, releasedItem, type ReleasedMap } from './released';
 import { createBookWatcher, forgetTried } from './prefetch';
 import { getSchedule, type Schedule } from './schedule';
@@ -40,72 +40,6 @@ import { createPopup, POP_TAG } from './popup';
 import { createTracker, TRACKER_TAG } from './tracker';
 
 const TAG = 'hikka-plus-badges';
-const COVER_TAG = 'hikka-plus-cover';
-// Кнопка «UA» на самому постері — видно, що постер замінено, і можна перемкнути: справа внизу (справа вгорі — статус Hikka, зліва внизу — наші плашки), іконка + «UA»; український
-// постер ↔ оригінал Hikka для тайтлу (Cover.o). Показано український — колір як у плашки «нових» (--primary Hikka),
-// оригінал — темне скло. На мініатюрах (< MIN_POSTER) кнопки немає — container query, без замірів.
-const COVER_CSS = `
-:host { all: initial; position: absolute; inset: 0; display: block; pointer-events: none; container-type: inline-size; }
-img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.2s ease-in-out; }
-img.on { opacity: 1; }
-.ua {
-  all: unset; pointer-events: auto; cursor: pointer; box-sizing: border-box;
-  position: absolute; right: 8px; bottom: 8px; z-index: 3;
-  display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 7px 0 6px;
-  border-radius: 7px; border: 1px solid var(--primary-border, transparent);
-  font: 600 12px/1 var(--font-sans, ui-sans-serif, system-ui, sans-serif); letter-spacing: 0.03em;
-  background: var(--primary, oklch(30% 0.05 343)); color: var(--primary-foreground, oklch(72% 0.18 343));
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
-  opacity: 0; transition: opacity 0.2s ease-in-out, filter 0.15s, transform 0.15s;
-}
-.ua svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-img.on ~ .ua, .ua.off { opacity: 1; }
-.ua:hover { filter: brightness(1.2); }
-.ua:active { transform: scale(0.95); }
-.ua:focus-visible { outline: 2px solid var(--ring, #fff); outline-offset: 2px; }
-.ua.off { background: rgb(0 0 0 / 0.6); color: rgb(255 255 255 / 0.9); border-color: rgb(255 255 255 / 0.18); }
-/* Лише кнопка: меню на сторінці тайтлу теж має клас big — без .ua воно сплющувалось до 30 px і пункти зникали. */
-.ua.big { height: 30px; padding: 0 10px 0 8px; font-size: 13px; right: 10px; bottom: 10px; }
-.ua.big svg { width: 16px; height: 16px; }
-.menu {
-  pointer-events: auto; position: absolute; right: 8px; bottom: 38px; z-index: 4; box-sizing: border-box;
-  min-width: 150px; max-width: calc(100% - 16px); max-height: calc(100% - 50px); overflow: auto;
-  padding: 4px; border-radius: 9px; border: 1px solid var(--border, rgb(255 255 255 / 0.12));
-  background: var(--popover, rgb(15 15 18 / 0.96)); color: var(--popover-foreground, #fff);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
-  font: 500 13px/18px var(--font-sans, ui-sans-serif, system-ui, sans-serif);
-}
-.big ~ .menu, .menu.big { right: 10px; bottom: 46px; }
-.menu .h { padding: 4px 8px 6px; font-size: 11px; font-weight: 600; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.04em; }
-.menu button {
-  all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%;
-  padding: 6px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.menu button:hover, .menu button:focus-visible { background: var(--accent, rgb(255 255 255 / 0.08)); }
-.menu button[aria-checked="true"] { color: var(--primary-foreground, oklch(72% 0.18 343)); }
-.menu button::before { content: ""; flex: none; width: 12px; text-align: center; }
-.menu button[aria-checked="true"]::before { content: "✓"; }
-.menu .note { padding: 4px 8px; font-size: 12px; opacity: 0.7; white-space: normal; }
-@container (max-width: 89px) { .ua, .menu { display: none; } }
-`;
-/** Іконка «картинка» (як IconImage у src/ui/icons.tsx) — без Preact і без innerHTML. */
-const IMAGE_PATHS = [
-  'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
-  'M9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
-  'm21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21',
-];
-const imageIcon = () => {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  for (const d of IMAGE_PATHS) {
-    const path = document.createElementNS(NS, 'path');
-    path.setAttribute('d', d);
-    svg.append(path);
-  }
-  return svg;
-};
 /** Сторінка тайтлу → ключ обкладинки (`<anime|manga|novel>:<slug>`) для великого постера (`#content-cover`). */
 const pageCoverKey = () => {
   const m = /^\/(anime|manga|novel)\/([^/?#]+)\/?$/.exec(location.pathname);
@@ -129,24 +63,6 @@ const fromHikka = (img: HTMLImageElement) => {
 };
 /** Мініатюри (віджет «Історія» у профілі, ~44 px) — той самий aspect-ratio, що й картки; плашки туди не лізуть. */
 const MIN_POSTER = 90;
-
-const CSS = `
-:host { all: initial; pointer-events: none; font-family: inherit; }
-:host([data-kind="poster"]) {
-  /* справа місце під кнопку «UA» постера (≈ 50 px) — довга плашка на неї не залазить */
-  position: absolute; left: 8px; right: 58px; bottom: 8px; z-index: 2;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
-}
-:host([data-kind="inline"]) { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 8px; vertical-align: middle; }
-.b {
-  box-sizing: border-box; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  padding: 3px 8px; border-radius: 7px; border: 1px solid transparent;
-  font: 600 13px/18px var(--font-sans, ui-sans-serif, system-ui, sans-serif);
-  background: rgb(0 0 0 / 0.72); color: #fff; backdrop-filter: blur(4px);
-}
-.new { background: var(--primary, oklch(30% 0.05 343)); color: var(--primary-foreground, oklch(72% 0.18 343)); border-color: var(--primary-border, transparent); }
-:host([data-kind="inline"]) .next { background: var(--secondary, #222); color: var(--secondary-foreground, #ddd); backdrop-filter: none; }
-`;
 
 type Info = { released: number; total: number; status: string; watched: number; ws: string };
 
@@ -175,24 +91,39 @@ export function inText(sec: number): string {
   return `через ${Math.max(1, Math.round(sec / 60))} хв`;
 }
 
+/** «1 нова серія», «2 нові серії», «5 нових серій» — для меню постера. */
+function newEpisodesText(n: number): string {
+  const d = n % 10;
+  const dd = n % 100;
+  if (d === 1 && dd !== 11) return `${n} нова серія`;
+  if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return `${n} нові серії`;
+  return `${n} нових серій`;
+}
+
+/** Плашка: `n` і `full` — лише в «нових» (мітка на постері, точний текст — у меню). */
+type Badge = { cls: string; text: string; n?: number; full?: string };
+
 function badgesFor(
   info: Info | undefined,
   next: [number, number] | undefined,
   prefs: CardsPrefs,
   now = Date.now() / 1000,
-): { cls: string; text: string }[] {
-  const out: { cls: string; text: string }[] = [];
-  if (info && info.ws === 'watching' && info.watched >= 0 && info.released > info.watched)
-    out.push({ cls: 'new', text: `▶ ${newText(info.released - info.watched)}` });
+): Badge[] {
+  const out: Badge[] = [];
+  if (info && info.ws === 'watching' && info.watched >= 0 && info.released > info.watched) {
+    const n = info.released - info.watched;
+    out.push({ cls: 'new', text: `▶ ${newText(n)}`, n, full: newEpisodesText(n) });
+  }
   if (prefs.next && next && next[1] > now && info?.ws !== 'dropped' && info?.ws !== 'completed')
     out.push({ cls: 'next', text: `${next[0]} серія ${inText(next[1] - now)}` });
   return out;
 }
 
 /** Плашка манґи/ранобе: Hikka знає прочитане й статус, розширення — скільки вийшло на джерелі. */
-function bookBadgesFor(info: Info | undefined, released: number | undefined): { cls: string; text: string }[] {
+function bookBadgesFor(info: Info | undefined, released: number | undefined): Badge[] {
   if (!info || info.ws !== 'reading' || info.watched < 0 || !released || released <= info.watched) return [];
-  return [{ cls: 'new', text: `▶ ${newChaptersText(released - info.watched)}` }];
+  const n = released - info.watched;
+  return [{ cls: 'new', text: `▶ ${newChaptersText(n)}`, n, full: newChaptersText(n) }];
 }
 
 /** Ключ картки: аніме — slug (як у знімку мосту), манґа/ранобе — `<manga|novel>:<slug>`. */
@@ -201,87 +132,6 @@ const keyOf = (a: HTMLAnchorElement): { key: string; book: boolean } | null => {
   if (!m) return null;
   return m[1] === 'anime' ? { key: m[2]!, book: false } : { key: `${m[1]}:${m[2]}`, book: true };
 };
-
-/**
- * Меню кнопки «UA» (вибір джерела постера): оригінал Hikka або постер з будь-якого джерела,
- * до якого тайтл прив'язаний (вибір — Cover.p / Cover.o, src/cards/covers.ts). Живе в Shadow DOM постера;
- * закривається вибором, кліком повз, Esc. Вибір перемальовує всі картки тайтлу (coversItem.watch).
- */
-let closeOpenMenu: (() => void) | null = null;
-function toggleCoverMenu(
-  root: ShadowRoot,
-  btn: HTMLButtonElement,
-  kind: CoverKind,
-  slug: string,
-  current: string,
-  big: boolean,
-) {
-  const had = root.querySelector('.menu');
-  closeOpenMenu?.();
-  if (had) return;
-  const menu = document.createElement('div');
-  menu.className = big ? 'menu big' : 'menu';
-  menu.setAttribute('role', 'menu');
-  const head = document.createElement('div');
-  head.className = 'h';
-  head.textContent = 'Постер';
-  menu.append(head);
-  const swallow = (e: Event) => e.stopPropagation();
-  menu.addEventListener('pointerdown', swallow);
-  menu.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-  });
-  const close = () => {
-    menu.remove();
-    btn.setAttribute('aria-expanded', 'false');
-    document.removeEventListener('pointerdown', outside, true);
-    document.removeEventListener('keydown', onKey, true);
-    if (closeOpenMenu === close) closeOpenMenu = null;
-  };
-  const outside = (e: Event) => {
-    const path = e.composedPath();
-    if (!path.includes(menu) && !path.includes(btn)) close();
-  };
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape') return;
-    e.stopPropagation();
-    close();
-    btn.focus();
-  };
-  const item = (id: string, name: string) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.setAttribute('role', 'menuitemradio');
-    b.setAttribute('aria-checked', String(id === current));
-    b.textContent = name;
-    b.addEventListener('click', () => {
-      if (id === current) return close();
-      menu.querySelectorAll('button').forEach((x) => (x.disabled = true));
-      void setCoverSource(kind, slug, id).then((ok) => {
-        if (ok === true) return close();
-        menu.querySelectorAll('button').forEach((x) => (x.disabled = false));
-        b.disabled = ok === false; // 429 — можна натиснути ще раз за хвилину
-        let note = menu.querySelector('.note');
-        if (!note) menu.append((note = Object.assign(document.createElement('div'), { className: 'note' })));
-        note.textContent =
-          ok === 'limit' ? `«${name}»: ${RATE_LIMIT_TEXT.toLowerCase()}.` : `На «${name}» немає обкладинки.`;
-      });
-    });
-    return b;
-  };
-  menu.append(item('orig', 'Оригінал Hikka'));
-  root.append(menu);
-  btn.setAttribute('aria-expanded', 'true');
-  document.addEventListener('pointerdown', outside, true);
-  document.addEventListener('keydown', onKey, true);
-  closeOpenMenu = close;
-  void coverChoices(kind, slug).then((list) => {
-    if (!menu.isConnected) return;
-    for (const x of list) menu.append(item(x.id, x.name));
-    (menu.querySelector('button[aria-checked="true"]') as HTMLButtonElement | null)?.focus({ preventScroll: true });
-  });
-}
 
 export function initCards(ctx: ContentScriptContext) {
   let prefs: CardsPrefs = DEFAULT_CARDS;
@@ -299,10 +149,15 @@ export function initCards(ctx: ContentScriptContext) {
   // Картки манґи/ранобе без плашки чи постера — автопідбір з картки, щойно вона біля екрана (src/cards/prefetch.ts).
   const books = createBookWatcher();
   ctx.onInvalidated(books.dispose);
+  ctx.onInvalidated(installHoverStyle());
 
-  const renderCovers = () => {
+  /**
+   * Постер картки: український постер (prefs.ua) і кнопка з меню при наведенні (prefs.btn) — в одному хості.
+   * `news` — постер (div[data-slot=aspect-ratio]) → точний текст нового для меню (на постері лише мітка «Нові»).
+   */
+  const renderCovers = (news: Map<Element, string>) => {
     const seen = new Set<Element>();
-    if (prefs.ua) {
+    if (prefs.ua || news.size || !prefs.btn) {
       const pageKey = pageCoverKey();
       const anime: string[] = [];
       for (const box of document.querySelectorAll<HTMLElement>('[data-slot="aspect-ratio"]')) {
@@ -319,12 +174,22 @@ export function initCards(ctx: ContentScriptContext) {
           big = true;
         }
         if (!key) continue;
-        if (key.startsWith('anime:')) anime.push(key.slice(6));
-        const c = covers[key];
-        // Постера ще немає — передзавантажити (сторінку самого тайтлу веде title-state).
-        if (!c && a && !big && !key.startsWith('anime:')) books.watch(a, { key, count: false, cover: true });
-        const src = c && (big ? (c.b ?? c.u) : c.u);
-        if (!c || !src || badCovers.has(src)) continue;
+        const c = prefs.ua ? covers[key] : undefined;
+        if (prefs.ua) {
+          if (key.startsWith('anime:')) anime.push(key.slice(6));
+          // Постера ще немає — передзавантажити (сторінку самого тайтлу веде title-state).
+          if (!c && a && !big && !key.startsWith('anime:')) books.watch(a, { key, count: false, cover: true });
+        }
+        let src = c && (big ? (c.b ?? c.u) : c.u);
+        if (src && badCovers.has(src)) src = undefined;
+        const usable = !!(c && src);
+        // Обрано оригінал (c.o) — картинку не малюємо (видно постер Hikka), лишаємо кнопку, щоб повернути український.
+        const orig = usable && !!c!.o;
+        const newsText = big ? undefined : news.get(box);
+        // На великому постері кнопка є завжди, коли є що показати або кнопку на картках вимкнули — звідси її повертають.
+        const showBtn = big ? usable || !prefs.btn : prefs.btn && (usable || !!newsText);
+        const showImg = usable && !orig;
+        if (!showImg && !showBtn) continue;
         const img = box.querySelector('img');
         if (!img || !fromHikka(img)) continue;
         // Одразу після самої картинки, у тому ж батьку: значки Hikka (статус «Дивлюсь», градієнт, оцінка) — далі в
@@ -338,60 +203,75 @@ export function initCards(ctx: ContentScriptContext) {
           img.after(host);
         }
         seen.add(host);
-        // Обрано оригінал (c.o) — картинку не малюємо (видно постер Hikka), лишаємо значок, щоб повернути український.
-        const orig = !!c.o;
-        const label = 'UA';
-        const state = `${orig ? 'o' : 'u'}|${src}|${label}`;
+        const state = `${showImg ? src : '-'}|${orig ? 'o' : usable ? 'u' : 'n'}|${showBtn ? 1 : 0}|${newsText ?? ''}|${prefs.btn ? 1 : 0}`;
         if (host.dataset.s === state) continue;
         host.dataset.s = state;
         const root = host.shadowRoot!;
         const style = document.createElement('style');
         style.textContent = COVER_CSS;
-        const from = coverSourceName(c.s);
-        const by = c.a ? `${c.a}, ${from}` : from;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `ua${orig ? ' off' : ''}${big ? ' big' : ''}`;
-        if (!big) btn.tabIndex = -1; // сотні карток — не засмічуємо Tab; з клавіатури — значок на великому постері тайтлу
-        btn.append(imageIcon(), label);
-        btn.title = orig ? 'Показано оригінал Hikka — обрати постер' : `Український постер (${by}) — обрати постер`;
-        btn.setAttribute('aria-label', btn.title);
-        btn.setAttribute('aria-haspopup', 'menu');
-        btn.setAttribute('aria-expanded', 'false');
-        const [kind, ...rest] = key.split(':');
-        const slug = rest.join(':');
-        const stop = (e: Event) => {
-          // Значок лежить поверх посилання картки — клік не має відкривати тайтл.
-          e.preventDefault();
-          e.stopPropagation();
-        };
-        btn.addEventListener('pointerdown', stop);
-        btn.addEventListener('click', (e) => {
-          stop(e);
-          toggleCoverMenu(root, btn, kind as CoverKind, slug, orig ? 'orig' : c.s, big);
-        });
-        if (orig) {
-          root.replaceChildren(style, btn);
-          continue;
+        const parts: Node[] = [style];
+        if (showImg) {
+          const pic = document.createElement('img');
+          pic.alt = '';
+          pic.decoding = 'async';
+          pic.loading = 'lazy'; // картки поза екраном не вантажимо й не декодуємо
+          pic.fetchPriority = 'low';
+          pic.referrerPolicy = 'no-referrer'; // manga.in.ua: hotlink-захист
+          const u = src!;
+          pic.addEventListener('load', () => pic.classList.add('on'), { once: true });
+          pic.addEventListener(
+            'error',
+            () => {
+              badCovers.add(u);
+              schedule_();
+            },
+            { once: true },
+          );
+          pic.src = u;
+          parts.push(pic);
         }
-        const pic = document.createElement('img');
-        pic.alt = '';
-        pic.decoding = 'async';
-        pic.loading = 'lazy'; // картки поза екраном не вантажимо й не декодуємо
-        pic.fetchPriority = 'low';
-        pic.referrerPolicy = 'no-referrer'; // manga.in.ua: hotlink-захист
-        const u = src;
-        pic.addEventListener('load', () => pic.classList.add('on'), { once: true });
-        pic.addEventListener(
-          'error',
-          () => {
-            badCovers.add(u);
-            schedule_();
-          },
-          { once: true },
-        );
-        pic.src = u;
-        root.replaceChildren(style, pic, btn);
+        if (showBtn) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `ua${usable ? (orig ? ' off' : '') : ' bare'}${big ? ' big' : ''}`;
+          if (!big) btn.tabIndex = -1; // сотні карток — не засмічуємо Tab; з клавіатури — кнопка на великому постері тайтлу
+          if (usable) btn.append(imageIcon(), 'UA');
+          else btn.append(moreIcon());
+          const from = c && coverSourceName(c.s);
+          const by = c?.a ? `${c.a}, ${from}` : from;
+          btn.title = !usable
+            ? newsText
+              ? `Hikka Plus: ${newsText}`
+              : 'Hikka Plus'
+            : orig
+              ? 'Показано оригінал Hikka — обрати постер'
+              : `Український постер (${by}) — обрати постер`;
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-haspopup', 'menu');
+          btn.setAttribute('aria-expanded', 'false');
+          const [kind, ...rest] = key.split(':');
+          const slug = rest.join(':');
+          const stop = (e: Event) => {
+            // Кнопка лежить поверх посилання картки — клік не має відкривати тайтл.
+            e.preventDefault();
+            e.stopPropagation();
+          };
+          btn.addEventListener('pointerdown', stop);
+          btn.addEventListener('click', (e) => {
+            stop(e);
+            togglePosterMenu(root, btn, {
+              kind: kind as CoverKind,
+              slug,
+              cover: usable ? (orig ? 'orig' : c!.s) : null,
+              big,
+              news: newsText,
+              btnOn: prefs.btn,
+              setBtn: (on) => void setCardsPrefs({ btn: on }),
+            });
+          });
+          parts.push(btn);
+        }
+        root.replaceChildren(...parts);
       }
       // Аніме-картки, про які ще не питали Mikai, — одним пакетом.
       if (anime.length) wantAnimeCovers([...new Set(anime)], covers);
@@ -404,8 +284,9 @@ export function initCards(ctx: ContentScriptContext) {
     const seen = new Set<Element>();
     const reading: string[] = [];
     // Спершу лише читаємо DOM (включно з розмірами), потім пишемо — щоб не перераховувати розкладку на кожній картці.
-    type Job = { a: HTMLAnchorElement; box: Element; kind: 'poster' | 'inline'; list: { cls: string; text: string }[] };
+    type Job = { a: HTMLAnchorElement; box: Element; kind: 'poster' | 'inline'; list: Badge[] };
     const jobs: Job[] = [];
+    const news = new Map<Element, string>();
     const pageKey = pageCoverKey();
     if (prefs.on || prefs.read) {
       for (const a of document.querySelectorAll<HTMLAnchorElement>(
@@ -436,12 +317,17 @@ export function initCards(ctx: ContentScriptContext) {
         const list = k.book
           ? bookBadgesFor(inf, released[k.key] ? released[k.key]!.n + (released[k.key]!.p ?? 0) : undefined)
           : badgesFor(inf, kind === 'inline' ? schedule[k.key] : undefined, prefs);
-        if (list.length) jobs.push({ a, box, kind, list }); // зайвий host приберемо нижче
+        if (!list.length) continue; // зайвий host приберемо нижче
+        if (kind === 'poster') {
+          const full = list.find((b) => b.full)?.full;
+          if (full) news.set(box, full);
+        }
+        jobs.push({ a, box, kind, list });
       }
     }
     // Постери пишуть у DOM — лише після того, як прочитали розміри карток (clientWidth після запису змушує браузер
     // перерахувати розкладку: замір 2026-11-25 — 5,5 мс замість 0,05 мс на прохід каталогу).
-    renderCovers();
+    renderCovers(news);
     if (jobs.length) {
       for (const { a, box, kind, list } of jobs) {
         let host = [...box.children].find((c) => c.tagName === TAG.toUpperCase()) as HTMLElement | undefined;
@@ -452,19 +338,29 @@ export function initCards(ctx: ContentScriptContext) {
           else box.append(host);
         }
         seen.add(host);
-        const key = `${kind}|${list.map((b) => `${b.cls}:${b.text}`).join('|')}`;
+        // На постері — лише мітка «Нові» (точне число — у меню кнопки); у таблиці — плашки з числом.
+        const shown = kind === 'poster' ? list.filter((b) => b.n) : list;
+        const key = `${kind}|${shown.map((b) => `${b.cls}:${b.text}`).join('|')}`;
         if (host.dataset.key === key) continue;
         host.dataset.key = key;
         host.dataset.kind = kind;
+        const n = shown.find((b) => b.n)?.n;
+        if (n) host.dataset.n = String(n);
+        else delete host.dataset.n;
         const root = host.shadowRoot!;
         root.replaceChildren();
         const style = document.createElement('style');
-        style.textContent = CSS;
+        style.textContent = BADGES_CSS;
         root.append(style);
-        for (const b of list) {
+        for (const b of shown) {
           const el = document.createElement('span');
-          el.className = `b ${b.cls}`;
-          el.textContent = b.text;
+          if (kind === 'poster') {
+            el.className = 'tag';
+            el.append(Object.assign(document.createElement('span'), { className: 'dot' }), 'Нові');
+          } else {
+            el.className = `b ${b.cls}`;
+            el.textContent = b.text;
+          }
           root.append(el);
         }
       }

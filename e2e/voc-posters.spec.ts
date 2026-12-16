@@ -113,7 +113,7 @@ async function openTitle() {
 const cover = () => page.locator('hikka-plus-cover');
 async function menuItems() {
   await cover().locator('button.ua').click();
-  const items = cover().locator('.menu button');
+  const items = cover().locator('.menu button.pick');
   await expect(items.last()).not.toHaveText('Оригінал Hikka');
   return items;
 }
@@ -184,7 +184,7 @@ test('картка: постер під значками Hikka (статус, г
   const url = page.url();
   await host.locator('button.ua').click();
   await expect(host.locator('.menu')).toBeVisible();
-  await host.locator('.menu button').first().click();
+  await host.locator('.menu button.pick').first().click();
   expect(page.url()).toBe(url);
   await page.close();
 });
