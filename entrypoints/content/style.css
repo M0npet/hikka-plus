@@ -328,9 +328,21 @@ select {
   gap: 16px;
   min-width: 0;
   padding: 16px;
-  border: 1px solid var(--hp-border);
+  border: 1px solid var(--hp-glass-edge);
   border-radius: var(--hp-r-lg);
-  background: var(--hp-surface);
+  /* Скло, як surface-glass Hikka: її напівпрозора поверхня картки + ледь світліший верх, край і відблиск. */
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--hp-fg) 3%, transparent), transparent 120px), var(--hp-surface);
+  box-shadow: var(--hp-glass-hi);
+}
+/* Розмиття під карткою — окремий шар (stacking context), тож z-index усередині (меню) замкнений у картці:
+   піднімаємо саму картку над наступними блоками Hikka (у них relative без z-index), але нижче шапки (z-index 10).
+   Картка з плеєром — без розмиття: інакше режим «на весь екран вікна» (z-index 60 над шапкою) лишився б під шапкою. */
+.hp-card:not(.hp-card--player) {
+  position: relative;
+  z-index: 2;
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
 }
 .hp-sep {
   height: 1px;

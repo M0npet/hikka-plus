@@ -495,7 +495,7 @@ export function WatchBlock(p: WatchBlockProps) {
         {p.headerExtra}
       </Header>
       {p.panel}
-      <div className="hp-card">
+      <div className="hp-card hp-card--player">
         {frame}
         {rest}
       </div>
