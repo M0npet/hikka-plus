@@ -331,8 +331,7 @@ select {
   border: 1px solid var(--hp-glass-edge);
   border-radius: var(--hp-r-lg);
   /* Скло, як surface-glass Hikka: її напівпрозора поверхня картки + ледь світліший верх, край і відблиск. */
-  background:
-    linear-gradient(180deg, color-mix(in oklab, var(--hp-fg) 3%, transparent), transparent 120px), var(--hp-surface);
+  background: linear-gradient(180deg, color-mix(in oklab, #fff 4%, transparent), transparent 120px), var(--hp-surface);
   box-shadow: var(--hp-glass-hi);
 }
 /* Розмиття під карткою — окремий шар (stacking context), тож z-index усередині (меню) замкнений у картці:
