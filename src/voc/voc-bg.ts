@@ -1,6 +1,6 @@
 /**
- * Фонова частина VOC-ALL (src/voc/voc.ts): файл каталогу (~1 МБ) — раз на добу у сховище, сторінці — лише релізи
- * її тайтлу. Формат файлу (від автора каталогу, перевірено 2026-12-03):
+ * Фонова частина VOC-ALL (src/voc/voc.ts): файл каталогу (~1,5 МБ) — раз на добу в IndexedDB фону, по запису на тайтл
+ * (src/voc/voc-store.ts — чому не storage.local), сторінці — лише релізи її тайтлу. Формат файлу (від автора каталогу, перевірено 2026-12-03):
  * `{v, at, teams: {id: [назва, лого]}, anime: {slug: {id, p: [[шлях картинки, автор]], r: [{id, t, n, s, e, es, d, sb, vc, w, site, fex, tor, tl, ver, alt, u}`; `tl` — посилання або
  * `[посилання, назва роздачі]`]}}}`
  * (схема — claude/voc-all-hikka-tiny-builder.py у claude.ai-проєкті; основні версії релізу — першими, `alt` — не основна).
@@ -8,6 +8,7 @@
  */
 import { storage } from '#imports';
 import { getText } from '../core/net';
+import { getAnime, getMeta, putCatalog, type CatalogMeta } from './voc-store';
 import {
   VOC_IMAGES,
   VOC_POSTERS_MAX,
@@ -25,43 +26,75 @@ type RawFile = {
   anime?: Record<string, unknown>;
 };
 
-type Cache = { fetched: number; tried: number; data: RawFile | null };
+/** Коли файл востаннє вдалося взяти і коли пробували — маленький ключ; сам каталог — у voc-store. */
+type VocAt = { fetched: number; tried: number };
 
 const DAY = 24 * 60 * 60_000;
 /** Файл не завантажився (немає мережі, ще не викладено) — наступна спроба не раніше. */
 const RETRY = 60 * 60_000;
-/** Захист від завеликого файлу: справжній ~1 МБ. */
+/** Захист від завеликого файлу: справжній ~1,5 МБ. */
 const MAX_BYTES = 8 * 1024 * 1024;
 
-const cacheItem = storage.defineItem<Cache>('local:hp:voc', { fallback: { fetched: 0, tried: 0, data: null } });
+const atItem = storage.defineItem<VocAt>('local:hp:vocAt', { fallback: { fetched: 0, tried: 0 } });
+/** До 0.8.8 каталог лежав тут цілим разом із часом спроб — переносимо в IndexedDB один раз. */
+const legacyItem = storage.defineItem<{ fetched?: number; tried?: number; data?: RawFile | null } | null>(
+  'local:hp:voc',
+  { fallback: null },
+);
 
-let mem: Cache | null = null;
-let loading: Promise<Cache> | null = null;
+let at: VocAt | null = null;
+/** Довідник команд і дата файлу — малі, тримаємо в пам'яті фону. */
+let meta: CatalogMeta | undefined;
+let loading: Promise<void> | null = null;
 
-async function refresh(c: Cache): Promise<Cache> {
+async function migrate() {
+  const old = await legacyItem.getValue();
+  if (!old) return;
+  if (old.data?.anime && typeof old.data.anime === 'object')
+    await putCatalog(old.data.anime, { at: old.data.at, teams: old.data.teams });
+  await atItem.setValue({ fetched: old.fetched ?? 0, tried: old.tried ?? 0 });
+  await legacyItem.removeValue();
+}
+
+async function refresh(prev: VocAt): Promise<VocAt> {
   try {
     const text = await getText(VOC_URL);
     if (text.length > MAX_BYTES) throw new Error('завеликий файл');
     const data = JSON.parse(text) as RawFile;
     if (!data || typeof data !== 'object' || typeof data.anime !== 'object' || !data.anime) throw new Error('формат');
-    const next: Cache = { fetched: Date.now(), tried: Date.now(), data };
-    await cacheItem.setValue(next);
+    // Той самий файл (автор не перезбирав) — каталог не переписуємо.
+    const old = meta ?? (await getMeta());
+    if (!old || old.at !== data.at || !data.at) {
+      meta = { at: data.at, teams: data.teams };
+      await putCatalog(data.anime as Record<string, unknown>, meta);
+    }
+    const next = { fetched: Date.now(), tried: Date.now() };
+    await atItem.setValue(next);
     return next;
   } catch {
     // Лишаємо старі дані (якщо були) і пробуємо пізніше.
-    const next: Cache = { ...c, tried: Date.now() };
-    await cacheItem.setValue(next);
+    const next = { ...prev, tried: Date.now() };
+    await atItem.setValue(next);
     return next;
   }
 }
 
-async function ensure(): Promise<Cache> {
-  if (!mem) mem = await cacheItem.getValue();
+/** Каталог не старший за добу (або недавно пробували) — тоді можна читати. */
+async function ensure(): Promise<void> {
+  if (!at) {
+    await migrate().catch(() => {});
+    at = await atItem.getValue();
+  }
   const now = Date.now();
-  if (now - mem.fetched < DAY || now - mem.tried < RETRY) return mem;
-  loading ??= refresh(mem).finally(() => (loading = null));
-  mem = await loading;
-  return mem;
+  if (now - at.fetched < DAY || now - at.tried < RETRY) return;
+  loading ??= refresh(at)
+    .then((n) => void (at = n))
+    .finally(() => (loading = null));
+  await loading;
+}
+
+async function teams(): Promise<CatalogMeta | undefined> {
+  return (meta ??= await getMeta());
 }
 
 const str = (v: unknown, max = 200): string | undefined =>
@@ -145,16 +178,17 @@ function release(teams: Record<string, unknown> | undefined, r: unknown): VocRel
 /** Релізи тайтлу Hikka з каталогу. */
 export async function vocFor(slug: string): Promise<VocTitle | null> {
   if (typeof slug !== 'string' || !/^[a-z0-9-]{1,200}$/.test(slug)) return null;
-  const { data } = await ensure();
-  const a = data?.anime?.[slug] as { id?: unknown; r?: unknown } | undefined;
+  await ensure();
+  const a = (await getAnime([slug]))[slug] as { id?: unknown; r?: unknown } | undefined;
   const id = int(a?.id);
   if (!a || id == null || !Array.isArray(a.r)) return null;
+  const m = await teams();
   const seen = new Set<number>();
   const releases = a.r
-    .map((r) => release(data?.teams, r))
+    .map((r) => release(m?.teams, r))
     .filter((r): r is VocRelease => !!r && !seen.has(r.id) && !!seen.add(r.id))
     .slice(0, 40);
-  return releases.length ? { id, at: str(data?.at, 40) ?? '', releases } : null;
+  return releases.length ? { id, at: str(m?.at, 40) ?? '', releases } : null;
 }
 
 /** Постерів одного тайтлу в меню «UA» більше не треба. */
@@ -190,12 +224,15 @@ function posters(v: unknown): VocPoster[] {
 /** Постери тайтлів Hikka з каталогу (src/cards/covers.ts); основний — першим, як у файлі. */
 export async function vocPostersFor(slugs: unknown): Promise<Record<string, VocPoster[]> | null> {
   if (!Array.isArray(slugs)) return null;
-  const { data } = await ensure();
-  if (!data?.anime) return null;
+  await ensure();
+  if (!(await teams())) return null; // каталогу ще немає
+  const want = slugs
+    .slice(0, VOC_POSTERS_MAX)
+    .filter((s): s is string => typeof s === 'string' && /^[a-z0-9-]{1,200}$/.test(s));
+  const raw = await getAnime(want);
   const out: Record<string, VocPoster[]> = {};
-  for (const slug of slugs.slice(0, VOC_POSTERS_MAX)) {
-    if (typeof slug !== 'string' || !/^[a-z0-9-]{1,200}$/.test(slug)) continue;
-    const list = posters((data.anime[slug] as { p?: unknown } | undefined)?.p);
+  for (const slug of want) {
+    const list = posters((raw[slug] as { p?: unknown } | undefined)?.p);
     if (list.length) out[slug] = list;
   }
   return out;
