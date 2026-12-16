@@ -34,23 +34,36 @@ export function installHoverStyle(): () => void {
 // скло з відтінком --primary Hikka, оригінал чи без постера — темне скло. Поява — `--hp-hov` (0 → 1) з легким зсувом.
 export const COVER_CSS = `
 :host { all: initial; position: absolute; inset: 0; display: block; pointer-events: none; container-type: inline-size; }
-img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.2s ease-in-out; }
-img.on { opacity: 1; }
+img {
+  display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0;
+  transition: opacity 0.2s ease-in-out, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* При наведенні постер ледь наближається, а по краю — рамка кольором акценту (як у карток Hikka Forge). На дотику
+   (--hp-hov не задано) — без рамки й наближення: запасне значення тут 0, у кнопки — 1. */
+img.on { opacity: 1; transform: scale(calc(1 + var(--hp-hov, 0) * 0.04)); }
+.ring {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  /* Як rounded-md постера Hikka — інакше її overflow зрізає кути рамки. */
+  border-radius: max(0px, calc(var(--radius, 0.625rem) - 2px));
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--primary-foreground, oklch(72% 0.18 343)) 55%, transparent);
+  opacity: var(--hp-hov, 0); transition: opacity 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) { img.on { transform: none; } }
 .ua {
   all: unset; pointer-events: auto; cursor: pointer; box-sizing: border-box;
   position: absolute; right: 8px; bottom: 8px; z-index: 3;
   display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 26px; min-width: 26px; padding: 0 7px;
-  border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 7px; border: 1px solid rgb(255 255 255 / 0.16);
   font: 600 12px/1 var(--font-sans, ui-sans-serif, system-ui, sans-serif); letter-spacing: 0.03em;
-  background: color-mix(in oklab, var(--primary, oklch(30% 0.05 343)) 62%, transparent);
+  background: color-mix(in oklab, var(--primary, oklch(30% 0.05 343)) 55%, rgb(0 0 0 / 0.35));
   color: var(--primary-foreground, oklch(80% 0.15 343));
-  -webkit-backdrop-filter: blur(10px) saturate(1.6); backdrop-filter: blur(10px) saturate(1.6);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6);
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.12);
   visibility: hidden; opacity: 0; transform: translateY(4px) scale(0.96);
   transition: opacity 0.18s ease-out, transform 0.18s ease-out, filter 0.15s, visibility 0s linear 0.18s;
 }
 .ua svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ua.off, .ua.bare { background: rgb(12 12 16 / 0.5); color: rgb(255 255 255 / 0.92); }
+.ua.off, .ua.bare { background: color-mix(in oklab, var(--secondary, oklch(27.5% 0.006 286)) 45%, rgb(0 0 0 / 0.3)); color: rgb(255 255 255 / 0.92); }
 .ua.bare { padding: 0; }
 /* Видна: постер завантажився (або показуємо оригінал / лише меню) і на постер навели. */
 img.on ~ .ua, .ua.off, .ua.bare {
@@ -118,13 +131,15 @@ export const BADGES_CSS = `
 .new { background: var(--primary, oklch(30% 0.05 343)); color: var(--primary-foreground, oklch(72% 0.18 343)); border-color: var(--primary-border, transparent); }
 :host([data-kind="inline"]) .next { background: var(--secondary, #222); color: var(--secondary-foreground, #ddd); backdrop-filter: none; }
 .tag {
-  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px 0 7px; border-radius: 999px;
-  font: 600 12px/1 var(--font-sans, ui-sans-serif, system-ui, sans-serif); letter-spacing: 0.02em;
-  color: #fff; background: rgb(12 12 16 / 0.5); border: 1px solid rgb(255 255 255 / 0.18);
-  -webkit-backdrop-filter: blur(10px) saturate(1.6); backdrop-filter: blur(10px) saturate(1.6);
+  display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px 0 6px; border-radius: 5px;
+  font: 700 11px/1 var(--font-sans, ui-sans-serif, system-ui, sans-serif); letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--primary-foreground, oklch(80% 0.15 343));
+  background: color-mix(in oklab, var(--primary, oklch(30% 0.05 343)) 45%, rgb(0 0 0 / 0.4));
+  border: 1px solid color-mix(in oklab, var(--primary-foreground, oklch(72% 0.18 343)) 25%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5);
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
 }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary-foreground, oklch(72% 0.18 343)); box-shadow: 0 0 8px var(--primary-foreground, oklch(72% 0.18 343)); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary-foreground, oklch(72% 0.18 343)); box-shadow: 0 0 8px var(--primary-foreground, oklch(72% 0.18 343)); }
 `;
 
 const NS = 'http://www.w3.org/2000/svg';

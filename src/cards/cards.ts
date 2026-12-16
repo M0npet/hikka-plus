@@ -230,6 +230,12 @@ export function initCards(ctx: ContentScriptContext) {
           pic.src = u;
           parts.push(pic);
         }
+        // Рамка наведення — лише на картках (на великому постері тайтлу вона зайва).
+        if (!big) {
+          const ring = document.createElement('i');
+          ring.className = 'ring';
+          parts.push(ring);
+        }
         if (showBtn) {
           const btn = document.createElement('button');
           btn.type = 'button';
