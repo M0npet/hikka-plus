@@ -6,6 +6,7 @@
  */
 import { storage } from '#imports';
 import { syncOn } from './sync-flag';
+import { defineItem } from './item';
 
 export interface SourcePrefs {
   /** Вимкнені джерела (id), і читалки, і джерела-посилання. */
@@ -16,7 +17,7 @@ export interface SourcePrefs {
 }
 
 const EMPTY: SourcePrefs = { off: [], order: [], u: 0 };
-const localItem = storage.defineItem<SourcePrefs>('local:hp:sources', { fallback: EMPTY });
+const localItem = defineItem<SourcePrefs>('local:hp:sources', { fallback: EMPTY });
 const SYNC_KEY = 'sync:hp:sources' as const;
 
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);

@@ -4,9 +4,9 @@
  * без входу. Фронт Hikka цього не показує. Кешуємо в local: на тайтл (3 дні — в онгоінгах назви додаються),
  * тримаємо всі три мови — щоб мова назв користувача (ідея 4) не вимагала нового запиту.
  */
-import { storage } from '#imports';
 import { getJson } from '../core/net';
 import { pickTitle, type TitleLang } from '../core/title-lang';
+import { defineItem } from '../core/item';
 
 /** [укр, англ, яп] — порожні рядки, якщо назви немає. */
 type EpTitle = [string, string, string];
@@ -16,7 +16,7 @@ type Saved = Record<string, { at: number; t: EpTitles }>;
 const TTL_MS = 3 * 24 * 3600_000;
 const MAX_TITLES = 60;
 const MAX_PAGES = 20; // 2000 серій — більше не буває
-const item = storage.defineItem<Saved>('local:hp:epTitles', { fallback: {} });
+const item = defineItem<Saved>('local:hp:epTitles', { fallback: {} });
 
 type Page = {
   list?: { index?: unknown; title_ua?: unknown; title_en?: unknown; title_ja?: unknown }[];

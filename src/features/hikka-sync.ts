@@ -2,7 +2,6 @@
  * Синхронізація прогресу з лічильником розділів у списку Hikka (PUT /read/{type}/{slug}).
  * Дочитав розділ N → у Hikka стає max(розділів, N); на останньому розділі — «Прочитано».
  */
-import { storage } from '#imports';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   hikkaConsent,
@@ -20,8 +19,9 @@ import {
 } from '../core/hikka-auth';
 import { notifyHikkaReadChanged } from '../core/bridge';
 import type { ReadKind } from '../core/page';
+import { defineItem } from '../core/item';
 
-export const autoSyncItem = storage.defineItem<boolean>('local:hp:hikkaAutoSync', { fallback: true });
+export const autoSyncItem = defineItem<boolean>('local:hp:hikkaAutoSync', { fallback: true });
 
 /**
  * Відмітки, що не дійшли до Hikka: «${kind}:${slug}» → скільки розділів треба дописати.
@@ -30,7 +30,7 @@ export const autoSyncItem = storage.defineItem<boolean>('local:hp:hikkaAutoSync'
  * Дотягуємо лише такі «зірвані» відправки, а не завжди: інакше «−» у віджеті Hikka повертався б угору.
  */
 type Retry = Record<string, { n: number; total: number | null; at: number }>;
-const retryItem = storage.defineItem<Retry>('local:hp:hikkaRetry', { fallback: {} });
+const retryItem = defineItem<Retry>('local:hp:hikkaRetry', { fallback: {} });
 const RETRY_MAX = 50;
 
 async function markRetry(key: string, n: number, total: number | null) {

@@ -7,12 +7,12 @@
  *  - Фонова перевірка «Нові розділи» (chapter-check.ts) оновлює ті самі записи своїм результатом (`applyReleased`) — без нових запитів.
  * Запити — ті самі, що й при відкритті тайтлу (через background, `credentials: 'omit'`); нових хостів немає.
  */
-import { storage } from '#imports';
 import { isRateLimit } from '../core/net';
 import type { ReadKind } from '../core/page';
 import { getSource } from '../sources/registry';
 import { dropNotices, renumberByVolume, type Chapter, type ReadSource } from '../sources/types';
 import { prologueOf } from '../core/hikka-scale';
+import { defineItem } from '../core/item';
 
 /** `<manga|novel>:<slug>` → що вийшло. */
 type Released = {
@@ -34,9 +34,9 @@ export type ReleasedMap = Record<string, Released>;
 const TTL_MS = 3 * 3600_000;
 const BATCH = 8;
 const MAX = 400;
-export const releasedItem = storage.defineItem<ReleasedMap>('local:hp:released', { fallback: {} });
+export const releasedItem = defineItem<ReleasedMap>('local:hp:released', { fallback: {} });
 /** Щоб кілька вкладок hikka.io не перевіряли одне й те саме одночасно. */
-const lockItem = storage.defineItem<number>('local:hp:releasedLock', { fallback: 0 });
+const lockItem = defineItem<number>('local:hp:releasedLock', { fallback: 0 });
 
 const bookKey = (kind: ReadKind, slug: string) => `${kind}:${slug}`;
 

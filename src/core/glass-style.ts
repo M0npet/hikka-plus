@@ -16,11 +16,11 @@
  * своєї теми, напр. світла тема читалки). CSS бере їх через `var(--hp-lq-…, акрил)`,
  * тож без змінних скла скрізь акрил. Кастомні властивості успадковуються в усі наші Shadow DOM.
  */
-import { storage } from '#imports';
 import { texUrl } from './tex-url';
+import { defineItem } from './item';
 
 export type GlassStyle = 'auto' | 'acrylic' | 'liquid';
-export const glassItem = storage.defineItem<GlassStyle>('local:hp:glass', { fallback: 'auto' });
+export const glassItem = defineItem<GlassStyle>('local:hp:glass', { fallback: 'auto' });
 
 /** iPhone, iPad (iPadOS називає себе Mac, але має дотик) або Mac. */
 export function isApple(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> = navigator): boolean {

@@ -1,5 +1,5 @@
-import { storage } from '#imports';
 import { useEffect, useState } from 'react';
+import { defineItem } from '../core/item';
 
 /**
  * Плашки на картках (src/cards/cards.ts). Значення за замовчуванням — увімкнено.
@@ -27,7 +27,7 @@ export const DEFAULT_CARDS: CardsPrefs = {
   trk: true,
   btn: true,
 };
-export const cardsItem = storage.defineItem<CardsPrefs>('local:hp:cards', { fallback: DEFAULT_CARDS });
+export const cardsItem = defineItem<CardsPrefs>('local:hp:cards', { fallback: DEFAULT_CARDS });
 
 /** Змінити частину налаштувань, решту лишити як є. */
 export const setCardsPrefs = (p: Partial<CardsPrefs>) =>

@@ -6,7 +6,6 @@
  * (схема — claude/voc-all-hikka-tiny-builder.py у claude.ai-проєкті; основні версії релізу — першими, `alt` — не основна).
  * Дані чужі — беремо лише відомі поля потрібних типів, посилання — лише https.
  */
-import { storage } from '#imports';
 import { getText } from '../core/net';
 import { getAnime, getMeta, putCatalog, type CatalogMeta } from './voc-store';
 import {
@@ -19,6 +18,7 @@ import {
   type VocTitle,
   type VocTorrent,
 } from './voc';
+import { defineItem } from '../core/item';
 
 type RawFile = {
   at?: unknown;
@@ -35,12 +35,11 @@ const RETRY = 60 * 60_000;
 /** Захист від завеликого файлу: справжній ~1,5 МБ. */
 const MAX_BYTES = 8 * 1024 * 1024;
 
-const atItem = storage.defineItem<VocAt>('local:hp:vocAt', { fallback: { fetched: 0, tried: 0 } });
+const atItem = defineItem<VocAt>('local:hp:vocAt', { fallback: { fetched: 0, tried: 0 } });
 /** До 0.8.8 каталог лежав тут цілим разом із часом спроб — переносимо в IndexedDB один раз. */
-const legacyItem = storage.defineItem<{ fetched?: number; tried?: number; data?: RawFile | null } | null>(
-  'local:hp:voc',
-  { fallback: null },
-);
+const legacyItem = defineItem<{ fetched?: number; tried?: number; data?: RawFile | null } | null>('local:hp:voc', {
+  fallback: null,
+});
 
 let at: VocAt | null = null;
 /** Довідник команд і дата файлу — малі, тримаємо в пам'яті фону. */

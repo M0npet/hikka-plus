@@ -13,9 +13,9 @@
  * зникає — тьмяніє. Відкриття тайтлу = усе побачене. Свого сервера немає; запити — лише з фону, без cookie.
  */
 import { pickEvery } from '../core/check-every';
-import { storage } from '#imports';
 import { addNews, markSeen, unread, type NewsCounter } from '../core/news';
 import { teamKey } from './team-key';
+import { defineItem } from '../core/item';
 
 /** Плеєри, серії в яких рахуємо (ті, що вміє показувати наш плеєр). */
 export const DUB_PLAYERS = ['moon', 'ashdi', 'fenix'] as const;
@@ -127,16 +127,16 @@ export function migrateDubsV1(old: Record<string, DubTrackV1 | DubTrack> | null)
   return out;
 }
 
-export const dubsItem = storage.defineItem<DubMap>('local:hp:dubs', {
+export const dubsItem = defineItem<DubMap>('local:hp:dubs', {
   fallback: {},
   version: 2,
   migrations: { 2: migrateDubsV1 },
 });
-export const dubPrefsItem = storage.defineItem<DubPrefs>('local:hp:dubPrefs', { fallback: DEFAULT_DUB_PREFS });
+export const dubPrefsItem = defineItem<DubPrefs>('local:hp:dubPrefs', { fallback: DEFAULT_DUB_PREFS });
 /** Тайтли, про які не сповіщати зовсім (і не брати їх зі списку «Дивлюсь»). */
-export const dubOffItem = storage.defineItem<string[]>('local:hp:dubOff', { fallback: [] });
+export const dubOffItem = defineItem<string[]>('local:hp:dubOff', { fallback: [] });
 /** Час останньої перевірки (мс) — щоб не питати Mikai частіше, ніж треба, і показати в налаштуваннях. */
-export const dubCheckItem = storage.defineItem<number>('local:hp:dubCheck', { fallback: 0 });
+export const dubCheckItem = defineItem<number>('local:hp:dubCheck', { fallback: 0 });
 
 export const getDubPrefs = async (): Promise<DubPrefs> => ({
   ...DEFAULT_DUB_PREFS,

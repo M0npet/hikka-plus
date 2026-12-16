@@ -11,9 +11,9 @@
  * Модуль без імпорту джерел — його тягне вікно налаштувань.
  */
 import { pickEvery } from '../core/check-every';
-import { storage } from '#imports';
 import { markSeen, unread, type NewsCounter } from '../core/news';
 import type { ReadKind } from '../core/page';
+import { defineItem } from '../core/item';
 
 export type ChapTrack = NewsCounter & {
   /** Назва тайтлу (з Hikka). */
@@ -63,13 +63,13 @@ export function migrateChapsV1(old: ChapMap | null): ChapMap {
   return out;
 }
 
-export const chapsItem = storage.defineItem<ChapMap>('local:hp:chaps', {
+export const chapsItem = defineItem<ChapMap>('local:hp:chaps', {
   fallback: {},
   version: 2,
   migrations: { 2: migrateChapsV1 },
 });
-export const chapPrefsItem = storage.defineItem<ChapPrefs>('local:hp:chapPrefs', { fallback: DEFAULT_CHAP_PREFS });
-export const chapCheckItem = storage.defineItem<number>('local:hp:chapCheck', { fallback: 0 });
+export const chapPrefsItem = defineItem<ChapPrefs>('local:hp:chapPrefs', { fallback: DEFAULT_CHAP_PREFS });
+export const chapCheckItem = defineItem<number>('local:hp:chapCheck', { fallback: 0 });
 
 export const getChapPrefs = async (): Promise<ChapPrefs> => ({
   ...DEFAULT_CHAP_PREFS,

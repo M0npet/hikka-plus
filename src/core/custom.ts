@@ -15,6 +15,7 @@
 import { browser, storage } from '#imports';
 import type { ReadKind } from './page';
 import { syncOn } from './sync-flag';
+import { defineItem } from './item';
 
 export interface AnimeTemplate {
   id: string;
@@ -83,11 +84,11 @@ export const TEMPLATE_VARS = [
 ] as const;
 
 const EMPTY: CustomData = { players: [], sources: [], u: 0 };
-const localItem = storage.defineItem<CustomData>('local:hp:custom', { fallback: EMPTY });
+const localItem = defineItem<CustomData>('local:hp:custom', { fallback: EMPTY });
 const SYNC_KEY = 'sync:hp:custom' as const;
 /** storage.sync: ≤ 8192 байти на ключ (QUOTA_BYTES_PER_ITEM) — з запасом. */
 const SYNC_MAX = 7800;
-export const titlePlayersItem = storage.defineItem<Record<string, TitlePlayer[]>>('local:hp:titlePlayers', {
+export const titlePlayersItem = defineItem<Record<string, TitlePlayer[]>>('local:hp:titlePlayers', {
   fallback: {},
 });
 

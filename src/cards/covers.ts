@@ -27,7 +27,6 @@
  * Показ (src/cards/cards.ts): свій <hikka-plus-cover> зі Shadow DOM одразу після блоку з картинкою Hikka — поверх постера,
  * але під значками Hikka; pointer-events: none. Якщо постер уже підмінило інше розширення (картинка не з hikka.io) — не чіпаємо.
  */
-import { storage } from '#imports';
 import type { ReadKind } from '../core/page';
 import { getJson, isRateLimit } from '../core/net';
 import { getBinding, type SourceLink } from '../core/store';
@@ -35,6 +34,7 @@ import { bestSimilarity, EXACT_MIN } from '../sources/match';
 import { getSource, sourcesFor } from '../sources/registry';
 import { OG_CARD } from '../sources/mangainua';
 import { getVocPosters, type VocPoster } from '../voc/voc';
+import { defineItem } from '../core/item';
 
 /** `<manga|novel>:<slug>` → обкладинка. */
 export type Cover = {
@@ -62,7 +62,7 @@ export type Cover = {
 };
 export type CoverMap = Record<string, Cover>;
 
-export const coversItem = storage.defineItem<CoverMap>('local:hp:covers', { fallback: {} });
+export const coversItem = defineItem<CoverMap>('local:hp:covers', { fallback: {} });
 /** Порядок = пріоритет. */
 export const COVER_SOURCES: Record<ReadKind, readonly string[]> = {
   manga: ['zenko', 'honeymanga', 'dgmanga', 'mangainua'],

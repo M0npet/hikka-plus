@@ -12,7 +12,6 @@
  * скрізь спрацьовують звичайні значення (`var(--hp-sn-edge, …)`). Іній (src/core/frost.ts) — лише взимку й зі своїми
  * вимикачами: на склі (`--hp-sn-frost`, іскри `--hp-sn-spark`), на постерах і по краях вікна; анімації холоду — `--hp-sn-play`.
  */
-import { storage } from '#imports';
 import { EFFECT_EVENT } from './bridge';
 import {
   fixFrost,
@@ -25,12 +24,13 @@ import {
   sparkleTile,
   type FrostPrefs,
 } from './frost';
+import { defineItem } from './item';
 
 export type Season = 'snowfall' | 'sakura' | '';
 const SEASONS: Season[] = ['snowfall', 'sakura', ''];
 
-export const seasonItem = storage.defineItem<Season>('local:hp:season', { fallback: '' });
-export const seasonOnItem = storage.defineItem<boolean>('local:hp:seasonOn', { fallback: true });
+export const seasonItem = defineItem<Season>('local:hp:season', { fallback: '' });
+export const seasonOnItem = defineItem<boolean>('local:hp:seasonOn', { fallback: true });
 
 /** Відтінок сезону в OKLCH: зима — крижаний блакитний, сакура — рожевий. */
 const HUE: Record<Exclude<Season, ''>, [number, number]> = { snowfall: [230, 0.06], sakura: [350, 0.08] };

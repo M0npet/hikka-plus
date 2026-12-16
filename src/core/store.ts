@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { ReadKind } from './page';
 import { pullProgress, schedulePush, watchSynced } from './progress-sync';
 import { pullBind, pullSettings, pushBind, pushSettings, type BindRecord } from './prefs-sync';
+import { defineItem } from './item';
 
 // ---------- Налаштування читалки ----------
 
@@ -101,7 +102,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   autoHideBars: true,
 };
 
-const settingsItem = storage.defineItem<ReaderSettings>('local:hp:settings', {
+const settingsItem = defineItem<ReaderSettings>('local:hp:settings', {
   fallback: DEFAULT_SETTINGS,
 });
 
@@ -120,7 +121,7 @@ function mergeSettings(s: Partial<ReaderSettings> | null | undefined): ReaderSet
 }
 
 /** Коли налаштування востаннє змінювали на ЦЬОМУ пристрої (для «перемагає новіший»). */
-const settingsTimeItem = storage.defineItem<number>('local:hp:settings-u', { fallback: 0 });
+const settingsTimeItem = defineItem<number>('local:hp:settings-u', { fallback: 0 });
 let settingsPulled: Promise<void> | null = null;
 
 /** Раз на сторінку: підтягнути налаштування з інших пристроїв, якщо вони новіші. */

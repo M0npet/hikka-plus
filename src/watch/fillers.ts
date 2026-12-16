@@ -10,8 +10,8 @@
  * robots.txt AFL: Crawl-delay 10 — у нас 1–2 запити на тайтл раз на тиждень (кеш), список шоу — раз на 2 тижні.
  * Канон за манґою — звичайні серії, без позначки. Кеш на тайтл — 7 днів, онгоінг — 1 день (≤ 60 тайтлів). Без React.
  */
-import { storage } from '#imports';
 import { getJson, getText } from '../core/net';
+import { defineItem } from '../core/item';
 
 /** a — канон (аніме), x — змішаний, f — філер. */
 export type EpKind = 'a' | 'x' | 'f';
@@ -24,7 +24,7 @@ const TTL_MS = 7 * 24 * 3600_000;
 const TTL_ONGOING_MS = 24 * 3600_000;
 const MAX_TITLES = 60;
 const MAX_EP = 5000;
-const item = storage.defineItem<Saved>('local:hp:epTypes', { fallback: {} });
+const item = defineItem<Saved>('local:hp:epTypes', { fallback: {} });
 const inflight = new Map<string, Promise<EpKinds>>();
 
 /** Відрізки {from, to} → номер серії: тип. */
@@ -50,7 +50,7 @@ export function parseEpisodeTypes(
 
 const AFL = 'https://www.animefillerlist.com';
 const SHOWS_TTL_MS = 14 * 24 * 3600_000;
-const showsItem = storage.defineItem<{ at: number; list: [string, string][] } | null>('local:hp:aflShows', {
+const showsItem = defineItem<{ at: number; list: [string, string][] } | null>('local:hp:aflShows', {
   fallback: null,
 });
 const AFL_KIND: Record<string, EpKind> = { anime_canon: 'a', 'mixed_canon/filler': 'x', filler: 'f' };

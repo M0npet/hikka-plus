@@ -37,6 +37,10 @@
 - `src/core/progress-sync.ts` — прогрес між пристроями через storage.sync (стисло, новіший перемагає).
 - `src/core/prefs-sync.ts` — вибір користувача між пристроями: прив'язки (`sync:hp:b:*` — активне джерело, ручні прив'язки, команди; автопідбір НЕ синхронізується, до 80 тайтлів) і налаштування читалки (`sync:hp:settings`). Поле `Binding.u` — час останнього вибору.
 - Збірка з клієнтом Hikka: `WXT_HIKKA_CLIENT_REFERENCE`/`WXT_HIKKA_CLIENT_SECRET` (`.env.local`, у CI — секрети репо `HIKKA_CLIENT_*`).
+- Елементи сховища — `defineItem` з `src/core/item.ts` (НЕ `storage.defineItem` WXT): той самий API (getValue / setValue /
+  removeValue / watch, `fallback`, `version` + `migrations` з мета-ключем `<ключ>$`, як у WXT), але значення читається
+  лише на вимогу (WXT читав КОЖЕН оголошений елемент одразу при створенні — ~50 читань на кожне завантаження hikka.io й
+  пробудження фону) і одна підписка storage.onChanged на контекст. Прямі `storage.getItem/setItem` WXT — можна.
 - `src/core/store.ts` — налаштування, прив'язки (`hp:bind2:*`, по кожному джерелу + команди), прогрес
   (`hp:progress2:*`, ключ — номер розділу, щоб не губився при зміні джерела/команди).
 - `src/features/reader-url.ts` — відкритий розділ у `#read=джерело:id` (Hikka — SPA на TanStack Router, pushState безпечний).
@@ -72,4 +76,5 @@
 - Правила, що випливли із замірів: на hikka.io — жодних вічних анімацій (лише поки наведено мишу); нічого з
   feTurbulence просто на сторінці (лише готові текстури); не читати розміри (`clientWidth`, `getBoundingClientRect`,
   `getComputedStyle`) у проходах по сотнях карток — ResizeObserver або коли браузер вільний (`whenIdle`,
-  `src/core/idle.ts`); те, що не мусить устигнути до першого кадру, — у `whenIdle`.
+  `src/core/idle.ts`); те, що не мусить устигнути до першого кадру, — у `whenIdle`; великі дані фону — не в
+  storage.local (кожен запис розсилається в усі вкладки), а в IndexedDB фону (як `src/voc/voc-store.ts`).

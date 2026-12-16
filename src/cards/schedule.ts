@@ -4,8 +4,8 @@
  * без входу. Беремо 2 сторінки по 100 (≈ тиждень+, усі щотижневі онгоінги) раз на 3 години й тримаємо локально:
  * сама Hikka поля «наступна серія» в картках не віддає, а запит на кожну картку — дорого.
  */
-import { storage } from '#imports';
 import { postJson } from '../core/net';
+import { defineItem } from '../core/item';
 
 /** slug → [номер наступної серії, час виходу (сек UTC)]. */
 export type Schedule = Record<string, [number, number]>;
@@ -13,7 +13,7 @@ type Saved = { at: number; m: Schedule };
 
 const TTL_MS = 3 * 3600_000;
 const PAGES = 2;
-const item = storage.defineItem<Saved | null>('local:hp:schedule', { fallback: null });
+const item = defineItem<Saved | null>('local:hp:schedule', { fallback: null });
 
 type Page = {
   list?: { anime?: { slug?: unknown }; episode?: unknown; airing_at?: unknown }[];

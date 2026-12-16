@@ -1,3 +1,4 @@
+import { defineItem } from './item';
 /*
  * «Що нового» після оновлення: що додано в новій версії.
  * Список змін — тут, у пакеті (віддалено код/тексти не тягнемо). Фон на runtime.onInstalled (reason: update) записує,
@@ -5,7 +6,6 @@
  * плашка на hikka.io (раз). Вимикач — `local:hp:whatsNewOn` («Дані» → «Що нового»).
  * Додаючи версію: новий запис НАГОРУ CHANGELOG, коротко й для людей (що з'явилось / що стало краще), українською.
  */
-import { storage } from '#imports';
 
 export type ChangelogEntry = { version: string; date: string; items: string[] };
 
@@ -201,8 +201,8 @@ export function cmpVersion(a: string, b: string): number {
 
 /** Що оновилось і чи вже показали. from — попередня версія. */
 export type WhatsNew = { from: string; to: string; seen: boolean; toast?: boolean };
-export const whatsNewItem = storage.defineItem<WhatsNew | null>('local:hp:whatsNew', { fallback: null });
-export const whatsNewOnItem = storage.defineItem<boolean>('local:hp:whatsNewOn', { fallback: true });
+export const whatsNewItem = defineItem<WhatsNew | null>('local:hp:whatsNew', { fallback: null });
+export const whatsNewOnItem = defineItem<boolean>('local:hp:whatsNewOn', { fallback: true });
 
 /**
  * Версії, що вийшли ще без «Що нового» (0.7.0 — тег на 167081c, до a3153e7): їхні записи ніхто не бачив,

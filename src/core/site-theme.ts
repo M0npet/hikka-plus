@@ -3,8 +3,8 @@
  * зараз у користувача (світла/темна, акцент, радіус — Hikka дозволяє їх змінювати), а popup і
  * вкладка налаштувань малюють себе так само. Поки hikka.io ще не відкривали — системна тема.
  */
-import { storage } from '#imports';
 import { whenIdle } from './idle';
+import { defineItem } from './item';
 
 /** Змінні теми Hikka, від яких залежать наші стилі (style.css: --hp-* ← ці). */
 const VARS = [
@@ -36,7 +36,7 @@ export interface SiteTheme {
   vars: Record<string, string>;
 }
 
-export const siteThemeItem = storage.defineItem<SiteTheme | null>('local:hp:siteTheme', { fallback: null });
+export const siteThemeItem = defineItem<SiteTheme | null>('local:hp:siteTheme', { fallback: null });
 
 function capture(): SiteTheme {
   const cs = getComputedStyle(document.documentElement);

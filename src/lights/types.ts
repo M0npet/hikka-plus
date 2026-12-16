@@ -4,7 +4,8 @@
  * там src/lights/engine.ts розсилає кольори на пристрої в домашній мережі користувача. Нікуди більше кадр не йде.
  * Протоколи й джерела — claude/research-device-lights.md у claude.ai-проєкті.
  */
-import { browser, storage } from '#imports';
+import { browser } from '#imports';
+import { defineItem } from '../core/item';
 
 /** Кадр: w×h пікселів, rgb — рядок, по символу на байт (як AMBIENT_MSG). */
 export type Frame = { w: number; h: number; rgb: string };
@@ -32,7 +33,7 @@ export type LightsConf = {
 
 export type DeviceKind = keyof LightsConf;
 
-export const lightsItem = storage.defineItem<LightsConf>('local:hp:lights', { fallback: {} });
+export const lightsItem = defineItem<LightsConf>('local:hp:lights', { fallback: {} });
 
 /** Повідомлення в background від блоку «Перегляд»: кадр або «зупинити» (пристрої повертаються у свій режим). */
 export type LightsMsg = { type: 'hp-lights'; frame?: Frame; stop?: true };

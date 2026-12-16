@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { storage } from '#imports';
 import { logoutHikka, authErrorItem } from '../core/hikka-auth';
 import { chapterKey } from '../core/store';
 import { READ_COUNT_EVENT, READ_COUNT_REQ } from '../core/bridge';
@@ -22,6 +21,7 @@ import {
 } from './title-state';
 import { hikkaPos } from '../core/hikka-scale';
 import { Button, Switch } from '../ui/kit';
+import { defineItem } from '../core/item';
 
 const STATUS: Record<string, string> = {
   reading: 'Читаю',
@@ -35,7 +35,7 @@ const STATUS: Record<string, string> = {
  * Яке число Hikka вже звіряли з прогресом тут (`kind:slug` → N). Зберігається, а не лише в пам'яті:
  * інакше після F5 знята галочка повернулася б, якщо Hikka не зменшилась (вимкнене «Авто»).
  */
-const hikkaSeenItem = storage.defineItem<Record<string, number>>('local:hp:hikkaSeen', { fallback: {} });
+const hikkaSeenItem = defineItem<Record<string, number>>('local:hp:hikkaSeen', { fallback: {} });
 const SEEN_MAX = 500;
 
 /** Перший раз бачимо це число Hikka для тайтлу? Одразу запам'ятовує. */

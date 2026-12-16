@@ -13,7 +13,6 @@
  *  - «не знайдено» — на 3 дні (як і на сторінці тайтлу), спробу тайтлу пам'ятаємо 3 дні (`local:hp:prefetch`);
  *  - 429 — net.ts ставить паузу на сайт, це джерело пропускаємо.
  */
-import { storage } from '#imports';
 import { fetchHikkaTitle, titleNames } from '../core/hikka';
 import { isRateLimit } from '../core/net';
 import type { ReadKind } from '../core/page';
@@ -23,14 +22,15 @@ import { getSource, sourcesFor } from '../sources/registry';
 import type { RemoteTitle } from '../sources/types';
 import { COVER_SOURCES, coversItem, noteCover, sure } from './covers';
 import { latestChapters, noteReleased, releasedItem } from './released';
+import { defineItem } from '../core/item';
 
 const TRIED_TTL = 3 * 24 * 3600 * 1000;
 const MAX_TRIED = 1500;
 const GAP_MS = 500; // між тайтлами — не навантажувати сайти
 const LOCK_MS = 30_000;
 
-const triedItem = storage.defineItem<Record<string, number>>('local:hp:prefetch', { fallback: {} });
-const lockItem = storage.defineItem<number>('local:hp:prefetchLock', { fallback: 0 });
+const triedItem = defineItem<Record<string, number>>('local:hp:prefetch', { fallback: {} });
+const lockItem = defineItem<number>('local:hp:prefetchLock', { fallback: 0 });
 
 export interface BookWant {
   /** `<manga|novel>:<slug>` */

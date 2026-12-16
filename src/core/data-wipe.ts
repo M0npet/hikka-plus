@@ -13,15 +13,16 @@
  *   кожному запуску, доки мітка hikka.io хоч раз не переживе перезапуск (`local:hp:siteOk`) або пораду не закриють.
  *   Лише за міткою не можна: хто ставив розширення до цієї перевірки, мітки ще не мав, і мовчали б аж до другого стирання.
  */
-import { browser, storage } from '#imports';
+import { browser } from '#imports';
+import { defineItem } from './item';
 
 /** Номер сеансу браузера (час runtime.onStartup / onInstalled). */
-export const aliveItem = storage.defineItem<{ s: number } | null>('local:hp:alive', { fallback: null });
-const aliveSyncItem = storage.defineItem<number | null>('sync:hp:alive', { fallback: null });
+export const aliveItem = defineItem<{ s: number } | null>('local:hp:alive', { fallback: null });
+const aliveSyncItem = defineItem<number | null>('sync:hp:alive', { fallback: null });
 /** На hikka.io мітку вже ставили. */
-const siteSeenItem = storage.defineItem<boolean>('local:hp:siteSeen', { fallback: false });
+const siteSeenItem = defineItem<boolean>('local:hp:siteSeen', { fallback: false });
 /** Мітка hikka.io пережила перезапуск браузера — дані сайту не стираються. */
-export const siteOkItem = storage.defineItem<boolean>('local:hp:siteOk', { fallback: false });
+export const siteOkItem = defineItem<boolean>('local:hp:siteOk', { fallback: false });
 
 export type Wipe = {
   /** Стерто дані hikka.io. */
@@ -35,7 +36,7 @@ export type Wipe = {
   /** «Готово»/«×» — до цього часу не показувати. */
   hide?: number;
 };
-export const wipeItem = storage.defineItem<Wipe | null>('local:hp:wipe', { fallback: null });
+export const wipeItem = defineItem<Wipe | null>('local:hp:wipe', { fallback: null });
 
 export const SITE_KEY = 'hikka-plus:alive';
 /** Браузери, які за замовчуванням видаляють куки й дані сайтів при закритті. */

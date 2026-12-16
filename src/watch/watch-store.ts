@@ -6,6 +6,7 @@ import { storage } from '#imports';
 import { useEffect, useState } from 'react';
 import { decodeRead, encodeRead } from '../core/progress-sync';
 import { syncOn } from '../core/sync-flag';
+import { defineItem } from '../core/item';
 
 /** ns — переглянуто, коли Hikka не була підключена: дописати в лічильник Hikka, щойно вона стане доступна. */
 type SavedEpisode = { pos: number; w?: 1; at: number; ns?: 1 };
@@ -78,7 +79,7 @@ export const DEFAULT_MENU_LEVEL = 70;
 export const DEFAULT_WIDE_ANIM = 320;
 const DEFAULT_WATCH_PREFS: WatchPrefs = { enabled: true, autoNext: true, hikkaSync: true };
 
-const watchPrefsItem = storage.defineItem<WatchPrefs>('local:hp:watchPrefs', { fallback: DEFAULT_WATCH_PREFS });
+const watchPrefsItem = defineItem<WatchPrefs>('local:hp:watchPrefs', { fallback: DEFAULT_WATCH_PREFS });
 /** Налаштування плеєра без хука (content script: де монтувати блоки). */
 export async function getWatchPrefs(): Promise<WatchPrefs> {
   return { ...DEFAULT_WATCH_PREFS, ...(await watchPrefsItem.getValue()) };

@@ -5,9 +5,9 @@
  * Перевірено 2026-11-26 на «Фрірен»: {slug: <1 сезон>, related_slug: <2 сезон>, relation_type: 'sequel'} —
  * related_slug і є продовженням для slug. Кеш у local: на тайтл (3 дні). Без React — бере й віконце картки.
  */
-import { storage } from '#imports';
 import { getJson, HttpError } from '../core/net';
 import { pickTitle, type TitleLang } from '../core/title-lang';
+import { defineItem } from '../core/item';
 
 export type Sequel = {
   slug: string;
@@ -20,7 +20,7 @@ type Saved = Record<string, { at: number; s: Sequel | null }>;
 
 const TTL_MS = 3 * 24 * 3600_000;
 const MAX_TITLES = 100;
-const item = storage.defineItem<Saved>('local:hp:sequels', { fallback: {} });
+const item = defineItem<Saved>('local:hp:sequels', { fallback: {} });
 
 type Franchise = {
   relations?: {

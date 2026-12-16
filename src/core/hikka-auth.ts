@@ -1,5 +1,6 @@
-import { browser, storage } from '#imports';
+import { browser } from '#imports';
 import type { ReadKind } from './page';
+import { defineItem } from './item';
 
 /**
  * Вхід у Hikka через її OAuth для сторонніх застосунків.
@@ -41,15 +42,15 @@ export interface HikkaToken {
 }
 
 /** Токен живе тільки в local (не в sync): на кожному пристрої вхід свій. */
-export const tokenItem = storage.defineItem<HikkaToken | null>('local:hp:hikkaToken', { fallback: null });
+export const tokenItem = defineItem<HikkaToken | null>('local:hp:hikkaToken', { fallback: null });
 /** Куди повернутися після входу. */
-export const returnItem = storage.defineItem<string | null>('local:hp:authReturn', { fallback: null });
+export const returnItem = defineItem<string | null>('local:hp:authReturn', { fallback: null });
 /** Поточний токен має дозволи на список перегляду (вхід через «Відмічати серії в Hikka»). */
-export const watchScopeItem = storage.defineItem<boolean>('local:hp:hikkaWatchScope', { fallback: false });
+export const watchScopeItem = defineItem<boolean>('local:hp:hikkaWatchScope', { fallback: false });
 /** Вхід почато з дозволами на перегляд — після повернення запам'ятати це. */
-export const watchLoginItem = storage.defineItem<boolean>('local:hp:hikkaWatchLogin', { fallback: false });
+export const watchLoginItem = defineItem<boolean>('local:hp:hikkaWatchLogin', { fallback: false });
 /** Остання помилка входу/синхронізації — показуємо в блоці. */
-export const authErrorItem = storage.defineItem<string | null>('local:hp:hikkaError', { fallback: null });
+export const authErrorItem = defineItem<string | null>('local:hp:hikkaError', { fallback: null });
 
 // ---------- Повідомлення content → background ----------
 

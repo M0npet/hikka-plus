@@ -15,9 +15,9 @@
  * Малюнки — src/core/textures.ts: шум (постери, плитка скла, кути вікна) й іскри постерів — готові webp із пакета
  * (`public/tex/`, чому — там), решта іскор — SVG у data-URI.
  */
-import { storage } from '#imports';
 import { texUrl as tex } from './tex-url';
 import { POSTER_VARIANT_COUNT, RIME_SIZE, frostHash, rng, sparkleSvg, type Shape } from './textures';
+import { defineItem } from './item';
 
 export type FrostPrefs = {
   /** Іній узагалі (на склі меню й панелей, на постерах, по краях). */
@@ -30,7 +30,7 @@ export type FrostPrefs = {
   live?: boolean;
 };
 export const DEFAULT_FROST: FrostPrefs = { on: true, posters: true, edges: true, anim: true, live: false };
-export const frostItem = storage.defineItem<FrostPrefs>('local:hp:frost', { fallback: DEFAULT_FROST });
+export const frostItem = defineItem<FrostPrefs>('local:hp:frost', { fallback: DEFAULT_FROST });
 export const fixFrost = (v: Partial<FrostPrefs> | null | undefined): FrostPrefs => ({ ...DEFAULT_FROST, ...v });
 
 export const FROST_TAG = 'hikka-plus-frost';
