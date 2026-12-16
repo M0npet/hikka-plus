@@ -367,7 +367,12 @@ export function initCards(ctx: ContentScriptContext) {
           const el = document.createElement('span');
           if (kind === 'poster') {
             el.className = 'tag';
-            el.append(Object.assign(document.createElement('span'), { className: 'dot' }), 'Нові');
+            el.title = 'Є нове';
+            // Видно лише світлу мітку; слово — для читачів екрана.
+            el.append(
+              Object.assign(document.createElement('span'), { className: 'dot' }),
+              Object.assign(document.createElement('span'), { className: 'sr', textContent: 'Нові' }),
+            );
           } else {
             el.className = `b ${b.cls}`;
             el.textContent = b.text;

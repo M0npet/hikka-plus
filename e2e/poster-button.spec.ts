@@ -121,8 +121,18 @@ test('сезон Hikka: сніжинки в налаштуваннях Hikka →
   await expect.poll(edge).toBe('');
   await sw.evaluate(() => chrome.storage.local.set({ 'hp:seasonOn': true }));
   await expect.poll(edge).not.toBe('');
-  // Ефект вимкнули на Hikka — оформлення звичайне.
+  // Ефект вимкнули на Hikka — сезон за календарем: з грудня по лютий морозне з інеєм, інакше звичайне.
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('hikka-plus:effect', { detail: '' })));
-  await expect.poll(edge).toBe('');
+  const winter = [11, 0, 1].includes(new Date().getMonth());
+  if (winter) {
+    await expect
+      .poll(() => sw.evaluate(() => chrome.storage.local.get('hp:season').then((x) => x['hp:season'])))
+      .toBe('');
+    await expect.poll(edge).toContain('oklch(88% 0.06 230)');
+    const frost = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--hp-sn-frost'),
+    );
+    expect(frost).toContain('data:image/svg+xml');
+  } else await expect.poll(edge).toBe('');
   await page.close();
 });

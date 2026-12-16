@@ -74,15 +74,19 @@ select {
   --hp-tint-hover: color-mix(in srgb, var(--hp-primary-fg) 20%, var(--hp-bg));
   --hp-tint-border: color-mix(in oklab, var(--hp-primary-fg) 40%, transparent);
   --hp-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  /* Скло для всього, що лежить поверх сторінки (меню, плашки, бічні панелі читалки): напівпрозорий фон теми
-     + розмиття того, що під ним, тонкий світлий край і відблиск згори. У світлих темах — ті самі змінні Hikka. */
-  --hp-glass-pop: color-mix(in oklab, var(--hp-popover) 76%, transparent);
-  --hp-glass-card: color-mix(in oklab, var(--hp-card, var(--hp-bg)) 74%, transparent);
-  --hp-glass-panel: color-mix(in oklab, var(--hp-bg) 82%, transparent);
-  --hp-glass-blur: blur(20px) saturate(1.6);
-  /* Сезон Hikka (src/core/season.ts): морозний/рожевий край і відблиск, якщо на Hikka ввімкнено сніжинки чи сакуру. */
-  --hp-glass-edge: var(--hp-sn-edge, color-mix(in oklab, var(--hp-fg) 12%, transparent));
-  --hp-glass-hi: var(--hp-sn-hi, inset 0 1px 0 color-mix(in oklab, #fff 8%, transparent));
+  /* Скло для всього, що лежить поверх сторінки (меню, плашки, бічні панелі читалки, блоки, вікно налаштувань).
+     Типово — акрил: тонований напівпрозорий фон теми + сильне розмиття + ледь помітне зерно (--hp-noise), тонка
+     кромка. «Скло Apple» (src/core/glass-style.ts) підміняє значення змінними --hp-lq-*. Світлі теми — ті самі
+     змінні Hikka. */
+  --hp-glass-pop: var(--hp-lq-pop, color-mix(in oklab, var(--hp-popover) 74%, transparent));
+  --hp-glass-card: var(--hp-lq-card, color-mix(in oklab, var(--hp-card, var(--hp-bg)) 70%, transparent));
+  --hp-glass-panel: var(--hp-lq-panel, color-mix(in oklab, var(--hp-bg) 80%, transparent));
+  --hp-glass-blur: var(--hp-lq-blur, blur(30px) saturate(1.25));
+  --hp-glass-noise: var(--hp-lq-noise, var(--hp-noise, none));
+  --hp-glass-sheen: var(--hp-lq-sheen, none);
+  /* Сезон (src/core/season.ts): морозний/рожевий край, відблиск та іній. */
+  --hp-glass-edge: var(--hp-sn-edge, var(--hp-lq-edge, color-mix(in oklab, var(--hp-fg) 11%, transparent)));
+  --hp-glass-hi: var(--hp-sn-hi, var(--hp-lq-hi, inset 0 1px 0 color-mix(in oklab, #fff 7%, transparent)));
 }
 
 /* Світла тема Hikka (і світлі теми читалки). */
@@ -3651,10 +3655,17 @@ a.hp-voc__tl:focus-visible,
   font-size: 13px;
 }
 
-/* Сезон Hikka: іній згори скляних поверхонь (без сезону — none). Наприкінці — після їхніх `background`. */
+/* Відблиск скла й сезонний іній згори (без сезону — none). Наприкінці — після їхніх `background`. */
 .hp-popover,
 .hp-news-toast,
 .hp-panel,
-.hp-watch__tools .hp-popover {
-  background-image: var(--hp-sn-cap, none);
+.hp-watch__tools .hp-popover,
+.hp-card {
+  background-image: var(--hp-sn-frost, none), var(--hp-sn-cap, none), var(--hp-glass-sheen), var(--hp-glass-noise);
+  background-size:
+    240px 72px,
+    auto,
+    auto,
+    128px 128px;
+  background-repeat: repeat-x, no-repeat, no-repeat, repeat;
 }

@@ -12,10 +12,11 @@ import {
   tokenItem,
   watchLoginItem,
 } from '../../core/hikka-auth';
+import { glassItem, isApple, type GlassStyle } from '../../core/glass-style';
 import { seasonOnItem } from '../../core/season';
 import { syncOnItem } from '../../core/sync-flag';
 import { autoSyncItem } from '../../features/hikka-sync';
-import { Button, Header, SwitchRow } from '../../ui/kit';
+import { Button, Field, Header, SwitchRow, Tabs } from '../../ui/kit';
 import type { SettingsMode } from '../types';
 import { useItem } from '../use-item';
 
@@ -45,13 +46,36 @@ function PosterButtonField() {
   );
 }
 
+/** Стиль скла: акрил (типово) чи «Скло Apple» (типово на iPhone, iPad і Mac) — src/core/glass-style.ts. */
+function GlassField() {
+  const g = useItem(glassItem, 'auto');
+  const auto = isApple() ? 'Авто (тут — скло Apple)' : 'Авто (тут — акрил)';
+  return (
+    <Field
+      label="Стиль скла"
+      hint="Акрил — тонована напівпрозора поверхня з розмиттям і легким зерном. Скло Apple — прозоре скло зі світлою кромкою й відблиском, як в iPhone. «Авто»: на iPhone, iPad і Mac — скло Apple, на решті — акрил"
+    >
+      <Tabs
+        value={g}
+        options={[
+          ['auto', auto],
+          ['acrylic', 'Акрил'],
+          ['liquid', 'Скло Apple'],
+        ]}
+        onChange={(v) => void glassItem.setValue(v as GlassStyle)}
+        label="Стиль скла"
+      />
+    </Field>
+  );
+}
+
 /** Сезонне оформлення разом із Hikka (src/core/season.ts). */
 function SeasonField() {
   const on = useItem(seasonOnItem, true);
   return (
     <SwitchRow
       label="Сезонне оформлення"
-      hint="Коли на Hikka ввімкнено сніжинки чи сакуру (налаштування Hikka → ефекти), меню, панелі й кнопки Hikka Plus теж стають морозними чи рожевими"
+      hint="Взимку (з грудня по лютий) — морозне скло з інеєм; коли на Hikka ввімкнено сніжинки чи сакуру (налаштування Hikka → ефекти) — як там: морозне чи рожеве"
       checked={on}
       onChange={(v) => void seasonOnItem.setValue(v)}
     />
@@ -145,6 +169,7 @@ export default function HikkaSection({ mode }: { mode: SettingsMode }) {
       <Header title="Сайт Hikka" />
       <UaCoversField />
       <PosterButtonField />
+      <GlassField />
       <SeasonField />
     </>
   );

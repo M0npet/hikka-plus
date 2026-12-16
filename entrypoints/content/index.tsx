@@ -34,6 +34,7 @@ import { getSettings, watchSettings } from '@/src/core/store';
 import { initCards } from '@/src/cards/cards';
 import { listenTitleLang } from '@/src/core/title-lang';
 import { watchSeason } from '@/src/core/season';
+import { watchGlass } from '@/src/core/glass-style';
 
 export default defineContentScript({
   matches: ['https://hikka.io/*'],
@@ -46,6 +47,7 @@ export default defineContentScript({
     listenTitleLang();
     // Сезонне оформлення (сніжинки/сакура в налаштуваннях Hikka) — теж з кешу сторінки через міст.
     ctx.onInvalidated(watchSeason(true));
+    ctx.onInvalidated(watchGlass());
     // Міст у контекст сторінки: після запису в список Hikka оновлює її власний кеш (лічильник зліва).
     void injectScript('/hikka-bridge.js', { keepInDom: true }).catch(() => {});
     // Повернення з підтвердження входу на Hikka.

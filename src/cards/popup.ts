@@ -19,7 +19,7 @@ import { getWatchSaved, type WatchSaved } from '../watch/watch-store';
 import { getSequel, sequelTitle, type Sequel } from '../watch/sequel';
 import { titleLangItem, type TitleLang } from '../core/title-lang';
 import { dubNew, dubsItem, type DubMap } from '../watch/dub-alerts';
-import type { CardsPrefs } from './prefs';
+import { setCardsPrefs, type CardsPrefs } from './prefs';
 import type { ReleasedMap } from './released';
 import type { Schedule } from './schedule';
 
@@ -43,8 +43,13 @@ const CSS = `
 :host { all: initial; display: block; font: 400 14px/20px var(--font-sans, ui-sans-serif, system-ui, sans-serif); color: var(--popover-foreground, #fff); }
 .box {
   display: flex; flex-direction: column; gap: 10px; padding: 12px;
-  border: 1px solid var(--border, rgb(255 255 255 / 0.1)); border-radius: calc(var(--radius, 8px) + 2px);
-  background: color-mix(in srgb, var(--secondary, #222) 35%, transparent);
+  border: 1px solid var(--hp-sn-edge, var(--hp-lq-edge, var(--border, rgb(255 255 255 / 0.1)))); border-radius: calc(var(--radius, 8px) + 4px);
+  /* Акрил чи «Скло Apple» (src/core/glass-style.ts) — як інші наші поверхні; саме віконце — Hikka, його не чіпаємо. */
+  background: var(--hp-sn-frost, linear-gradient(transparent, transparent)) 0 0 / 240px 72px repeat-x,
+    var(--hp-lq-sheen, linear-gradient(transparent, transparent)),
+    var(--hp-lq-noise, var(--hp-noise, linear-gradient(transparent, transparent))) 0 0 / 128px 128px,
+    color-mix(in oklab, var(--secondary, #222) 30%, transparent);
+  box-shadow: var(--hp-sn-hi, var(--hp-lq-hi, inset 0 1px 0 rgb(255 255 255 / 0.07)));
   animation: in 0.18s ease-out both;
 }
 @keyframes in { from { opacity: 0; transform: translateY(4px); } }
@@ -83,11 +88,22 @@ svg { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; s
 .go .t b { font-weight: 600; }
 .go svg { width: 16px; height: 16px; }
 .go svg.fill { fill: currentColor; stroke: none; }
+.back {
+  all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 32px; padding: 0 10px; border-radius: max(0px, calc(var(--radius, 8px) - 2px));
+  border: 1px dashed color-mix(in oklab, var(--popover-foreground, #fff) 22%, transparent);
+  color: var(--muted-foreground, rgb(255 255 255 / 0.7)); font-size: 13px; font-weight: 500;
+  transition: background-color 0.15s, color 0.15s;
+}
+.back svg { width: 15px; height: 15px; }
+.back:hover { background: rgb(255 255 255 / 0.08); color: var(--popover-foreground, #fff); }
+.back:focus-visible { outline: 3px solid color-mix(in srgb, var(--ring, #fff) 50%, transparent); }
 .go .s { flex: none; font-size: 12px; opacity: 0.7; font-variant-numeric: tabular-nums; }
 `;
 
 const ICON = {
   play: ['M6 4l14 8-14 8z'],
+  eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
   cal: ['M8 2v4', 'M16 2v4', 'M3 10h18', 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],
   book: [
     'M12 7v14',
@@ -165,6 +181,8 @@ type Line = {
   progress?: { done: number; out: number; total: number; verb: string };
   chips: { cls: string; text: string; icon?: string[]; title?: string }[];
   go?: { verb: string; text: string; sub?: string; path: string; scroll?: boolean };
+  /** Кнопку на постерах вимкнули — тут її повертають (на постері картки її вже не видно). */
+  back?: boolean;
 };
 
 /** Переглянуто серій (своє збережене або список Hikka). */
@@ -333,6 +351,18 @@ function draw(root: ShadowRoot, line: Line, book: boolean) {
     });
     box.append(b);
   }
+  if (line.back) {
+    const b = el('button', 'back');
+    b.type = 'button';
+    b.append(icon(ICON.eye), el('span', undefined, 'Повернути кнопку на постери'));
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      void setCardsPrefs({ btn: true });
+    });
+    box.append(b);
+  }
   root.replaceChildren(style, box);
 }
 
@@ -360,6 +390,7 @@ export function createPopup(getState: () => PopState) {
     on: (st) => st.prefs.pop,
     progress: true,
     dubs: false,
+    back: true,
   });
 }
 
@@ -370,7 +401,14 @@ export function createPopup(getState: () => PopState) {
  */
 export function createSpot(
   getState: () => PopState,
-  o: { tag: string; find: () => Spot | null; on: (st: PopState) => boolean; progress: boolean; dubs: boolean },
+  o: {
+    tag: string;
+    find: () => Spot | null;
+    on: (st: PopState) => boolean;
+    progress: boolean;
+    dubs: boolean;
+    back?: boolean;
+  },
 ) {
   // sequel: undefined — ще не питали, null — немає (або питаємо).
   let cur: {
@@ -465,7 +503,11 @@ export function createSpot(
         title: `${d!.tn}: ${dn} ${plural(dn, 'нова серія', 'нові серії', 'нових серій')} з минулого перегляду`,
       });
     }
-    if (line && !line.progress && !line.chips.length && !line.go) line = null;
+    if (o.back && !st.prefs.btn) {
+      line ??= { chips: [] };
+      line.back = true;
+    }
+    if (line && !line.progress && !line.chips.length && !line.go && !line.back) line = null;
     const state = JSON.stringify(line);
     if (state === cur.state) return;
     cur.state = state;

@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import baseCss from '@/entrypoints/content/style.css?inline';
 import { watchSeason } from '../core/season';
+import { watchGlass } from '../core/glass-style';
 import { siteThemeItem, type SiteTheme } from '../core/site-theme';
 import { ThemeRoot } from '../ui/kit';
 import { SettingsApp } from './app';
@@ -51,6 +52,7 @@ export function mountSettings(mode: SettingsMode) {
   };
   // Сезон з Hikka (сніжинки/сакура) — той самий <style> зі змінними, що й на сайті.
   watchSeason(false);
+  watchGlass();
   void siteThemeItem.getValue().then(useSite);
   siteThemeItem.watch(useSite);
 

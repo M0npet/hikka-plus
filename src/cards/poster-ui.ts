@@ -32,6 +32,38 @@ export function installHoverStyle(): () => void {
   return () => st.remove();
 }
 
+// Скляний чип (кнопка на постері, мітка «Нові»). Типово — акрил: тонований напівпрозорий шар із зерном і сильним
+// розмиттям, тонка кромка; «Скло Apple» (src/core/glass-style.ts, --hp-lq-chip-*) — світле скло з яскравою кромкою.
+// Кромка — ::before маскою лише по краю (padding-box/border-box тут не годиться: напівпрозорий фон пропустив би
+// градієнт усередину); відблиск, що пробігає (::after, лише transform — рахує відеокарта). Іній — --hp-sn-frost.
+const CHIP_GLASS = `
+  overflow: hidden; isolation: isolate;
+  border: 0; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+  background:
+    var(--hp-sn-frost, linear-gradient(transparent, transparent)) 0 0 / 90px 27px repeat-x,
+    var(--hp-lq-chip-fill, var(--hp-noise, linear-gradient(transparent, transparent)) 0 0 / 128px 128px,
+      color-mix(in oklab, var(--hp-chip-tint, transparent) 16%, color-mix(in oklab, var(--popover, rgb(18 18 22)) 62%, transparent)));
+  -webkit-backdrop-filter: var(--hp-lq-chip-blur, blur(20px) saturate(1.3)); backdrop-filter: var(--hp-lq-chip-blur, blur(20px) saturate(1.3));
+  box-shadow: var(--hp-lq-chip-shadow, 0 2px 10px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.1));
+`;
+const CHIP_PARTS = (sel: string) => `
+${sel}::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: var(--hp-lq-chip-rim, linear-gradient(160deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.08) 50%,
+    color-mix(in oklab, var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))) 55%, transparent)));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+${sel}::after {
+  content: ""; position: absolute; inset: -1px; pointer-events: none;
+  background: linear-gradient(105deg, transparent 28%, rgb(140 210 255 / 0.22) 40%, rgb(255 255 255 / 0.6) 50%,
+    rgb(255 150 225 / 0.22) 60%, transparent 72%);
+  transform: translateX(-130%); opacity: var(--hp-lq-chip-sheen, 0.55);
+}
+@media (prefers-reduced-motion: reduce) { ${sel}::after { display: none; } }
+@keyframes hp-sheen { 0%, 62% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+`;
+
 // Кнопка справа внизу (справа вгорі — статус Hikka, зліва внизу — мітка «Нові»). Показано український постер —
 // скло з відтінком --primary Hikka, оригінал чи без постера — темне скло. Поява — `--hp-hov` (0 → 1) з легким зсувом.
 export const COVER_CSS = `
@@ -55,17 +87,17 @@ img.on { opacity: 1; transform: scale(calc(1 + var(--hp-hov, 0) * 0.04)); }
   all: unset; pointer-events: auto; cursor: pointer; box-sizing: border-box;
   position: absolute; right: 8px; bottom: 8px; z-index: 3;
   display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 26px; min-width: 26px; padding: 0 7px;
-  border-radius: 7px; border: 1px solid var(--hp-sn-edge, rgb(255 255 255 / 0.16));
+  border-radius: 8px; --hp-chip-tint: var(--primary-foreground, oklch(72% 0.18 343));
   font: 600 12px/1 var(--font-sans, ui-sans-serif, system-ui, sans-serif); letter-spacing: 0.03em;
-  background: color-mix(in oklab, var(--primary, oklch(30% 0.05 343)) 55%, rgb(0 0 0 / 0.35));
-  color: var(--primary-foreground, oklch(80% 0.15 343));
-  -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  ${CHIP_GLASS}
   visibility: hidden; opacity: 0; transform: translateY(4px) scale(0.96);
   transition: opacity 0.18s ease-out, transform 0.18s ease-out, filter 0.15s, visibility 0s linear 0.18s;
 }
 .ua svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ua.off, .ua.bare { background: color-mix(in oklab, var(--secondary, oklch(27.5% 0.006 286)) 45%, rgb(0 0 0 / 0.3)); color: rgb(255 255 255 / 0.92); }
+.ua.off, .ua.bare { --hp-chip-tint: transparent; }
+${CHIP_PARTS('.ua')}
+/* Наведення — відблиск пробігає раз. */
+@media (hover: hover) { .ua:hover::after { animation: hp-sheen 0.9s ease-out; animation-delay: -0.55s; } }
 .ua.bare { padding: 0; }
 /* Видна: постер завантажився (або показуємо оригінал / лише меню) і на постер навели. */
 img.on ~ .ua, .ua.off, .ua.bare {
@@ -75,7 +107,7 @@ img.on ~ .ua, .ua.off, .ua.bare {
 }
 /* Великий постер тайтлу один — його кнопка лишається в дереві фокусу (Tab), показ — через :focus-within. */
 img.on ~ .ua.big, .ua.big.off, .ua.big.bare { visibility: visible; }
-@media (hover: hover) { .ua:hover { filter: brightness(1.2); } }
+@media (hover: hover) { .ua:hover { filter: brightness(1.15); } }
 .ua:active { transform: scale(0.94); }
 .ua:focus-visible { outline: 2px solid var(--ring, #fff); outline-offset: 2px; }
 /* Лише кнопка: меню на сторінці тайтлу теж має клас big. */
@@ -85,11 +117,15 @@ img.on ~ .ua.big, .ua.big.off, .ua.big.bare { visibility: visible; }
 .menu {
   pointer-events: auto; position: absolute; right: 8px; bottom: 40px; z-index: 4; box-sizing: border-box;
   min-width: 170px; max-width: calc(100% - 16px); max-height: calc(100% - 52px); overflow: auto;
-  padding: 5px; border-radius: 12px; border: 1px solid var(--hp-sn-edge, rgb(255 255 255 / 0.14));
-  background: var(--hp-sn-cap, none), color-mix(in oklab, var(--popover, rgb(15 15 18)) 68%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7);
+  padding: 5px; border-radius: 12px; border: 1px solid var(--hp-sn-edge, var(--hp-lq-edge, rgb(255 255 255 / 0.12)));
+  /* Акрил чи «Скло Apple» — ті самі змінні, що й у меню на сторінці (style.css, src/core/glass-style.ts). */
+  background: var(--hp-sn-frost, linear-gradient(transparent, transparent)) 0 0 / 240px 72px repeat-x, var(--hp-sn-cap, none),
+    var(--hp-lq-sheen, linear-gradient(transparent, transparent)),
+    var(--hp-lq-noise, var(--hp-noise, linear-gradient(transparent, transparent))) 0 0 / 128px 128px,
+    var(--hp-lq-pop, color-mix(in oklab, var(--popover, rgb(15 15 18)) 74%, transparent));
+  -webkit-backdrop-filter: var(--hp-lq-blur, blur(30px) saturate(1.25)); backdrop-filter: var(--hp-lq-blur, blur(30px) saturate(1.25));
   color: var(--popover-foreground, #fff);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45), var(--hp-sn-hi, inset 0 1px 0 rgb(255 255 255 / 0.08));
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45), var(--hp-sn-hi, var(--hp-lq-hi, inset 0 1px 0 rgb(255 255 255 / 0.08)));
   font: 500 13px/18px var(--font-sans, ui-sans-serif, system-ui, sans-serif);
   animation: pop 0.14s ease-out;
 }
@@ -134,16 +170,23 @@ export const BADGES_CSS = `
 }
 .new { background: var(--primary, oklch(30% 0.05 343)); color: var(--primary-foreground, oklch(72% 0.18 343)); border-color: var(--primary-border, transparent); }
 :host([data-kind="inline"]) .next { background: var(--secondary, #222); color: var(--secondary-foreground, #ddd); backdrop-filter: none; }
+/* Мітка «є нове» — лише світла крапка в скляній краплі; слово — прихованим текстом. Відблиск пробігає раз на ~6 с. */
 .tag {
-  display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px 0 6px; border-radius: 5px;
-  font: 700 11px/1 var(--font-sans, ui-sans-serif, system-ui, sans-serif); letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--primary-foreground, oklch(80% 0.15 343));
-  background: color-mix(in oklab, var(--primary, oklch(30% 0.05 343)) 45%, rgb(0 0 0 / 0.4));
-  border: 1px solid var(--hp-sn-edge, color-mix(in oklab, var(--primary-foreground, oklch(72% 0.18 343)) 25%, transparent));
-  -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+  position: relative; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
+  --hp-chip-tint: var(--primary-foreground, oklch(72% 0.18 343));
+  ${CHIP_GLASS}
 }
-.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))); box-shadow: 0 0 8px var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))); }
+${CHIP_PARTS('.tag')}
+.tag::after { animation: hp-sheen 6s ease-in-out infinite; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 2px var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))),
+    0 0 10px 2px var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343)));
+  animation: hp-pulse 2.4s ease-in-out infinite;
+}
+@keyframes hp-pulse { 50% { transform: scale(0.8); opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
 `;
 
 const NS = 'http://www.w3.org/2000/svg';
