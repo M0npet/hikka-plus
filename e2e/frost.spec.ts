@@ -54,6 +54,8 @@ test('постери: свій іній на кожному, на замалих
     d.style.cssText = 'position:fixed;top:10px;left:10px;z-index:99999;display:flex;gap:8px';
     d.innerHTML = ['a-1', 'b-22', 'c-333', 'd-4444', 'e-55555', 'f-666666'].map((s) => card(s, 160)).join('');
     d.insertAdjacentHTML('beforeend', `<div id="tiny">${card('tiny-1', 44)}</div>`);
+    // Ще не розкладена картка (карусель, прихована вкладка): ширина 0, потім з'являється.
+    d.insertAdjacentHTML('beforeend', `<div id="late" style="display:none">${card('late-7', 160)}</div>`);
     document.body.prepend(d);
   });
   const frost = page.locator('#cards hikka-plus-frost');
@@ -65,6 +67,26 @@ test('постери: свій іній на кожному, на замалих
     els.map((e) => `${e.getAttribute('data-v')}/${e.getAttribute('data-m')}`),
   );
   expect(new Set(looks).size).toBeGreaterThan(3);
+  // Іній лежить на своєму постері — і дзеркальний теж (раніше дзеркало від кута виносило його за край).
+  await page.waitForTimeout(1_500);
+  const off = await frost.evaluateAll((els) =>
+    els
+      .map((e) => {
+        const f = e.getBoundingClientRect();
+        const b = e.closest('[data-slot="aspect-ratio"]')!.getBoundingClientRect();
+        return Math.abs(f.left - b.left) + Math.abs(f.right - b.right) + Math.abs(f.top - b.top);
+      })
+      .filter((d) => d > 1),
+  );
+  expect(off).toEqual([]);
+  expect(looks.some((l) => l.endsWith('/1'))).toBe(true);
+  // Під мишею іскри мерехтять, поки мишу не прибрали.
+  await page.locator('#cards [data-slot="aspect-ratio"]').first().hover();
+  expect(await frost.first().evaluate((e) => getComputedStyle(e, '::after').animationIterationCount)).toBe('infinite');
+  await page.mouse.move(5, 700);
+  await page.evaluate(() => (document.getElementById('late')!.style.display = 'block'));
+  await expect(page.locator('#late hikka-plus-frost')).toHaveCount(1, { timeout: 5_000 });
+  await page.evaluate(() => document.getElementById('late')!.remove());
   // Малюнок справді є (стилі з нашого <style> у head).
   expect(await frost.first().evaluate((e) => getComputedStyle(e).backgroundImage)).toContain('data:image/svg+xml');
   await expect(page.locator('body > hikka-plus-rime')).toHaveCount(1);
@@ -82,7 +104,7 @@ test('постери: свій іній на кожному, на замалих
   expect(
     await page.locator('hikka-plus-rime').evaluate((e) => getComputedStyle(e, '::before').animationIterationCount),
   ).toBe('infinite');
-  // На постерах — ні: сотні карток.
+  // На постерах без наведення — ні: сотні карток.
   expect(await frost.first().evaluate((e) => getComputedStyle(e, '::after').animationIterationCount)).toBe('1');
   await setFrost({ on: true, posters: true, edges: true, anim: false });
   await expect.poll(() => rootVar('--hp-sn-play')).toBe('');

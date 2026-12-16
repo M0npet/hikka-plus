@@ -58,14 +58,18 @@ test('картка: мітка «Нові», кнопка при наведен�
   }, SLUG);
   const badges = page.locator('#card hikka-plus-badges');
   await expect(badges).toHaveAttribute('data-n', '4', { timeout: 15_000 });
-  await expect(badges).toHaveText('Нові');
+  // Читачам екрана — повний текст; число «+4» видно лише при наведенні на постер.
+  await expect(badges.locator('.sr')).toHaveText('4 нові серії');
+  await expect(badges.locator('.num')).toHaveText('+4');
 
   const btn = page.locator('#card hikka-plus-cover button.ua');
   await expect(btn).toHaveClass(/bare/);
   await page.mouse.move(700, 600);
   await expect.poll(() => opacity('#card hikka-plus-cover button.ua')).toBe('0');
+  expect(await badges.locator('.num').evaluate((e) => getComputedStyle(e).opacity)).toBe('0');
   await page.locator('#card [data-slot="aspect-ratio"]').hover();
   await expect.poll(() => opacity('#card hikka-plus-cover button.ua')).toBe('1');
+  await expect.poll(() => badges.locator('.num').evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
 
   const url = page.url();
   await btn.click();
@@ -82,7 +86,7 @@ test('картка: мітка «Нові», кнопка при наведен�
   await opt.click();
   await expect.poll(async () => (await cards())?.btn).toBe(false);
   await expect(page.locator('#card hikka-plus-cover')).toHaveCount(0);
-  await expect(badges).toHaveText('Нові'); // мітка лишається
+  await expect(badges.locator('.sr')).toHaveText('4 нові серії'); // мітка лишається
 });
 
 test('великий постер тайтлу: кнопка лишається — нею повертають кнопку на картках', async () => {

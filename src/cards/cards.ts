@@ -31,6 +31,7 @@ import {
   COVER_CSS,
   COVER_TAG,
   imageIcon,
+  BADGES_TAG,
   installHoverStyle,
   moreIcon,
   togglePosterMenu,
@@ -43,7 +44,7 @@ import { createPopup, POP_TAG } from './popup';
 import { createTracker, TRACKER_TAG } from './tracker';
 import { autoTrackDubs } from '../watch/dub-alerts';
 
-const TAG = 'hikka-plus-badges';
+const TAG = BADGES_TAG;
 /** Сторінка тайтлу → ключ обкладинки (`<anime|manga|novel>:<slug>`) для великого постера (`#content-cover`). */
 const pageCoverKey = () => {
   const m = /^\/(anime|manga|novel)\/([^/?#]+)\/?$/.exec(location.pathname);
@@ -154,6 +155,35 @@ export function initCards(ctx: ContentScriptContext) {
   const books = createBookWatcher();
   ctx.onInvalidated(books.dispose);
   ctx.onInvalidated(installHoverStyle());
+
+  // Картка, ще не розкладена (ширина 0: карусель, прихована вкладка, щойно вставлений блок), — розмір невідомий.
+  // DOM її далі не зміниться, зміниться лише розмір, тож без цього вона назавжди лишилась би без інею й мітки.
+  // Стежимо до першої ненульової ширини; від'єднаних вузлів не тримаємо безмежно — не більше UNSIZED_MAX.
+  const UNSIZED_MAX = 200;
+  const unsized = new Set<Element>();
+  const sizeWatch = new ResizeObserver((entries) => {
+    let grew = false;
+    for (const e of entries)
+      if (e.contentRect.width > 0) {
+        sizeWatch.unobserve(e.target);
+        unsized.delete(e.target);
+        grew = true;
+      }
+    if (grew) schedule_();
+  });
+  ctx.onInvalidated(() => sizeWatch.disconnect());
+  const tooSmall = (box: Element) => {
+    const w = (box as HTMLElement).clientWidth;
+    if (!w && !unsized.has(box)) {
+      if (unsized.size >= UNSIZED_MAX) {
+        sizeWatch.disconnect();
+        unsized.clear();
+      }
+      unsized.add(box);
+      sizeWatch.observe(box);
+    }
+    return w < MIN_POSTER;
+  };
 
   /**
    * Постер картки: український постер (prefs.ua) і кнопка з меню при наведенні (prefs.btn) — в одному хості.
@@ -315,7 +345,7 @@ export function initCards(ctx: ContentScriptContext) {
       // Постер з інеєм цього ж тайтлу — без замірів (прохід по каталогу не читає розміри сотень карток щоразу).
       const had = img.parentElement!.querySelector<HTMLElement>(`:scope > ${FROST_TAG}`);
       // Таблиця «Мої списки» й мініатюри «Історії» — замалі: там іній був би просто плямою.
-      if (had?.dataset.k !== key && (box.closest('td') || box.clientWidth < MIN_POSTER)) continue;
+      if (had?.dataset.k !== key && (box.closest('td') || tooSmall(box))) continue;
       out.push({ img, key: key! });
     }
     return out;
@@ -371,7 +401,7 @@ export function initCards(ctx: ContentScriptContext) {
           kind = 'inline';
         }
         if (!box) continue;
-        if (kind === 'poster' && (box as HTMLElement).clientWidth < MIN_POSTER) continue;
+        if (kind === 'poster' && tooSmall(box)) continue;
         const inf = info.get(k.key);
         if (k.book && inf?.ws === 'reading') {
           reading.push(k.key);
@@ -425,13 +455,15 @@ export function initCards(ctx: ContentScriptContext) {
         for (const b of shown) {
           const el = document.createElement('span');
           if (kind === 'poster') {
-            el.className = 'tag';
-            el.title = 'Є нове';
-            // Видно лише світлу мітку; слово — для читачів екрана.
-            el.append(
-              Object.assign(document.createElement('span'), { className: 'dot' }),
-              Object.assign(document.createElement('span'), { className: 'sr', textContent: 'Нові' }),
-            );
+            const span = (className: string, textContent = '') =>
+              Object.assign(document.createElement('span'), { className, textContent });
+            el.className = 'wrap';
+            el.title = b.full ?? 'Є нове';
+            // Видно камінець; число — лише при наведенні на постер, повний текст — для читачів екрана.
+            const tag = span('tag');
+            tag.append(span('dot'), span('num', `+${b.n}`), span('sr', b.full ?? 'Нові'));
+            tag.querySelector('.num')!.setAttribute('aria-hidden', 'true');
+            el.append(span('wave'), tag);
           } else {
             el.className = `b ${b.cls}`;
             el.textContent = b.text;

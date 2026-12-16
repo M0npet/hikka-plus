@@ -106,19 +106,6 @@ function sparkles(n: number, seed: number, w: number, h: number, bias: [number, 
   return out;
 }
 
-/** Звідки наростає іній (transform-origin) — від кута чи краю форми. */
-const ORIGIN: Record<Shape, string> = {
-  top: '50% 0',
-  bottom: '50% 100%',
-  left: '0 50%',
-  tl: '0 0',
-  tr: '100% 0',
-  bl: '0 100%',
-  br: '100% 100%',
-  pair: '50% 50%',
-  edges: '50% 50%',
-};
-
 const BIAS: Record<Shape, [number, number]> = {
   top: [0.5, 0.08],
   bottom: [0.5, 0.92],
@@ -197,30 +184,29 @@ ${FROST_TAG}::after {
   content: ""; position: absolute; inset: 0; background: none 0 0 / 100% 100% no-repeat; opacity: 0.45;
 }
 @media (hover: hover) {
-  [data-slot="aspect-ratio"]:hover ${FROST_TAG} { opacity: 0.5; }
+  [data-slot="aspect-ratio"]:hover ${FROST_TAG} { opacity: 0.7; }
 }
 `;
   POSTER_VARIANTS.forEach((v, i) => {
     const seed = 3 + i * 7;
-    css += `${FROST_TAG}[data-v="${i}"] { background-image: ${url(frostSvg({ w: W, h: H, shape: v.shape, seed, cloud: v.cloud, ice: v.ice, freq: v.freq }))}; transform-origin: ${ORIGIN[v.shape]}; }
-${FROST_TAG}[data-v="${i}"]::after { background-image: ${url(sparkleSvg(W, H, v.shape, seed * 31, 5, 4.2))}; }
+    css += `${FROST_TAG}[data-v="${i}"] { background-image: ${url(frostSvg({ w: W, h: H, shape: v.shape, seed, cloud: v.cloud, ice: v.ice, freq: v.freq }))} }
+${FROST_TAG}[data-v="${i}"]::after { background-image: ${url(sparkleSvg(W, H, v.shape, seed * 31, 7, 5))}; }
 `;
   });
   if (!anim) return css;
-  // Наростання — окремою властивістю scale (не transform): дзеркало data-m лишається; fill backwards — після
-  // анімації прозорість знову керується наведенням.
-  css += `@keyframes hp-frost-in { from { opacity: 0; scale: 1.12; } }
-@keyframes hp-frost-glint { 0% { opacity: 0.45; scale: 1; } 35% { opacity: 1; scale: 1.03; } 100% { opacity: 0.2; scale: 1; } }
+  // Лише opacity: масштаб шару з SVG-шумом Firefox розтеризує заново на кожному кадрі (сотні постерів під час
+  // появи сторінки), а прозорість лишається на відеокарті. Наростання від кута дає затримка data-d.
+  css += `@keyframes hp-frost-in { from { opacity: 0; } }
+@keyframes hp-frost-tw { 0%, 100% { opacity: 0.35; } 30% { opacity: 1; } 55% { opacity: 0.2; } 80% { opacity: 0.9; } }
 @media (prefers-reduced-motion: no-preference) {
-  ${FROST_TAG} { animation: hp-frost-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  ${FROST_TAG} { animation: hp-frost-in 1.1s ease-out backwards; }
 `;
-  for (let d = 1; d < 6; d++) css += `  ${FROST_TAG}[data-d="${d}"] { animation-delay: ${d * 0.06}s; }\n`;
-  // Безперервно на постерах не мерехтить навіть «Живий іній»: сотні карток — сотні шарів, що оновлюються щокадру
-  // (замір: прокрутка в ~5 разів дорожча). Живуть паморозь по краях і скло — їх кілька.
-  // Мерехтіння при наведенні — лише там, де наведення є (сотні карток з вічною анімацією тримали б сотні шарів).
+  for (let d = 1; d < 6; d++) css += `  ${FROST_TAG}[data-d="${d}"] { animation-delay: ${d * 0.08}s; }\n`;
+  // Безперервно мерехтить лише постер під мишею — один шар; без наведення — ні, навіть з «Живим інеєм»: сотні
+  // карток — сотні шарів, що оновлюються щокадру (замір: прокрутка в ~5 разів дорожча).
   css += `}
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  [data-slot="aspect-ratio"]:hover ${FROST_TAG}::after { animation: hp-frost-glint 1.4s ease-out both; }
+  [data-slot="aspect-ratio"]:hover ${FROST_TAG}::after { animation: hp-frost-tw 2.2s ease-in-out infinite; }
 }
 `;
   return css;

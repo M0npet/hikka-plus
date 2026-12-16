@@ -12,6 +12,7 @@ import { RATE_LIMIT_TEXT } from '../core/net';
 import { coverChoices, setCoverSource, type CoverKind } from './covers';
 
 export const COVER_TAG = 'hikka-plus-cover';
+export const BADGES_TAG = 'hikka-plus-badges';
 
 const HOVER_ID = 'hikka-plus-hover';
 /** Наведення на постер → `--hp-hov: 1` нашому хосту. Лише пристрої з наведенням: на дотику кнопка видна завжди. */
@@ -20,6 +21,8 @@ const HOVER_ID = 'hikka-plus-hover';
 const HOVER_CSS = `@media (hover: hover) {
   ${COVER_TAG} { --hp-hov: 0; --hp-vis: hidden; }
   [data-slot="aspect-ratio"]:hover ${COVER_TAG}, ${COVER_TAG}:focus-within, ${COVER_TAG}[data-open] { --hp-hov: 1; --hp-vis: visible; }
+  ${BADGES_TAG} { --hp-hov: 0; }
+  [data-slot="aspect-ratio"]:hover ${BADGES_TAG} { --hp-hov: 1; }
 }`;
 
 /** Ставить <style> наведення один раз; повертає прибирання (для ctx.onInvalidated). */
@@ -173,23 +176,41 @@ export const BADGES_CSS = `
 }
 .new { background: var(--primary, oklch(30% 0.05 343)); color: var(--primary-foreground, oklch(72% 0.18 343)); border-color: var(--primary-border, transparent); }
 :host([data-kind="inline"]) .next { background: var(--secondary, #222); color: var(--secondary-foreground, #ddd); backdrop-filter: none; }
-/* Мітка «є нове» — лише світла крапка в скляній краплі; слово — прихованим текстом. Відблиск пробігає раз на ~6 с. */
+/* Мітка «є нове» на постері — скляна крапля з камінцем; слово й число — для читачів екрана, число ще й розкривається
+   при наведенні на постер («+3»). Поява — пружинкою, раз; хвиля від краплі — раз на ~3 с. Анімації лише transform і
+   opacity: їх рахує відеокарта, а міток на сторінці небагато (лише тайтли з новим). */
+.wrap { position: relative; display: inline-flex; animation: hp-tag-in 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s backwards; }
+@keyframes hp-tag-in { from { opacity: 0; transform: translateY(6px) scale(0.3); } }
+.wave {
+  position: absolute; inset: 0; border-radius: 999px; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 1.5px var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))),
+    0 0 14px 1px var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343)));
+  animation: hp-wave 3s cubic-bezier(0.2, 0.6, 0.3, 1) 0.9s infinite;
+}
+@keyframes hp-wave { 0% { opacity: 0.8; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.8, 2); } }
 .tag {
-  position: relative; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
-  --hp-chip-tint: var(--primary-foreground, oklch(72% 0.18 343));
+  position: relative; display: inline-flex; align-items: center; box-sizing: border-box; height: 22px; padding: 0 7px;
+  border-radius: 999px; --hp-chip-tint: var(--primary-foreground, oklch(72% 0.18 343));
   ${CHIP_GLASS}
 }
 ${CHIP_PARTS('.tag')}
-.tag::after { animation: hp-sheen 6s ease-in-out infinite; }
+.tag::after { animation: hp-sheen 6s ease-in-out 1.2s infinite; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .dot {
-  width: 8px; height: 8px; border-radius: 50%; background: #fff;
-  box-shadow: 0 0 0 2px var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))),
+  flex: none; width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 35%, color-mix(in oklab, var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))) 55%, #fff));
+  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343))) 80%, transparent),
     0 0 10px 2px var(--hp-sn-glow, var(--primary-foreground, oklch(72% 0.18 343)));
   animation: hp-pulse 2.4s ease-in-out infinite;
 }
-@keyframes hp-pulse { 50% { transform: scale(0.8); opacity: 0.85; } }
-@media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+@keyframes hp-pulse { 50% { transform: scale(0.78); } }
+.num {
+  display: inline-block; overflow: hidden; white-space: nowrap; box-sizing: border-box;
+  max-width: calc(var(--hp-hov, 0) * 52px); padding-left: calc(var(--hp-hov, 0) * 5px); opacity: var(--hp-hov, 0);
+  font: 700 12px/22px var(--font-sans, ui-sans-serif, system-ui, sans-serif); font-variant-numeric: tabular-nums;
+  transition: max-width 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), padding 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) { .wrap, .wave, .dot { animation: none; } .num { transition: none; } }
 `;
 
 const NS = 'http://www.w3.org/2000/svg';
